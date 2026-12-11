@@ -32,6 +32,7 @@ from urllib.request import getproxies
 from bs4 import BeautifulSoup
 import requests
 
+from Nagstamon.automation import get_engine as get_automation_engine
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
@@ -1474,6 +1475,13 @@ class GenericServer:
             if event not in self.events_history.keys() and conf.highlight_new_events:
                 self.events_history[event] = True
                 self.events_notification[event] = True
+
+        # hand the fresh state over to the script automation engine - it only compares and
+        # queues, the scripts run in its own threads, and it must never break polling
+        try:
+            get_automation_engine().process(self.name, self.hosts)
+        except Exception:
+            self.error(sys.exc_info())
 
         # after all checks are done unset checking flag
         self.isChecking = False

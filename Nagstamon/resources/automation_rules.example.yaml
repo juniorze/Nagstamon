@@ -1,0 +1,60 @@
+# Nagstamon script automation - example rules
+#
+# Copy this file to your config folder as automation_rules.yaml
+# (Windows: %USERPROFILE%\.nagstamon\automation_rules.yaml). Changes are picked up on the
+# next poll, no restart needed. Every execution is logged as one JSON line in
+# automation.log in the same folder (rotated at 5 MB, 3 backups).
+#
+# Matching
+#   server, host, service, status, status_info are regular expressions (re.search, so
+#   use ^...$ for exact matches). Omitted fields match everything. Without 'status' only
+#   problems trigger (everything except OK/UP); use status: '^(OK|UP)$' for recoveries.
+#   Host problems have an empty service.
+#
+# Triggering
+#   trigger: transition  - only when the state of host/service changes (default)
+#   trigger: always      - on every poll while the rule matches
+#   cooldown_seconds     - minimum time between runs per rule + server + host + service
+#   fire_on_startup      - also run for problems already present at the first poll
+#   respect_filters      - ignore items hidden by Nagstamon filters (default true)
+#
+# Scripts
+#   .py   runs with the Python launcher (py -3) or 'interpreter'
+#   .ps1  runs with powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+#   .bat  runs with cmd.exe /c - alert values in args get & | < > ^ % ! " replaced by _
+#   .exe  runs directly
+#   args may use $SERVER$ $HOST$ $SERVICE$ $STATUS$ $PREVIOUS-STATUS$ $STATUS-INFO$
+#   $DURATION$ $ATTEMPT$ $RULE$. The same values are always available as environment
+#   variables NAGSTAMON_SERVER, NAGSTAMON_HOST, NAGSTAMON_SERVICE, NAGSTAMON_STATUS,
+#   NAGSTAMON_PREVIOUS_STATUS, NAGSTAMON_STATUS_INFO, NAGSTAMON_DURATION,
+#   NAGSTAMON_ATTEMPT and NAGSTAMON_RULE. Monitor credentials are never passed.
+
+enabled: true
+max_workers: 4             # scripts running at the same time
+cooldown_seconds: 300      # defaults for all rules
+timeout_seconds: 120
+
+rules:
+  - name: restart-iis-on-http-critical
+    enabled: false
+    host: '^web\d+$'
+    service: '^HTTP'
+    status: 'CRITICAL'
+    status_info: 'refused|timed out|503'
+    script: 'C:\Scripts\restart_iis.ps1'
+    args: ['$HOST$', '$SERVICE$', '$STATUS$']
+    cooldown_seconds: 900
+    timeout_seconds: 180
+
+  - name: log-host-down
+    enabled: false
+    service: '^$'           # host problems only
+    status: 'DOWN|UNREACHABLE'
+    script: 'C:\Scripts\host_down.py'
+    args: ['$HOST$', '$STATUS-INFO$']
+
+  - name: notify-recovery
+    enabled: false
+    status: '^(OK|UP)$'
+    script: 'C:\Scripts\recovered.bat'
+    args: ['$HOST$', '$SERVICE$', '$PREVIOUS-STATUS$']

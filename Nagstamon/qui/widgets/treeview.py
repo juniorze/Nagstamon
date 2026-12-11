@@ -72,7 +72,7 @@ except AttributeError:
 from Nagstamon.qui.widgets.app import app
 from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.model import Model
-from Nagstamon.servers import SERVER_TYPES, servers
+from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
 
 # milliseconds to wait for a worker thread to end before it gets abandoned
 WORKER_THREAD_WAIT_TIMEOUT = 3000
@@ -579,8 +579,10 @@ class TreeView(QTreeView):
 
             # check if current monitor server type is in action
             # second check for server type is legacy-compatible with older settings
+            # actions bound to a server type removed from this build stay hidden
             if action.enabled is True and (action.monitor_type in ['', self.server.TYPE] or
-                                           action.monitor_type not in SERVER_TYPES):
+                                           (action.monitor_type not in SERVER_TYPES and
+                                            action.monitor_type not in REMOVED_SERVER_TYPES)):
 
                 # menu item visibility flag
                 item_visible = None
@@ -742,6 +744,8 @@ class TreeView(QTreeView):
             miserable_host = self.model().data(self.model().createIndex(lrow, 0), Qt.ItemDataRole.DisplayRole)
             miserable_service = self.model().data(self.model().createIndex(lrow, 2), Qt.ItemDataRole.DisplayRole)
             miserable_status_info = self.model().data(self.model().createIndex(lrow, 8), Qt.ItemDataRole.DisplayRole)
+            miserable_status = self.model().data(self.model().createIndex(lrow, 4), Qt.ItemDataRole.DisplayRole)
+            miserable_duration = self.model().data(self.model().createIndex(lrow, 6), Qt.ItemDataRole.DisplayRole)
 
             # get data to send to action
             server = self.server.get_name()
@@ -760,6 +764,8 @@ class TreeView(QTreeView):
                                       'host': miserable_host,
                                       'service': miserable_service,
                                       'status-info': miserable_status_info,
+                                      'status': miserable_status,
+                                      'duration': miserable_duration,
                                       'address': address,
                                       'monitor': monitor,
                                       'monitor-cgi': monitor_cgi,
@@ -1520,6 +1526,8 @@ class TreeView(QTreeView):
             # $MONITOR-CGI$      - monitor CGI address - not yet clear what exactly for
             # $ADDRESS$          - address of host, investigated by Server.GetHost()
             # $STATUS-INFO$      - status information
+            # $STATUS$           - status like WARNING, CRITICAL or DOWN
+            # $DURATION$         - duration of the current status
             # $USERNAME$         - username on monitor
             # $PASSWORD$         - username's password on monitor - whatever for
             # $COMMENT-ACK$      - default acknowledge comment
@@ -1540,6 +1548,8 @@ class TreeView(QTreeView):
                            '$MONITOR$': info['monitor'],
                            '$MONITOR-CGI$': info['monitor-cgi'],
                            '$STATUS-INFO$': info['status-info'],
+                           '$STATUS$': info.get('status', ''),
+                           '$DURATION$': info.get('duration', ''),
                            '$USERNAME$': info['username'],
                            '$PASSWORD$': info['password'],
                            '$COMMENT-ACK$': info['comment-ack'],
