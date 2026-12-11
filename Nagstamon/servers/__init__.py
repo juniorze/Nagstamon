@@ -25,31 +25,12 @@ import urllib.parse
 
 from collections import OrderedDict
 
-# load all existing server types
+# load only the server types supported by this build
+# (Nagios-focused fork: Nagios, Zabbix and Dynatrace)
 from Nagstamon.servers.Nagios import NagiosServer
-from Nagstamon.servers.Centreon import CentreonServer
-from Nagstamon.servers.Icinga import IcingaServer
-from Nagstamon.servers.IcingaWeb2 import IcingaWeb2Server
-from Nagstamon.servers.IcingaDBWeb import IcingaDBWebServer
-from Nagstamon.servers.IcingaDBWebNotifications import IcingaDBWebNotificationsServer
-from Nagstamon.servers.Icinga2API import Icinga2APIServer
-from Nagstamon.servers.Multisite import MultisiteServer
-from Nagstamon.servers.op5Monitor import Op5MonitorServer
-from Nagstamon.servers.Opsview import OpsviewServer
-from Nagstamon.servers.Thruk import ThrukServer
 from Nagstamon.servers.Zabbix import ZabbixServer
 from Nagstamon.servers.ZabbixProblemBased import ZabbixProblemBasedServer
-from Nagstamon.servers.Livestatus import LivestatusServer
-from Nagstamon.servers.Zenoss import ZenossServer
-from Nagstamon.servers.Monitos3 import Monitos3Server
-from Nagstamon.servers.Monit import MonitServer
-from Nagstamon.servers.Monitos4x import Monitos4xServer
-from Nagstamon.servers.SnagView3 import SnagViewServer
-from Nagstamon.servers.Sensu import SensuServer
-from Nagstamon.servers.SensuGo import SensuGoServer
-from Nagstamon.servers.Prometheus import PrometheusServer
-from Nagstamon.servers.Alertmanager import AlertmanagerServer
-from Nagstamon.servers.LibreNMS import LibreNMSServer
+from Nagstamon.servers.Dynatrace import DynatraceServer
 
 from Nagstamon.config import conf
 
@@ -64,6 +45,14 @@ servers = OrderedDict()
 # used for automatic config generation
 # and holding this information in one place
 SERVER_TYPES = OrderedDict()
+
+# server types of upstream Nagstamon which are not part of this build - actions bound to
+# one of them must stay hidden instead of being shown for every server
+REMOVED_SERVER_TYPES = frozenset(('Alertmanager', 'Centreon', 'Checkmk Multisite', 'Icinga',
+                                  'Icinga2API', 'IcingaDBWeb', 'IcingaDBWebNotifications',
+                                  'IcingaWeb2', 'LibreNMS', 'Livestatus', 'Monit', 'Monitos3',
+                                  'monitos4x', 'op5Monitor', 'Opsview', 'Prometheus',
+                                  'SNAG-View 3', 'Sensu', 'SensuGo', 'Thruk', 'Zenoss'))
 
 
 def register_server(server):
@@ -140,7 +129,7 @@ def create_server(server=None):
     create server from config
     """
     if server.type not in SERVER_TYPES:
-        print(f'Server type not supported: {server.type}')
+        print(f'Server type not supported by this build, skipped: {server.type}')
         return
     # give argument servername so CentreonServer could use it for initializing MD5 cache
     new_server = SERVER_TYPES[server.type](name=server.name)
@@ -173,65 +162,12 @@ def create_server(server=None):
     # ECP authentication
     new_server.idp_ecp_endpoint = server.idp_ecp_endpoint
 
-    # Special FX
-    # Centreon
+    # Centreon-style autologin fields are still read by the authentication dialog
     new_server.use_autologin = server.use_autologin
     new_server.autologin_key = server.autologin_key
 
-    # Icinga
-    new_server.use_display_name_host = server.use_display_name_host
-    new_server.use_display_name_service = server.use_display_name_service
-
-    # IcingaWeb2
-    new_server.no_cookie_auth = server.no_cookie_auth
-
-    # IcingaDBWebNotifications
-    new_server.notification_filter = server.notification_filter
-    new_server.notification_lookback = server.notification_lookback
-
-    # IcingaDBWeb custom filter
-    new_server.custom_filter = server.custom_filter
-
-    # Checkmk Multisite
-    new_server.force_authuser = server.force_authuser
-    new_server.checkmk_view_hosts = server.checkmk_view_hosts
-    new_server.checkmk_view_services = server.checkmk_view_services
-
-    # OP5 api filters
-    new_server.host_filter = server.host_filter
-    new_server.service_filter = server.service_filter
-
-    # Opsview hashtag filter and can_change_only option
-    new_server.hashtag_filter = server.hashtag_filter
-    new_server.can_change_only = server.can_change_only
-
     # Zabbix
     new_server.use_description_name_service = server.use_description_name_service
-
-    # Prometheus & Alertmanager
-    new_server.alertmanager_filter = server.alertmanager_filter
-    new_server.silence_matcher_labels = server.silence_matcher_labels
-    new_server.alertmanager_show_silenced = server.alertmanager_show_silenced
-    new_server.alertmanager_show_inhibited = server.alertmanager_show_inhibited
-    new_server.alertmanager_use_alert_groups = server.alertmanager_use_alert_groups
-    new_server.map_to_hostname = server.map_to_hostname
-    new_server.map_to_servicename = server.map_to_servicename
-    new_server.map_to_status_information = server.map_to_status_information
-    new_server.map_to_ok = server.map_to_ok
-    new_server.map_to_unknown = server.map_to_unknown
-    new_server.map_to_warning = server.map_to_warning
-    new_server.map_to_critical = server.map_to_critical
-    new_server.map_to_down = server.map_to_down
-    new_server.map_to_disaster = server.map_to_disaster
-    new_server.map_to_high = server.map_to_high
-    new_server.map_to_average = server.map_to_average
-    new_server.map_to_information = server.map_to_information
-
-    # LibreNMS
-    new_server.treat_services_as_alerts = server.treat_services_as_alerts
-
-    # Thruk
-    new_server.disabled_backends = server.disabled_backends
 
     # server's individual preparations for HTTP connections (for example cookie creation)
     # is done in GetStatus() method of monitor
@@ -249,30 +185,10 @@ def create_server(server=None):
 
 
 # moved registration process here because of circular dependencies
-servers_list = [AlertmanagerServer,
-                CentreonServer,
-                IcingaServer,
-                IcingaDBWebServer,
-                IcingaDBWebNotificationsServer,
-                IcingaWeb2Server,
-                Icinga2APIServer,
-                LibreNMSServer,
-                LivestatusServer,
-                MonitServer,
-                Monitos3Server,
-                Monitos4xServer,
-                MultisiteServer,
+servers_list = [DynatraceServer,
                 NagiosServer,
-                Op5MonitorServer,
-                OpsviewServer,
-                PrometheusServer,
-                SensuGoServer,
-                SensuServer,
-                SnagViewServer,
-                ThrukServer,
                 ZabbixProblemBasedServer,
-                ZabbixServer,
-                ZenossServer]
+                ZabbixServer]
 
 for server in servers_list:
     register_server(server)

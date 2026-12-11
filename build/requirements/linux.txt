@@ -1,4 +1,3 @@
-arrow
 beautifulsoup4
 cryptography
 dbus-python
@@ -17,4 +16,4 @@ requests-kerberos
 requests-ecp
 setuptools
 truststore
-tzlocal
+pyyaml

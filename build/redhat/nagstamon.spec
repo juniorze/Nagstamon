@@ -16,7 +16,7 @@ BuildRequires: python3-devel
 BuildRequires: python3-pyqt6-devel
 BuildRequires: desktop-file-utils
 Requires:      python3
-Requires:      python3-arrow
+Requires:      python3-pyyaml
 Requires:      python3-beautifulsoup4
 Requires:      python3-cryptography
 Requires:      python3-dateutil
@@ -32,7 +32,6 @@ Requires:      python3-pyqt6-webengine
 Requires:      python3-requests
 Requires:      python3-requests-kerberos
 Requires:      python3-SecretStorage
-Requires:      python3-tzlocal
 Requires:      qt6-qtsvg
 Requires:      qt6-qtmultimedia
 

@@ -13,9 +13,9 @@ class test_create_server(unittest.TestCase):
     def make_config(self, **kwargs):
         server_conf = Server()
         server_conf.name = 'test'
-        server_conf.type = 'Alertmanager'
+        server_conf.type = 'Nagios'
         server_conf.enabled = True
-        server_conf.monitor_url = 'http://localhost:9093'
+        server_conf.monitor_url = 'http://localhost/nagios'
         server_conf.authentication = 'basic'
         server_conf.username = 'someuser'
         server_conf.password = 'somepassword'

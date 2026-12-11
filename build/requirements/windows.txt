@@ -1,4 +1,3 @@
-arrow
 beautifulsoup4
 cryptography
 keyring
@@ -19,6 +18,6 @@ requests-ecp
 requests-kerberos
 setuptools
 truststore
-tzlocal
 wheel
 
+pyyaml
