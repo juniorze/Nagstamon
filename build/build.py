@@ -124,20 +124,26 @@ def package_windows():
             except:
                 os.remove(file)
 
-    # pyinstaller seems also to be installed not in \Scripts folder - if so, try without path
-    pyinstaller_path = f'{sys.base_prefix}\\Scripts\\pyinstaller.exe'
-    if not Path(pyinstaller_path).exists():
-        pyinstaller_path = 'pyinstaller'
-    subprocess.call([pyinstaller_path,
-                     '--noconfirm',
-                     '--add-data=..\\Nagstamon/resources;resources',
-                     '--icon=..\\Nagstamon\\resources\\nagstamon.ico',
-                     '--name=Nagstamon',
-                     '--hidden-import=PyQt6.uic.plugins',
-                     '--hidden-import=win32timezone',
-                     GUI_MODE,
-                     '..\\nagstamon.py'],
-                    shell=True)
+    # run PyInstaller as module of the current interpreter - works in virtual environments and
+    # where launcher .exe files in Scripts are not allowed to run
+    result = subprocess.call([sys.executable, '-m', 'PyInstaller',
+                              '--noconfirm',
+                              '--add-data=..\\Nagstamon/resources;resources',
+                              '--icon=..\\Nagstamon\\resources\\nagstamon.ico',
+                              '--name=Nagstamon',
+                              '--hidden-import=PyQt6.uic.plugins',
+                              '--hidden-import=win32timezone',
+                              # automation engine reads YAML rules
+                              '--hidden-import=yaml',
+                              # not used by this build - keep them out of the bundle
+                              '--exclude-module=tkinter',
+                              '--exclude-module=pytest',
+                              '--exclude-module=arrow',
+                              '--exclude-module=tzlocal',
+                              GUI_MODE,
+                              '..\\nagstamon.py'])
+    if result > 0:
+        sys.exit(result)
 
     if CODESIGNING:
         # environment variables will be used by powershell script for signing
@@ -168,7 +174,10 @@ def package_windows():
                 zip_archive.write('{0}{1}{2}'.format(root, os.sep, file))
         zip_archive.close()
 
-    if not DEBUG:
+    if not DEBUG and not os.path.exists(ISCC):
+        # the portable folder and .zip are complete without the installer
+        print(f'Inno Setup not found at {ISCC} - skipping setup.exe, portable build is in {DIR_BUILD_NAGSTAMON}')
+    elif not DEBUG:
         # for some reason out of nowhere the old path SetupIconFile={#resources}\nagstamon.ico
         # does not work anymore, so the icon gets copied into the path referenced to
         # as SourceDir in the ISS file
