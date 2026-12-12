@@ -5,6 +5,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 ## 2026-12-11
 
 ### Fork
+- **Integração MCP com agentes de IA:**
+  - `agent_api.py`: API local em 127.0.0.1 com token, que usa as sessões já autenticadas; ações registradas em `agent_actions.log`.
+  - `nagstamon_mcp.py`: servidor MCP stdio só com a biblioteca padrão, com 5 ferramentas.
+  - 13 testes ponta a ponta.
+- **Documentação do fork:** `FORK.md`, `CLAUDE.md`, roadmap, histórico e decisões.
 - `ed05baab` **Tema escuro NOC (padrão)**, no estilo ISA-101:
   - linhas críticas com fundo vermelho escuro, faixa de 6 px, selo vermelho e negrito; os outros estados ficam apagados;
   - ícone com forma própria por severidade; crítico novo pisca até ser visto;

@@ -13,13 +13,12 @@ Estados: **feito**, **em andamento**, **proposto** (aguarda aprovação do dono)
 ## Aguardando o oficial
 - PR #1273 (downtime), #1274 (variáveis), #1275 (tema). Quando entrarem, remover a cópia própria do fork no próximo merge.
 
-## Proposto — integração com agentes de IA (Claude Code, Codex, Antigravity)
-Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica.
-Fases (detalhes na proposta em discussão):
-1. **Arquivo de status:** `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição.
-2. **Webhook:** POST JSON nas transições para URLs configuradas, com assinatura HMAC opcional.
-3. **Servidor MCP:** `nagstamon-mcp` (stdio), que os três agentes suportam; ferramentas de consulta e ações opcionais.
-4. **Documentação de instalação** para cada agente, com teste ponta a ponta.
+## Integração com agentes de IA (Claude Code, Codex, Antigravity)
+Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica. Guia: `docs/fork/AGENTES-IA.md`.
+1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck).
+2. **Proposto:** arquivo `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição.
+3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional.
+4. **Ideia:** `Nagstamon.exe --mcp`, para quem usa o exe sem Python instalado (exige um build com console).
 
 ## Pendências conhecidas
 - Opção de tema na tela de Settings (hoje só pelo `nagstamon.conf`).

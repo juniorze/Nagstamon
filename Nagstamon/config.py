@@ -302,6 +302,8 @@ class Config:
         self.font = ''
         # 'noc' = dark high-performance theme (ISA-101 style), 'classic' = upstream look
         self.ui_theme = 'noc'
+        # local API for AI agents via nagstamon_mcp.py, see Nagstamon/agent_api.py
+        self.agent_api_enabled = True
         self.defaults_acknowledge_sticky = False
         self.defaults_acknowledge_send_notification = False
         self.defaults_acknowledge_persistent_comment = False

@@ -71,6 +71,15 @@ try:
         if conf.check_for_new_version is True:
             check_version.check(start_mode=True, parent=statuswindow)
 
+        # local API for AI agents (MCP) - a failure here must never stop Nagstamon
+        if conf.agent_api_enabled:
+            try:
+                from Nagstamon.agent_api import start_agent_api
+                start_agent_api()
+            except Exception:
+                import traceback
+                traceback.print_exc()
+
         exit_code = app.exec()
 
         # leave without the Python and Qt teardown: a worker thread which is stuck in a

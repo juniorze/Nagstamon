@@ -43,5 +43,6 @@ Vale tudo do `AGENTS.md` do projeto oficial, mais as regras abaixo, que têm pri
 | Automação por scripts | `Nagstamon/automation.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
 | Downtime | `helpers.py` (`detect_monitor_date_format`, `downtime_end_time`), `qui/dialogs/downtime.py` |
 | Tema NOC | `qui/theme.py`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
+| Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
 | Build | `build/build.py`, `build/requirements/*` |
 | Documentos | `FORK.md`, `CLAUDE.md`, `docs/fork/` |

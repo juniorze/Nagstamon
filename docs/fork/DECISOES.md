@@ -25,3 +25,8 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 
 ## D6 — Documentos do fork separados do `AGENTS.md` oficial (2026-12-11)
 - **Decisão:** as regras ficam em `FORK.md`, e o `AGENTS.md` ganha só uma linha apontando para ele. Assim os merges do oficial quase nunca dão conflito.
+
+## D7 — Agentes de IA via MCP, conversando com o app em execução (2026-12-11)
+- **Contexto:** o dono quer integração nativa com Claude Code, Codex e Antigravity, para qualquer usuário, com leitura e ações ligadas. O MCP foi escolhido como primeiro canal.
+- **Decisão:** o MCP (`nagstamon_mcp.py`, só biblioteca padrão) não acessa o monitor. Ele repassa as chamadas à API local do Nagstamon aberto (127.0.0.1, token por execução em `agent_api.json`).
+- **Consequência:** nenhuma credencial é duplicada ou exposta ao agente, e as ações usam a sessão autenticada do app. Em troca, o Nagstamon precisa estar aberto. Cada ação fica auditada em `agent_actions.log`.

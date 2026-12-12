@@ -1,0 +1,70 @@
+# Nagstamon com agentes de IA (MCP)
+
+Qualquer pessoa que use este fork pode ligar o Nagstamon ao seu agente: Claude Code, Codex, Antigravity ou qualquer cliente MCP. O agente consulta os alertas ao vivo e pode reconhecer, agendar downtime e pedir recheck.
+
+## Como funciona
+```
+agente (Claude Code / Codex / Antigravity)
+   │ MCP stdio
+nagstamon_mcp.py  ── lê <pasta de config>/agent_api.json (porta + token)
+   │ HTTP 127.0.0.1 + token
+Nagstamon aberto (agent_api.py) ── usa as sessões já autenticadas ──▶ Nagios / Zabbix
+```
+- O Nagstamon precisa estar aberto. Ao iniciar, ele sobe a API local numa porta livre e grava `agent_api.json` com a porta e um token novo a cada execução.
+- A API só aceita conexões da própria máquina (`127.0.0.1`) e com o token. Senhas nunca passam pelo MCP.
+- Toda ação feita por agente é registrada em `<pasta de config>/agent_actions.log` (JSON Lines).
+- Para desligar: `agent_api_enabled = False` no `nagstamon.conf`.
+
+## Ferramentas
+| Ferramenta | Efeito |
+|---|---|
+| `get_status` | Contagem de problemas por servidor e erros de conexão |
+| `list_problems` | Problemas atuais, do pior para o melhor; filtros `server`, `min_severity`, `include_handled` |
+| `acknowledge` | Reconhece um problema (`comment`, `sticky`, `notify`, `persistent`) |
+| `schedule_downtime` | Downtime a partir de agora (`hours`, `minutes`, `comment`, `fixed`) |
+| `recheck` | Força nova checagem |
+
+As ações só valem para hosts e serviços que estão na lista atual de problemas. Os valores padrão (comentários, sticky etc.) vêm do Settings do Nagstamon.
+
+## Instalação
+Nos exemplos, `<repo>` é a pasta deste repositório e `<python>` é o Python com o qual você roda o script (só usa a biblioteca padrão; qualquer Python 3.9+ serve).
+Se o Nagstamon usa uma pasta de configuração diferente de `~/.nagstamon`, acrescente `--config-dir <pasta>` aos argumentos.
+
+### Claude Code
+```powershell
+claude mcp add nagstamon --scope user -- <python> <repo>\nagstamon_mcp.py
+```
+Depois, numa conversa: "quais alertas críticos estão abertos no Nagstamon?".
+
+### Codex
+Em `~/.codex/config.toml`:
+```toml
+[mcp_servers.nagstamon]
+command = "<python>"
+args = ["<repo>\\nagstamon_mcp.py"]
+```
+
+### Antigravity
+Em *Manage MCP Servers → View raw config* (`mcp_config.json`):
+```json
+{
+  "mcpServers": {
+    "nagstamon": {
+      "command": "<python>",
+      "args": ["<repo>\\nagstamon_mcp.py"]
+    }
+  }
+}
+```
+
+### Outros clientes MCP
+Qualquer cliente com transporte stdio: comando `<python>`, argumento `<repo>/nagstamon_mcp.py`.
+
+## Segurança
+- Os agentes pedem confirmação antes de chamar ferramentas que alteram estado, conforme a configuração de permissões de cada um. As ferramentas de ação são marcadas como não somente leitura (`readOnlyHint: false`).
+- Quem consegue ler a pasta de configuração consegue usar o token, o mesmo nível de acesso de quem já lê o `nagstamon.conf`.
+- O token muda a cada vez que o Nagstamon abre. Se o app fechar, o `agent_api.json` antigo pode ficar na pasta, mas não serve para nada: o MCP avisa que o Nagstamon não está acessível.
+
+## Limitações atuais
+- Funciona com o Nagstamon rodando pelo código-fonte ou pelo exe; o script MCP precisa de um Python instalado.
+- Ainda não há aviso ativo (push) para o agente a cada alerta. Os próximos passos no roadmap são o arquivo `status.json`/`events.jsonl` e o webhook.
