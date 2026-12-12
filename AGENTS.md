@@ -1,5 +1,7 @@
 # Contributing as an AI Agent to Nagstamon
 
+> **Fork juniorze/Nagstamon:** read `FORK.md` first — its rules take precedence over this file.
+
 Nagstamon is a cross-platform PyQt6/Qt5 desktop monitoring application that aggregates status from 20+ monitoring systems (Nagios, Icinga, Zabbix, Prometheus, etc.). This guide helps AI agents understand the codebase structure and development workflows.
 
 ## Architecture Overview
