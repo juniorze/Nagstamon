@@ -1,0 +1,398 @@
+# Nagstamon - Nagios status monitor for your desktop
+# Copyright (C) 2008-2026 Henri Wahl <henri@nagstamon.de> et al.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+
+"""
+Fork settings built in code instead of settings_main.ui, so the upstream .ui file stays
+mergeable: theme selector in Display, Integrations, Automation, and GMUD.
+
+Widget names avoid the input_* prefix on purpose - the generic loader of DialogSettings
+would map them 1:1 to conf, but theme and token need translation.
+"""
+
+from datetime import datetime
+
+from Nagstamon import agent_api, telegram_bot
+from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
+from Nagstamon.automatic_downtime import DowntimeRule, GmudRule, MAX_GMUDS, load_gmud_rules, save_gmud_rules
+from Nagstamon.config import conf
+from Nagstamon.qui.constants import HEADERS_KEYS_HEADERS
+from Nagstamon.qui.qt import (QApplication,
+                              QCheckBox,
+                              QComboBox,
+                              QDateTime,
+                              QDateTimeEdit,
+                              QFormLayout,
+                              QGroupBox,
+                              QHBoxLayout,
+                              QLabel,
+                              QLineEdit,
+                              QListWidget,
+                              QListWidgetItem,
+                              QMessageBox,
+                              QPlainTextEdit,
+                              QPushButton,
+                              QSpinBox,
+                              Qt,
+                              QTabWidget,
+                              QTime,
+                              QTimeEdit,
+                              QVBoxLayout,
+                              QWidget)
+from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
+
+THEMES = (('noc', 'NOC (dark)'), ('classic', 'Classic'))
+DATETIME_STORAGE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss"
+
+
+def default_config_dir():
+    from pathlib import Path
+    return str(Path.home() / '.nagstamon')
+
+
+def fill_nagios_monitors(combo, selected):
+    combo.clear()
+    combo.addItem('Select a Nagios monitor', '')
+    for name, server in conf.servers.items():
+        if server.type == 'Nagios':
+            combo.addItem(name, name)
+    combo.setCurrentIndex(max(0, combo.findData(selected)))
+
+
+class GmudSlot(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.enabled = QCheckBox('Enable this GMUD')
+        self.server = QComboBox()
+        self.number = QLineEdit()
+        self.keywords = QPlainTextEdit()
+        self.keywords.setPlaceholderText('One keyword or phrase per line')
+        self.end = QDateTimeEdit()
+        self.end.setDisplayFormat('dd-MM-yyyy HH:mm:ss')
+        self.end.setCalendarPopup(True)
+
+        form = QFormLayout(self)
+        form.addRow(self.enabled)
+        form.addRow('Nagios monitor:', self.server)
+        form.addRow('GMUD number:', self.number)
+        form.addRow('Service keywords:', self.keywords)
+        form.addRow('End date and time (local):', self.end)
+
+    def load(self, rule):
+        self.enabled.setChecked(rule.enabled)
+        fill_nagios_monitors(self.server, rule.server)
+        self.number.setText(rule.number)
+        self.keywords.setPlainText('\n'.join(rule.keywords))
+        end = QDateTime.fromString(rule.end, DATETIME_STORAGE_FORMAT)
+        self.end.setDateTime(end if end.isValid() else QDateTime.currentDateTime())
+
+    def rule(self):
+        server = self.server.currentData() or ''
+        number = self.number.text().strip()
+        words = (line.strip() for line in self.keywords.toPlainText().splitlines())
+        keywords = tuple(dict.fromkeys(word for word in words if word))
+        enabled = self.enabled.isChecked()
+        end = self.end.dateTime().toString(DATETIME_STORAGE_FORMAT) if enabled or server or number or keywords else ''
+        return GmudRule(enabled=enabled, server=server, number=number, keywords=keywords, end=end)
+
+
+class IntegrationSettings:
+    def __init__(self, window):
+        self.window = window
+
+        # --- theme, appended to the Appearance group of the Display tab ---
+        layout = window.groupbox_appearance.layout()
+        self.theme = QComboBox()
+        for key, label in THEMES:
+            self.theme.addItem(label, key)
+        row = layout.rowCount()
+        layout.addWidget(QLabel('Theme:'), row, 0)
+        layout.addWidget(self.theme, row, 1)
+        self.occurrence_hours = QSpinBox()
+        self.occurrence_hours.setRange(1, MAX_WINDOW_HOURS)
+        self.occurrence_hours.setSuffix(' h')
+        occurrence_label = QLabel('Alert occurrence window:')
+        occurrence_label.setBuddy(self.occurrence_hours)
+        layout.addWidget(occurrence_label, row + 1, 0)
+        layout.addWidget(self.occurrence_hours, row + 1, 1)
+
+        # --- secondary sorting, below the default sorting of the Display tab ---
+        layout = window.gridLayout_15
+        self.secondary_sort_field = QComboBox()
+        for key in COLUMNS:
+            self.secondary_sort_field.addItem(HEADERS_KEYS_HEADERS[key], key)
+        self.secondary_sort_order = QComboBox()
+        for order in ('ascending', 'descending'):
+            self.secondary_sort_order.addItem(order.title(), order)
+        for text, combo in (('Then sort by:', self.secondary_sort_field),
+                            ('Then sort order:', self.secondary_sort_order)):
+            row = layout.rowCount()
+            label = QLabel(text)
+            label.setBuddy(combo)
+            layout.addWidget(label, row, 0)
+            layout.addWidget(combo, row, 1)
+
+        # --- Columns tab ---
+        self.columns_tab = QWidget()
+        columns_layout = QVBoxLayout(self.columns_tab)
+        columns_note = QLabel('Checked columns are shown in the alert table, from left to right in this order. '
+                              'Copying "All information" always includes the hidden ones.')
+        columns_note.setWordWrap(True)
+        columns_layout.addWidget(columns_note)
+        self.columns = QListWidget()
+        columns_layout.addWidget(self.columns)
+        buttons = QHBoxLayout()
+        self.column_up = QPushButton('Move up')
+        self.column_down = QPushButton('Move down')
+        self.columns_default = QPushButton('Restore default')
+        self.column_up.clicked.connect(lambda: self.move_column(-1))
+        self.column_down.clicked.connect(lambda: self.move_column(1))
+        self.columns_default.clicked.connect(lambda: self.fill_columns(''))
+        for button in (self.column_up, self.column_down, self.columns_default):
+            buttons.addWidget(button)
+        columns_layout.addLayout(buttons)
+        window.tabs.addTab(self.columns_tab, 'Columns')
+
+        # --- Integrations tab ---
+        tab = QWidget()
+        tab.setObjectName('tab_integrations')
+        box = QVBoxLayout(tab)
+
+        mcp = QGroupBox('AI agents (MCP):')
+        mcp_layout = QVBoxLayout(mcp)
+        self.mcp_enabled = QCheckBox('Enable local API for AI agents (127.0.0.1 only)')
+        self.mcp_state = QLabel()
+        client_row = QHBoxLayout()
+        self.mcp_client = QComboBox()
+        self.mcp_client.addItems(agent_api.MCP_CLIENTS)
+        self.mcp_copy = QPushButton('Copy')
+        client_row.addWidget(QLabel('Connect agent:'))
+        client_row.addWidget(self.mcp_client, 1)
+        client_row.addWidget(self.mcp_copy)
+        self.mcp_config = QPlainTextEdit()
+        self.mcp_config.setReadOnly(True)
+        self.mcp_config.setMaximumHeight(110)
+        mcp_layout.addWidget(self.mcp_enabled)
+        mcp_layout.addWidget(self.mcp_state)
+        mcp_layout.addLayout(client_row)
+        mcp_layout.addWidget(self.mcp_config)
+
+        telegram = QGroupBox('Telegram:')
+        form = QFormLayout(telegram)
+        self.tg_enabled = QCheckBox('Enable Telegram bot')
+        self.tg_token = QLineEdit()
+        self.tg_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.tg_token.setPlaceholderText('token from @BotFather')
+        self.tg_chats = QLineEdit()
+        self.tg_chats.setPlaceholderText('chat ids, comma separated')
+        self.tg_alerts = QCheckBox('Send alerts (same states as Notifications)')
+        self.tg_commands = QCheckBox('Accept commands (/status, /problemas, /ack, /recheck, /downtime)')
+        self.tg_test = QPushButton('Send test message')
+        form.addRow(self.tg_enabled)
+        form.addRow('Bot token:', self.tg_token)
+        form.addRow('Allowed chats:', self.tg_chats)
+        form.addRow(self.tg_alerts)
+        form.addRow(self.tg_commands)
+        form.addRow(self.tg_test)
+
+        box.addWidget(mcp)
+        box.addWidget(telegram)
+        box.addStretch(1)
+        window.tabs.addTab(tab, 'Integrations')
+
+        automation = QWidget()
+        automation_layout = QVBoxLayout(automation)
+        downtime = QGroupBox('Automatic downtime')
+        downtime_form = QFormLayout(downtime)
+        self.downtime_enabled = QCheckBox('Schedule downtime for WARNING alerts')
+        self.downtime_server = QComboBox()
+        self.downtime_services = QPlainTextEdit()
+        self.downtime_services.setPlaceholderText('One exact service name per line')
+        self.downtime_start = QTimeEdit()
+        self.downtime_end = QTimeEdit()
+        for time_edit in (self.downtime_start, self.downtime_end):
+            time_edit.setDisplayFormat('HH:mm')
+        downtime_form.addRow(self.downtime_enabled)
+        downtime_form.addRow('Nagios monitor:', self.downtime_server)
+        downtime_form.addRow('Services:', self.downtime_services)
+        downtime_form.addRow('Start time (local):', self.downtime_start)
+        downtime_form.addRow('End time (local):', self.downtime_end)
+        note = QLabel('Matching warnings already open are checked on the next poll within the window. '
+                      'Downtime ends at the configured end time.')
+        note.setWordWrap(True)
+        downtime_form.addRow(note)
+        automation_layout.addWidget(downtime)
+        automation_layout.addStretch(1)
+        self.automation_tab = automation
+        window.tabs.addTab(automation, 'Automation')
+
+        self.gmud_tab = QWidget()
+        gmud_layout = QVBoxLayout(self.gmud_tab)
+        gmud_note = QLabel('Applies to WARNING and CRITICAL alerts when any keyword appears in the service name. '
+                           'The GMUD number is used as the downtime comment.')
+        gmud_note.setWordWrap(True)
+        gmud_layout.addWidget(gmud_note)
+        self.gmud_tabs = QTabWidget()
+        self.gmud_slots = tuple(GmudSlot() for _ in range(MAX_GMUDS))
+        for index, slot in enumerate(self.gmud_slots, start=1):
+            self.gmud_tabs.addTab(slot, f'GMUD {index}')
+        gmud_layout.addWidget(self.gmud_tabs)
+        window.tabs.addTab(self.gmud_tab, 'GMUD')
+
+        self.mcp_client.currentIndexChanged.connect(self.show_mcp_config)
+        self.mcp_copy.clicked.connect(self.copy_mcp_config)
+        self.tg_test.clicked.connect(self.send_test)
+
+    def initialize(self):
+        self.initialize_display()
+        self.mcp_enabled.setChecked(bool(conf.agent_api_enabled))
+        self.tg_enabled.setChecked(bool(conf.telegram_enabled))
+        self.tg_token.setText(str(conf.telegram_bot_token or ''))
+        self.tg_chats.setText(str(conf.telegram_chat_ids or ''))
+        self.tg_alerts.setChecked(bool(conf.telegram_alerts))
+        self.tg_commands.setChecked(bool(conf.telegram_commands))
+        self.initialize_downtime()
+        self.show_mcp_state()
+        self.show_mcp_config()
+
+    def initialize_display(self):
+        index = self.theme.findData(str(conf.ui_theme).lower())
+        self.theme.setCurrentIndex(max(index, 0))
+        self.occurrence_hours.setValue(window_hours(conf.alert_occurrence_hours))
+        for combo, value in ((self.secondary_sort_field, conf.secondary_sort_field),
+                             (self.secondary_sort_order, str(conf.secondary_sort_order).lower())):
+            combo.setCurrentIndex(max(combo.findData(value), 0))
+        self.fill_columns(conf.table_columns)
+
+    def fill_columns(self, text):
+        self.columns.clear()
+        for key, visible in load_columns(text):
+            item = QListWidgetItem(HEADERS_KEYS_HEADERS[key])
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            item.setCheckState(Qt.CheckState.Checked if visible else Qt.CheckState.Unchecked)
+            self.columns.addItem(item)
+        self.columns.setCurrentRow(0)
+
+    def move_column(self, step):
+        row = self.columns.currentRow()
+        if row >= 0 and 0 <= row + step < self.columns.count():
+            self.columns.insertItem(row + step, self.columns.takeItem(row))
+            self.columns.setCurrentRow(row + step)
+
+    def selected_columns(self):
+        items = (self.columns.item(row) for row in range(self.columns.count()))
+        return [(item.data(Qt.ItemDataRole.UserRole), item.checkState() == Qt.CheckState.Checked) for item in items]
+
+    def initialize_downtime(self):
+        rule = DowntimeRule.from_config(conf.automatic_downtime_rule)
+        self.downtime_enabled.setChecked(rule.enabled)
+        fill_nagios_monitors(self.downtime_server, rule.server)
+        self.downtime_services.setPlainText('\n'.join(rule.services))
+        self.downtime_start.setTime(QTime.fromString(rule.start, 'HH:mm'))
+        self.downtime_end.setTime(QTime.fromString(rule.end, 'HH:mm'))
+        saved = load_gmud_rules(conf.gmud_downtime_rules)
+        self.saved_gmuds = saved + (GmudRule(),) * (MAX_GMUDS - len(saved))
+        for slot, gmud in zip(self.gmud_slots, self.saved_gmuds):
+            slot.load(gmud)
+
+    def refresh_downtime_servers(self, selected):
+        fill_nagios_monitors(self.downtime_server, selected)
+        for slot in self.gmud_slots:
+            fill_nagios_monitors(slot.server, slot.server.currentData())
+
+    def show_mcp_state(self):
+        api = agent_api.current
+        self.mcp_state.setText(f'Running on port {api.port}' if api else 'Not running')
+
+    def show_mcp_config(self):
+        command, args = agent_api.mcp_server_command(conf.configdir, default_config_dir())
+        self.mcp_config.setPlainText(agent_api.mcp_client_config(self.mcp_client.currentText(), command, args))
+
+    def copy_mcp_config(self):
+        QApplication.clipboard().setText(self.mcp_config.toPlainText())
+
+    def send_test(self):
+        error = telegram_bot.send_test(self.tg_token.text().strip(), self.tg_chats.text())
+        if error:
+            QMessageBox.warning(self.window, 'Telegram', f'Test failed: {error}')
+        else:
+            QMessageBox.information(self.window, 'Telegram', 'Test message sent.')
+
+    def downtime_rule(self):
+        names = (line.strip() for line in self.downtime_services.toPlainText().splitlines())
+        return DowntimeRule(enabled=self.downtime_enabled.isChecked(),
+                            server=self.downtime_server.currentData() or '',
+                            services=tuple(dict.fromkeys(name for name in names if name)),
+                            start=self.downtime_start.time().toString('HH:mm'),
+                            end=self.downtime_end.time().toString('HH:mm'))
+
+    def validate(self):
+        if not any(visible for _, visible in self.selected_columns()):
+            self.window.tabs.setCurrentWidget(self.columns_tab)
+            QMessageBox.warning(self.window, 'Columns', 'Choose at least one column to be shown.')
+            return False
+
+        rule = self.downtime_rule()
+        if rule.enabled and (not rule.server or not rule.services or rule.start == rule.end):
+            self.window.tabs.setCurrentWidget(self.automation_tab)
+            QMessageBox.warning(self.window, 'Automatic downtime',
+                                'Choose a Nagios monitor, enter at least one service, and set different start and end times.')
+            return False
+
+        now = datetime.now()
+        for index, (slot, saved) in enumerate(zip(self.gmud_slots, self.saved_gmuds)):
+            gmud = slot.rule()
+            if gmud.enabled and gmud != saved and (not gmud.validate() or gmud.deadline <= now):
+                self.window.tabs.setCurrentWidget(self.gmud_tab)
+                self.gmud_tabs.setCurrentIndex(index)
+                QMessageBox.warning(self.window, f'GMUD {index + 1}',
+                                    'Choose a Nagios monitor, enter a GMUD number and at least one keyword, '
+                                    'and choose a future end date and time.')
+                return False
+        return True
+
+    def ok(self):
+        """
+        store values into conf - called by DialogSettings.ok() before saving;
+        returns True if the theme changed, which needs a restart for every part to follow
+        """
+        old_theme = str(conf.ui_theme).lower()
+        conf.ui_theme = self.theme.currentData()
+        conf.alert_occurrence_hours = self.occurrence_hours.value()
+        conf.secondary_sort_field = self.secondary_sort_field.currentData()
+        conf.secondary_sort_order = self.secondary_sort_order.currentData()
+        conf.table_columns = save_columns(self.selected_columns())
+        conf.agent_api_enabled = self.mcp_enabled.isChecked()
+        conf.telegram_enabled = self.tg_enabled.isChecked()
+        conf.telegram_bot_token = self.tg_token.text().strip()
+        conf.telegram_chat_ids = self.tg_chats.text().strip()
+        conf.telegram_alerts = self.tg_alerts.isChecked()
+        conf.telegram_commands = self.tg_commands.isChecked()
+        conf.automatic_downtime_rule = self.downtime_rule().to_config()
+        conf.gmud_downtime_rules = save_gmud_rules(tuple(slot.rule() for slot in self.gmud_slots))
+        return old_theme != conf.ui_theme
+
+    def apply(self):
+        """
+        start/stop the services after the configuration was saved - errors never break settings
+        """
+        for action in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled),
+                       telegram_bot.apply_telegram):
+            try:
+                action()
+            except Exception:
+                import traceback
+                traceback.print_exc()

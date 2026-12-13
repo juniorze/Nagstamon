@@ -116,7 +116,7 @@ def draw_shape(painter, shape, x, y, size, color):
     painter.restore()
 
 
-def paint(painter, option, index, hovered, selected, blink_on):
+def paint(painter, option, index, hovered, selected, blink_on, first_column=COLUMN_HOST):
     values = row_values(index.model(), index.row())
     if values is None:
         return False
@@ -153,7 +153,8 @@ def paint(painter, option, index, hovered, selected, blink_on):
     text = '' if text is None else str(text)
     left = rect.left() + TEXT_PADDING
 
-    if column == COLUMN_HOST:
+    # band and icon belong to the row, so they sit in whatever column is displayed first
+    if column == first_column:
         band = QColor(theme.accent(state) if critical else theme.BORDER)
         painter.fillRect(rect.left(), rect.top(), theme.BAND_WIDTH, rect.height(), band)
         shape = theme.SHAPES.get(state)
@@ -199,14 +200,14 @@ def paint(painter, option, index, hovered, selected, blink_on):
     return True
 
 
-def size_hint(base, index):
+def size_hint(base, index, first_column=COLUMN_HOST):
     """
     extra width for band, icon and pill - height stays as computed by the style
     """
     column = index.column()
     extra = 0
-    if column == COLUMN_HOST:
+    if column == first_column:
         extra = theme.FIRST_COLUMN_INDENT - TEXT_PADDING
-    elif column == COLUMN_STATUS:
-        extra = 2 * PILL_PADDING + 4
+    if column == COLUMN_STATUS:
+        extra += 2 * PILL_PADDING + 4
     return QSize(base.width() + extra, base.height())

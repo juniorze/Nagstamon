@@ -91,7 +91,7 @@ class CheckVersion(QObject):
         parent = self.parent
 
         messagebox = QMessageBox(QMessageBox.Icon.Information,
-                                 'Nagstamon version check',
+                                 'Official Nagstamon version check',
                                  message,
                                  QMessageBox.StandardButton.Ok,
                                  parent,
@@ -157,11 +157,12 @@ class CheckVersion(QObject):
             # compose a message according to version information
             if latest_version != 'unavailable':
                 if latest_version == AppInfo.VERSION:
-                    message = f'You are using the latest version <b>Nagstamon {AppInfo.VERSION}</b>.'
+                    message = f'The fork is based on the current official <b>Nagstamon {AppInfo.VERSION}</b>.'
                 # avoid GitHub HTML being evaluated as version number -> checking for length
                 elif latest_version > AppInfo.VERSION and not len(latest_version) > 20:
-                    message = f'The new version <b>Nagstamon {latest_version}</b> is available.<p>' \
-                              f'Get it at <a href={AppInfo.WEBSITE}/download>{AppInfo.WEBSITE}/download</a>.'
+                    message = f'A newer official release, <b>Nagstamon {latest_version}</b>, is available.<p>' \
+                              f'<a href="{AppInfo.WEBSITE}/download">Official downloads</a> | ' \
+                              f'<a href="{AppInfo.FORK_REPOSITORY}">Fork repository</a>'
                 elif latest_version < AppInfo.VERSION:
                     # for some reason, the local version is newer than that remote one - just ignore
                     message = ''

@@ -29,6 +29,13 @@ from Nagstamon.helpers import (is_found_by_re,
                                webbrowser_open)
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS,
+                                     HEADERS_HEADERS_COLUMNS,
+                                     HEADERS_KEYS_COLUMNS,
+                                     OCCURRENCES_COLUMN,
+                                     ROW_BACKGROUND_BRUSH,
+                                     ROW_BACKGROUND_COLOR,
+                                     ROW_TEXT_BRUSH,
+                                     ROW_TEXT_COLOR,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
 from Nagstamon.qui.dialogs.weblogin import DialogWebLogin
@@ -75,6 +82,7 @@ from Nagstamon.qui.widgets import noc_painter
 from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.model import Model
 from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
+from Nagstamon.table_columns import load_columns
 
 # milliseconds to wait for a worker thread to end before it gets abandoned
 WORKER_THREAD_WAIT_TIMEOUT = 3000
@@ -87,6 +95,19 @@ treeviews = list()
 # workers and their threads which could not be stopped in time - they are kept referenced
 # to keep them from being deleted while they are still running, see stop_worker_thread()
 abandoned_worker_threads = list()
+
+
+def get_default_sorting():
+    """
+    configured sorting as column, order, secondary column, secondary order
+    """
+    sorting = []
+    for field, order in ((conf.default_sort_field, conf.default_sort_order),
+                         (conf.secondary_sort_field, conf.secondary_sort_order)):
+        # legacy configurations stored the presentation string
+        sorting.append(HEADERS_KEYS_COLUMNS.get(field, HEADERS_HEADERS_COLUMNS.get(field, 0)))
+        sorting.append(SORT_ORDER[order.lower()])
+    return tuple(sorting)
 
 
 def stop_worker_thread(worker, worker_thread):
@@ -172,14 +193,15 @@ class StatusAwareDelegate(QStyledItemDelegate):
             hovered = bool(option.state & _STATE_HOVER) or \
                       (self._hover_row == index.row() and index.row() >= 0)
             selected = bool(option.state & _STATE_SELECTED)
-            if noc_painter.paint(painter, option, index, hovered, selected, self._blink_on):
+            if noc_painter.paint(painter, option, index, hovered, selected, self._blink_on,
+                                 self._view.first_column):
                 return
         super().paint(painter, option, index)
 
     def sizeHint(self, option, index):
         base = super().sizeHint(option, index)
         if noc_theme.enabled():
-            return noc_painter.size_hint(base, index)
+            return noc_painter.size_hint(base, index, self._view.first_column)
         return base
 
     def eventFilter(self, obj, event):
@@ -251,6 +273,12 @@ class TreeView(QTreeView):
 
     # tell worker it should sort columns after someone pressed the column header
     sort_data_array_for_columns = Signal(int, int, bool)
+
+    # tell worker that the configured sorting has to be applied
+    default_sorting_changed = Signal()
+
+    # logical index of the leftmost displayed column
+    first_column = 0
 
     # mouse clicked on cell
     mouse_released = Signal()
@@ -362,6 +390,7 @@ class TreeView(QTreeView):
         self.clipboard_menu.addAction(self.clipboard_action_all)
 
         self.setModel(Model(server=self.server, parent=self))
+        self.apply_columns()
         self.model().model_data_array_filled.connect(self.adjust_table)
         self.model().hosts_flags_column_needed.connect(self.show_hosts_flags_column)
         self.model().services_flags_column_needed.connect(self.show_services_flags_column)
@@ -384,6 +413,11 @@ class TreeView(QTreeView):
 
         # tell worker to sort data_array depending on sort_column and sort_order
         self.sort_data_array_for_columns.connect(self.worker.sort_data_array)
+
+        # columns and sorting might have been changed by settings
+        self.default_sorting = get_default_sorting()
+        self.default_sorting_changed.connect(self.worker.apply_default_sorting)
+        self.parent_statuswindow.injected_dialogs.settings.changed.connect(self.apply_table_settings)
 
         # if worker got new status data from monitor server get_status the table should be refreshed
         self.worker.new_status.connect(self.refresh)
@@ -485,7 +519,7 @@ class TreeView(QTreeView):
         show hosts flags column if needed
         'value' is True if there is a need so it has to be converted
         """
-        self.setColumnHidden(1, not value)
+        self.setColumnHidden(1, not value or self.isColumnHidden(0))
 
     @Slot(bool)
     def show_services_flags_column(self, value):
@@ -493,7 +527,44 @@ class TreeView(QTreeView):
         show service flags column if needed
         'value' is True if there is a need so it has to be converted
         """
-        self.setColumnHidden(3, not value)
+        self.setColumnHidden(3, not value or self.isColumnHidden(2))
+
+    @Slot()
+    def apply_table_settings(self):
+        """
+        follow changed settings without restart
+        """
+        self.apply_columns()
+        sorting = get_default_sorting()
+        # keep the sorting the user clicked as long as the configured one stays the same
+        if sorting != self.default_sorting:
+            self.default_sorting = sorting
+            # the indicator must not trigger sort_columns(), the worker does it including the secondary field
+            self.header().sortIndicatorChanged.disconnect(self.sort_columns)
+            self.header().setSortIndicator(sorting[0], SORT_ORDER[sorting[1]])
+            self.header().sortIndicatorChanged.connect(self.sort_columns)
+            self.default_sorting_changed.emit()
+
+    def apply_columns(self):
+        """
+        arrange and hide columns as configured - hidden ones stay in the model
+        """
+        header = self.header()
+        position = 0
+        self.first_column = None
+        for key, visible in load_columns(conf.table_columns):
+            column = HEADERS_KEYS_COLUMNS[key]
+            self.setColumnHidden(column, not visible)
+            if visible and self.first_column is None:
+                self.first_column = column
+            columns = [column]
+            # icon columns follow their host or service column, the next data shows them if needed
+            if f'{key}_flags' in HEADERS:
+                columns.append(column + 1)
+                self.setColumnHidden(column + 1, not visible or not self.model().has_flags(column + 1))
+            for logical in columns:
+                header.moveSection(header.visualIndex(logical), position)
+                position += 1
 
     def get_real_height(self):
         """
@@ -1109,6 +1180,9 @@ class TreeView(QTreeView):
             text += 'Last check: {0}\n'.format(item.last_check)
             text += 'Duration: {0}\n'.format(item.duration)
             text += 'Attempt: {0}\n'.format(item.attempt)
+            occurrence_index = self.model().index(list_rows[line_number], OCCURRENCES_COLUMN)
+            occurrences = self.model().data(occurrence_index, Qt.ItemDataRole.DisplayRole)
+            text += f'Occurrences: {occurrences}\n'
             text += 'Status information: {0}\n'.format(item.status_information)
             if line_number + 1 < len(list_host):
                 text += '\n'
@@ -1206,11 +1280,13 @@ class TreeView(QTreeView):
         # sendt to treeview if data has been sorted by click on column header
         data_array_sorted = Signal(list, dict)
 
-        # keep track of last sorting column and order to pre-sort by it
-        # start with sorting by host
-        last_sort_column_cached = 0
-        last_sort_column_real = 0
+        # last sorting column and order to pre-sort by it, starts with the configured secondary one
+        last_sort_column = 0
         last_sort_order = 0
+
+        # extra info about data_array, empty until first data arrived
+        data_array = ()
+        info = None
 
         # keep track of action menu being shown or not to avoid refresh while selecting multiple items
         # action_menu_shown = False
@@ -1224,6 +1300,7 @@ class TreeView(QTreeView):
 
             self.sort_column = sort_column
             self.sort_order = sort_order
+            self.last_sort_column, self.last_sort_order = get_default_sorting()[2:]
 
             self.parent_statuswindow = status_window
 
@@ -1328,7 +1405,7 @@ class TreeView(QTreeView):
             """
 
             # data_array to be evaluated in data() of model
-            # first 9 items per row come from current status information
+            # the visible columns come from the current status information
             self.data_array = list()
 
             # dictionary containing extra info about data_array
@@ -1383,20 +1460,33 @@ class TreeView(QTreeView):
                 # give sorted data to model
                 self.worker_data_array_filled.emit(self.data_array, self.info)
 
+        @Slot()
+        def apply_default_sorting(self):
+            """
+            sort as configured after settings have been changed
+            """
+            self.sort_column, self.sort_order, self.last_sort_column, self.last_sort_order = get_default_sorting()
+            if self.info is not None:
+                self.sort_data_array(self.sort_column, self.sort_order, True)
+
         @Slot(int, int, bool)
         def sort_data_array(self, sort_column, sort_order, header_clicked=False):
             """
             sort list of lists in data_array depending on sort criteria
             used from fill_data_array() and when clicked on table headers
             """
+            # the previously clicked column decides about rows being equal in the new one
+            if sort_column != self.sort_column:
+                self.last_sort_column = self.sort_column
+                self.last_sort_order = self.sort_order
+
             # store current sort_column and sort_data for next sort actions
             self.sort_column = sort_column
             self.sort_order = sort_order
 
-            # to keep GTK Treeview sort behaviour first by hosts
             first_sort = sorted(self.data_array,
-                                key=lambda row: SORT_COLUMNS_FUNCTIONS[self.last_sort_column_real](
-                                    row[SORT_COLUMNS_INDEX[self.last_sort_column_real]]),
+                                key=lambda row: SORT_COLUMNS_FUNCTIONS[self.last_sort_column](
+                                    row[SORT_COLUMNS_INDEX[self.last_sort_column]]),
                                 reverse=self.last_sort_order)
 
             # use SORT_COLUMNS from Helpers to sort column accordingly
@@ -1408,23 +1498,13 @@ class TreeView(QTreeView):
             # fix alternating colors
             for count, row in enumerate(self.data_array):
                 # change text color of sorted rows
-                row[10] = qbrushes[count % 2][row[12]]
+                row[ROW_TEXT_BRUSH] = qbrushes[count % 2][row[ROW_TEXT_COLOR]]
                 # change background color of sorted rows
-                row[11] = qbrushes[count % 2][row[13]]
+                row[ROW_BACKGROUND_BRUSH] = qbrushes[count % 2][row[ROW_BACKGROUND_COLOR]]
 
             # if header was clicked tell model to use new data_array
             if header_clicked:
                 self.data_array_sorted.emit(self.data_array, self.info)
-
-            # store last sorting column for next sorting only if header was clicked
-            if header_clicked:
-                # last sorting column needs to be cached to avoid losing it
-                # effective last column is self.last_sort_column_real
-                if self.last_sort_column_cached != self.sort_column:
-                    self.last_sort_column_real = self.last_sort_column_cached
-                    self.last_sort_order = self.sort_order
-
-                self.last_sort_column_cached = self.sort_column
 
         @Slot(dict)
         def acknowledge(self, info_dict):

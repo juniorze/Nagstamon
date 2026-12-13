@@ -13,7 +13,10 @@ Nagstamon aberto (agent_api.py) ── usa as sessões já autenticadas ──�
 - O Nagstamon precisa estar aberto. Ao iniciar, ele sobe a API local numa porta livre e grava `agent_api.json` com a porta e um token novo a cada execução.
 - A API só aceita conexões da própria máquina (`127.0.0.1`) e com o token. Senhas nunca passam pelo MCP.
 - Toda ação feita por agente é registrada em `<pasta de config>/agent_actions.log` (JSON Lines).
-- Para desligar: `agent_api_enabled = False` no `nagstamon.conf`.
+- Ligar/desligar: Configurações → *Integrations* → "Enable local API for AI agents" (vale na hora, sem reiniciar).
+
+## Jeito fácil: copiar da interface
+Configurações → *Integrations* → escolha o agente em "Connect agent" → **Copy**. O texto já vem com o caminho da sua instalação (Python + `nagstamon_mcp.py` rodando pelo código-fonte, ou `nagstamon.exe --mcp` no exe) e com `--config-dir` quando a pasta não é a padrão. Cole no terminal (Claude Code) ou no arquivo de configuração do agente. As seções abaixo explicam o mesmo à mão.
 
 ## Ferramentas
 | Ferramenta | Efeito |
@@ -66,5 +69,6 @@ Qualquer cliente com transporte stdio: comando `<python>`, argumento `<repo>/nag
 - O token muda a cada vez que o Nagstamon abre. Se o app fechar, o `agent_api.json` antigo pode ficar na pasta, mas não serve para nada: o MCP avisa que o Nagstamon não está acessível.
 
 ## Limitações atuais
-- Funciona com o Nagstamon rodando pelo código-fonte ou pelo exe; o script MCP precisa de um Python instalado.
+- Rodando pelo código-fonte, o cliente chama `nagstamon_mcp.py` com Python. Na versão empacotada, `nagstamon.exe --mcp` serve MCP sem uma instalação separada do Python.
+- Se as ferramentas aparecem, mas a consulta falha, verifique se a instância aberta está com a API habilitada e usa o mesmo perfil informado em `--config-dir`. A presença de `agent_api.json` também pode indicar uma execução anterior já encerrada.
 - Ainda não há aviso ativo (push) para o agente a cada alerta. Os próximos passos no roadmap são o arquivo `status.json`/`events.jsonl` e o webhook.

@@ -110,8 +110,11 @@ def package_windows():
     else:
         VERSION_IS = VERSION
 
-    ISCC = r'{0}{1}Inno Setup 6{1}iscc.exe'.format(os.environ[f'PROGRAMFILES{ARCH_WINDOWS_OPTS[ARCH_WINDOWS][2]}'],
-                                                   os.sep)
+    # Inno Setup 6 installs into 'Program Files (x86)', 7 into 'Program Files' - take the newest found
+    ISCC_CANDIDATES = [os.path.join(os.environ.get(variable, ''), f'Inno Setup {major}', 'iscc.exe')
+                       for major in (7, 6)
+                       for variable in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA')]
+    ISCC = next((path for path in ISCC_CANDIDATES if os.path.exists(path)), ISCC_CANDIDATES[-1])
     DIR_BUILD_EXE = f'{CURRENT_DIR}{os.sep}dist{os.sep}Nagstamon'
     DIR_BUILD_NAGSTAMON = f'{CURRENT_DIR}{os.sep}dist{os.sep}Nagstamon-{VERSION}-win{ARCH_WINDOWS}{DIR_NAME_SUFFIX}'
     FILE_ZIP = f'{DIR_BUILD_NAGSTAMON}.zip'

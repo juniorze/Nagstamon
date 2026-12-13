@@ -34,7 +34,7 @@ from Nagstamon.config import (AppInfo,
                               RESOURCES, debug_queue)
 from Nagstamon.helpers import (STATES,
                                STATES_SOUND)
-from Nagstamon.qui.constants import WINDOW_FLAGS
+from Nagstamon.qui.constants import DUMMY_COLUMN, WINDOW_FLAGS
 from Nagstamon.qui.globals import (dbus_connection,
                                    statuswindow_properties)
 from Nagstamon.qui.helpers import (get_screen_geometry,
@@ -143,7 +143,7 @@ class StatusWindow(QWidget):
         # show tooltips even if popup window has no focus
         self.setAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips)
         # title + icon
-        self.setWindowTitle(AppInfo.NAME)
+        self.setWindowTitle(AppInfo.DISPLAY_NAME)
         self.setWindowIcon(QIcon(f'{RESOURCES}{sep}nagstamon.svg'))
 
         if OS == OS_MACOS:
@@ -735,6 +735,33 @@ class StatusWindow(QWidget):
         elif conf.icon_in_systray:
             self.show_window_systrayicon()
 
+    @staticmethod
+    def keep_modal_dialogs_above(above):
+        """
+        An open dialog is application modal and blocks the status window. Systray icon and
+        notifications are no Qt widgets and thus not blocked, so they can still pop up the
+        stay-on-top status window. It would cover the dialog, leaving both unreachable, so as
+        long as it is shown the dialogs have to stay on top too.
+        """
+        dialog = app.activeModalWidget()
+        if dialog is None or dialog.windowHandle() is None:
+            return
+        # a dialog might have been opened from another one, e.g. server from settings
+        window = dialog.windowHandle()
+        windows = []
+        while window is not None:
+            windows.insert(0, window)
+            window = window.transientParent()
+        for window in windows:
+            # flag of QWindow instead of QWidget, because the latter would hide the dialog
+            window.setFlag(Qt.WindowType.WindowStaysOnTopHint, above)
+            if above:
+                window.raise_()
+        if above:
+            if dialog.isMinimized():
+                dialog.showNormal()
+            dialog.activateWindow()
+
     @Slot()
     def show_window_systrayicon(self):
         """
@@ -828,6 +855,8 @@ class StatusWindow(QWidget):
 
                 if not conf.fullscreen and \
                         not conf.windowed:
+                    # periodic updates of an already shown window must not steal the focus
+                    popping_up = not statuswindow_properties.is_shown
                     # theory...
                     width, height, x, y = self.calculate_size()
                     # ...and practice
@@ -858,6 +887,9 @@ class StatusWindow(QWidget):
                         except Exception:
                             # workaround for https://github.com/HenriWahl/Nagstamon/issues/246#issuecomment-220478066
                             pass
+
+                    if popping_up:
+                        self.keep_modal_dialogs_above(True)
 
                     # tell others like notification that statuswindow shows up now
                     self.showing.emit()
@@ -943,6 +975,9 @@ class StatusWindow(QWidget):
                     else:
                         # show again after reorganizing widgets
                         self.show()
+
+                    # dialogs do not need to cover other applications anymore
+                    self.keep_modal_dialogs_above(False)
 
                     # switch off
                     statuswindow_properties.is_shown = False
@@ -1183,15 +1218,15 @@ class StatusWindow(QWidget):
                 max_width = server.table.get_real_width()
                 max_width_table = server.table
 
-        # widest table does not need the dummy column #9
+        # widest table does not need the dummy column
         for server in self.servers_vbox.children():
             if max_width_table == server.table and max_width == server.table.width():
                 # hide dummy column as here is the most stretched table
-                server.table.setColumnHidden(9, True)
+                server.table.setColumnHidden(DUMMY_COLUMN, True)
                 server.table.header().setStretchLastSection(False)
             else:
                 # show dummy column because some other table is wider
-                server.table.setColumnHidden(9, False)
+                server.table.setColumnHidden(DUMMY_COLUMN, False)
                 server.table.header().setStretchLastSection(True)
         del max_width, max_width_table
         return True
@@ -1307,7 +1342,7 @@ class StatusWindow(QWidget):
         """
         show message from other thread like MediaPlayer
         """
-        title = " ".join((AppInfo.NAME, msg_type))
+        title = " ".join((AppInfo.DISPLAY_NAME, msg_type))
         if msg_type == 'warning':
             return QMessageBox.warning(self, title, message)
 
@@ -1354,7 +1389,7 @@ class StatusWindow(QWidget):
             # due to mysterious DBus-Crashes
             # see https://github.com/HenriWahl/Nagstamon/issues/320
             try:
-                dbus_connection.show(AppInfo.NAME, message)
+                dbus_connection.show(AppInfo.DISPLAY_NAME, message)
             except Exception:
                 print_exc(file=stdout)
 
@@ -1382,7 +1417,8 @@ class StatusWindow(QWidget):
         if OS == OS_WINDOWS and \
                 not conf.fullscreen and \
                 not conf.windowed and \
-                app.activePopupWidget() is None:
+                app.activePopupWidget() is None and \
+                app.activeModalWidget() is None:
             try:
                 self.raise_()
             except Exception as error:

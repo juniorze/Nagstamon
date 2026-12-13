@@ -34,8 +34,10 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import threading
 import time
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -109,7 +111,7 @@ class ActionError(Exception):
     pass
 
 
-def run_action(servers, request, defaults):
+def run_action(servers, request, defaults, *, downtime_deadline=None, clock=datetime.now):
     """
     execute one action on a monitor - request comes from the agent, defaults from conf
     """
@@ -140,18 +142,28 @@ def run_action(servers, request, defaults):
                                 'acknowledge_all_services': False,
                                 'all_services': []})
     else:
-        try:
-            hours = int(request.get('hours', defaults['downtime_hours']))
-            minutes = int(request.get('minutes', defaults['downtime_minutes']))
-        except (TypeError, ValueError):
-            raise ActionError('hours and minutes must be integers')
-        if not (0 <= hours <= MAX_DOWNTIME_HOURS and 0 <= minutes <= 59) or hours == minutes == 0:
-            raise ActionError(f'duration must be between 1 minute and {MAX_DOWNTIME_HOURS} hours')
+        if downtime_deadline is None:
+            try:
+                hours = int(request.get('hours', defaults['downtime_hours']))
+                minutes = int(request.get('minutes', defaults['downtime_minutes']))
+            except (TypeError, ValueError):
+                raise ActionError('hours and minutes must be integers')
+            if not (0 <= hours <= MAX_DOWNTIME_HOURS and 0 <= minutes <= 59) or hours == minutes == 0:
+                raise ActionError(f'duration must be between 1 minute and {MAX_DOWNTIME_HOURS} hours')
         start, end = server.get_start_end(host)
         date_format = detect_monitor_date_format(start, end)
-        if date_format:
+        if downtime_deadline is not None:
+            if not date_format:
+                raise ActionError('could not determine the monitor downtime date format')
+            seconds = int(downtime_deadline.timestamp()) - int(clock().timestamp())
+            if seconds <= 0:
+                raise ActionError('automatic downtime window has ended')
+            # Preserve the deadline even when the CGI reports a different local time zone.
+            end = (datetime.strptime(start.strip(), date_format) + timedelta(seconds=seconds)).strftime(date_format)
+            hours, minutes = divmod((seconds + 59) // 60, 60)
+        elif date_format:
             end = downtime_end_time(start, hours, minutes, date_format)
-        server.set_downtime({'host': host,
+        response = server.set_downtime({'host': host,
                              'service': service,
                              'author': author,
                              'comment': str(request.get('comment') or defaults['downtime_comment']),
@@ -160,6 +172,10 @@ def run_action(servers, request, defaults):
                              'end_time': end,
                              'hours': hours,
                              'minutes': minutes})
+        if downtime_deadline is not None and (
+                response is None or response.error or not 200 <= response.status_code < 300 or
+                'successfully submitted to Nagios' not in response.result):
+            raise ActionError('Nagios did not confirm submission of the downtime command')
     return {'ok': True, 'action': action, 'server': server.get_name(), 'host': host, 'service': service}
 
 
@@ -174,6 +190,25 @@ def conf_defaults(conf):
             'downtime_fixed': conf.defaults_downtime_type_fixed}
 
 
+_log_lock = threading.Lock()
+
+
+def append_action_log(config_dir, request, result=None, error=None, source='mcp', *, pending=False):
+    """
+    append a submission attempt or outcome to the shared action audit log
+    """
+    entry = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
+             'source': source,
+             'request': {k: request.get(k) for k in ('action', 'server', 'host', 'service', 'hours',
+                                                      'minutes', 'window_end', 'comment') if k in request},
+             'ok': None if pending else error is None}
+    if error:
+        entry['error'] = error
+    with _log_lock:
+        with open(Path(config_dir) / ACTIONS_LOG, 'a', encoding='utf-8') as log:
+            log.write(json.dumps(entry, ensure_ascii=False) + '\n')
+
+
 class AgentApi:
     def __init__(self, servers, config_dir, defaults, version=''):
         self.servers = servers
@@ -182,7 +217,10 @@ class AgentApi:
         self.version = version
         self.token = secrets.token_urlsafe(32)
         self.httpd = None
-        self.lock = threading.Lock()
+
+    @property
+    def port(self):
+        return self.httpd.server_address[1] if self.httpd else None
 
     @property
     def api_file(self):
@@ -270,15 +308,7 @@ class AgentApi:
         os.replace(temporary, self.api_file)
 
     def log_action(self, request, result=None, error=None):
-        entry = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
-                 'request': {k: request.get(k) for k in ('action', 'server', 'host', 'service', 'hours',
-                                                          'minutes', 'comment') if k in request},
-                 'ok': error is None}
-        if error:
-            entry['error'] = error
-        with self.lock:
-            with open(self.config_dir / ACTIONS_LOG, 'a', encoding='utf-8') as log:
-                log.write(json.dumps(entry, ensure_ascii=False) + '\n')
+        append_action_log(self.config_dir, request, result=result, error=error, source='mcp')
 
     def stop(self):
         if self.httpd:
@@ -292,10 +322,74 @@ class AgentApi:
             pass
 
 
+# the API of the running Nagstamon, None while switched off
+current = None
+
+
 def start_agent_api():
     """
-    start the API for the running Nagstamon - called once from nagstamon.py
+    start the API for the running Nagstamon - called from nagstamon.py and from settings
     """
-    from Nagstamon.config import AppInfo, conf
-    from Nagstamon.servers import servers
-    return AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION).start()
+    global current
+    if current is None:
+        from Nagstamon.config import AppInfo, conf
+        from Nagstamon.servers import servers
+        current = AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION).start()
+    return current
+
+
+def stop_agent_api():
+    global current
+    if current is not None:
+        current.stop()
+        current = None
+
+
+def apply_agent_api(enabled):
+    """
+    follow the setting without restart
+    """
+    if enabled:
+        start_agent_api()
+    else:
+        stop_agent_api()
+
+
+MCP_CLIENTS = ('Claude Code', 'Codex', 'Antigravity', 'Other')
+
+
+def mcp_server_command(config_dir=None, default_config_dir=None):
+    """
+    command + arguments starting the MCP server for THIS installation - the exe serves MCP
+    itself via --mcp, running from source needs the Python in use and nagstamon_mcp.py
+    """
+    if getattr(sys, 'frozen', False):
+        command, args = sys.executable, ['--mcp']
+    else:
+        command = sys.executable
+        # pythonw.exe has no stdio, the MCP client needs python.exe
+        head, tail = os.path.split(command)
+        if tail.lower() == 'pythonw.exe':
+            command = os.path.join(head, 'python.exe')
+        args = [str(Path(__file__).resolve().parent.parent / 'nagstamon_mcp.py')]
+    if config_dir and default_config_dir and \
+            os.path.normcase(os.path.abspath(config_dir)) != os.path.normcase(os.path.abspath(default_config_dir)):
+        args += ['--config-dir', str(config_dir)]
+    return command, args
+
+
+def mcp_client_config(client, command, args):
+    """
+    ready to paste text connecting the given MCP client to this installation
+    """
+    def quote(value):
+        return f'"{value}"' if ' ' in value else value
+
+    if client == 'Claude Code':
+        return ' '.join(['claude mcp add nagstamon --scope user --', quote(command)] + [quote(a) for a in args])
+    if client == 'Codex':
+        return '[mcp_servers.nagstamon]\n' \
+               f'command = {json.dumps(command)}\n' \
+               f'args = {json.dumps(args)}\n'
+    # Antigravity and most other clients use the mcpServers JSON layout
+    return json.dumps({'mcpServers': {'nagstamon': {'command': command, 'args': args}}}, indent=2)

@@ -16,7 +16,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 from Nagstamon.config import conf
-from Nagstamon.qui.constants import HEADERS_HEADERS
+from Nagstamon.alert_occurrences import window_hours
+from Nagstamon.qui.constants import HEADERS_HEADERS, OCCURRENCES_COLUMN, ROW_BACKGROUND_BRUSH, ROW_TEXT_BRUSH
 from Nagstamon.qui.globals import font_icons
 from Nagstamon.qui.qt import (QAbstractTableModel,
                               Qt,
@@ -58,6 +59,12 @@ class Model(QAbstractTableModel):
         overridden method to get number of columns
         """
         return self.column_count
+
+    def has_flags(self, column):
+        """
+        tell if any row has icons in the given hosts or services flags column
+        """
+        return any(row[column] != '' for row in self.data_array)
 
     def headerData(self, column, orientation, role):
         """
@@ -103,10 +110,10 @@ class Model(QAbstractTableModel):
             return self.data_array[index.row()][index.column()]
 
         elif role == Qt.ItemDataRole.ForegroundRole:
-            return self.data_array[index.row()][10]
+            return self.data_array[index.row()][ROW_TEXT_BRUSH]
 
         elif role == Qt.ItemDataRole.BackgroundRole:
-            return self.data_array[index.row()][11]
+            return self.data_array[index.row()][ROW_BACKGROUND_BRUSH]
 
         elif role == Qt.ItemDataRole.FontRole:
             if index.column() == 1:
@@ -118,11 +125,18 @@ class Model(QAbstractTableModel):
         # provide icons via Qt.UserRole
         elif role == Qt.ItemDataRole.UserRole:
             # depending on host or service column return host or service icon list
-            return self.data_array[index.row()][7 + index.column()]
+            offset = 7 + index.column()
+            if offset >= OCCURRENCES_COLUMN:
+                offset += 1
+            row = self.data_array[index.row()]
+            return row[offset] if offset < len(row) else None
 
         elif role == Qt.ItemDataRole.ToolTipRole:
             # only if tooltips are wanted show them, combining host + service + status_info
             if conf.show_tooltips:
+                if index.column() == OCCURRENCES_COLUMN:
+                    hours = window_hours(conf.alert_occurrence_hours)
+                    return f'Occurrences in the last {hours} h'
                 return (f'<div style=white-space:pre;margin:3px;>'
                         f'<b>{self.data_array[index.row()][0]}: {self.data_array[index.row()][2]}</b>'
                         f'</div>'

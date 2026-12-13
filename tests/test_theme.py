@@ -65,3 +65,14 @@ def test_theme_switch(monkeypatch):
     assert not theme.enabled()
     monkeypatch.setattr(conf, 'ui_theme', 'NOC')
     assert theme.enabled()
+
+
+def test_control_borders_are_visible_on_dark_surfaces():
+    # WCAG 1.4.11: component boundaries need 3:1 against what surrounds them
+    for surface in (theme.WINDOW, theme.SURFACE):
+        assert contrast(theme.CONTROL_BORDER, surface) >= 3
+    css = theme.stylesheet()
+    for selector in ('QLineEdit', 'QComboBox', 'QSpinBox', 'QGroupBox', 'QTabBar::tab', 'QPushButton',
+                     'QCheckBox::indicator', 'QRadioButton::indicator', 'QFrame[frameShape="Box"]'):
+        assert selector in css
+    assert css.count('{') == css.count('}')

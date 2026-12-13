@@ -79,15 +79,17 @@ class Dialogs(QObject):
         self.acknowledge = dialog
         self.acknowledge.initialize()
         self.windows.append(self.acknowledge.window)
-        self.acknowledge.window.button_change_defaults_acknowledge.clicked.connect(self.settings.show_defaults)
+        # close first - settings must not become a child window of the closing dialog
         self.acknowledge.window.button_change_defaults_acknowledge.clicked.connect(self.acknowledge.window.close)
+        self.acknowledge.window.button_change_defaults_acknowledge.clicked.connect(self.settings.show_defaults)
 
     def initialize_dialog_downtime(self, dialog):
         self.downtime = dialog
         self.downtime.initialize()
         self.windows.append(self.downtime.window)
-        self.downtime.window.button_change_defaults_downtime.clicked.connect(self.settings.show_defaults)
+        # close first - settings must not become a child window of the closing dialog
         self.downtime.window.button_change_defaults_downtime.clicked.connect(self.downtime.window.close)
+        self.downtime.window.button_change_defaults_downtime.clicked.connect(self.settings.show_defaults)
 
     def initialize_dialog_submit(self, dialog):
         self.submit = dialog

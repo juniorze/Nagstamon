@@ -20,17 +20,18 @@ Vale tudo do `AGENTS.md` do projeto oficial, mais as regras abaixo, que têm pri
 - **Contribuições ao oficial:** uma branch por correção, criada a partir de `upstream/master`, só com a mudança necessária. O fork não vai junto.
 
 ## Padrões
-- Código, comentários, nomes e commits em inglês, no estilo do código vizinho; documentos do fork (`FORK.md`, `docs/fork/`) em pt-BR.
+- Código, comentários e nomes seguem o inglês do projeto. O `README.md` e o [guia público](docs/fork-user-guide.md) também seguem em inglês. `FORK.md`, `CLAUDE.md` e `docs/fork/` são documentos internos em pt-BR.
 - Commits: assunto curto no imperativo e corpo explicando o porquê.
 - Mudança de comportamento leva teste em `tests/`.
-- Arquivo novo dentro de `Nagstamon/` exige `git add -f`: a linha `nagstamon` do `.gitignore` oficial casa com a pasta no Windows, que não diferencia maiúsculas.
+- O `.gitignore` do fork deixa os arquivos novos de `Nagstamon/` visíveis ao Git no Windows. O histórico de ocorrências e os demais arquivos de execução ficam no perfil local.
 - Toda mudança relevante entra em `docs/fork/HISTORICO.md`; toda decisão de arquitetura, em `docs/fork/DECISOES.md`.
 
 ## Comandos (a partir desta pasta, com o venv em `..\.venv`)
 ```powershell
 ..\.venv\Scripts\python.exe -m pytest -q tests
 ..\.venv\Scripts\python.exe nagstamon.py C:\Users\<usuario>\.nagstamon-teste
-..\.venv\Scripts\python.exe build\build.py
+Push-Location .\build
+try { ..\..\.venv\Scripts\python.exe .\build.py } finally { Pop-Location }
 ```
 - O build roda o PyInstaller como módulo (`python -m PyInstaller`), porque o Device Guard bloqueia `pyinstaller.exe`.
 - Teste o exe gerado num caminho curto: caminhos longos estouram o MAX_PATH ao carregar `python314.dll`.
@@ -42,7 +43,12 @@ Vale tudo do `AGENTS.md` do projeto oficial, mais as regras abaixo, que têm pri
 | Servidores | `Nagstamon/servers/__init__.py`, `Dynatrace.py` |
 | Automação por scripts | `Nagstamon/automation.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
 | Downtime | `helpers.py` (`detect_monitor_date_format`, `downtime_end_time`), `qui/dialogs/downtime.py` |
-| Tema NOC | `qui/theme.py`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
-| Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
+| Downtime automático e GMUD | `Nagstamon/automatic_downtime.py`, `Nagstamon/agent_api.py`, `Nagstamon/servers/Generic.py`, abas *Automation* e *GMUD* |
+| Ocorrências e cópia de alertas | `Nagstamon/alert_occurrences.py`, `Nagstamon/qui/widgets/model.py`, `Nagstamon/qui/widgets/treeview.py` |
+| Tema NOC | `qui/theme.py` (paleta + `stylesheet()` global), `resources/noc_*.svg`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
+| Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
+| Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*` e token no keyring em `config.py` |
+| Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
+| Aba Integrações + tema | `qui/dialogs/settings_integrations.py`, ligação em `qui/dialogs/settings.py`, widgets em `qui/qt.py` |
 | Build | `build/build.py`, `build/requirements/*` |
 | Documentos | `FORK.md`, `CLAUDE.md`, `docs/fork/` |

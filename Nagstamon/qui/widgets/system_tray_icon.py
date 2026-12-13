@@ -20,7 +20,8 @@ from os import (environ,
 from sys import stdout
 from traceback import print_exc
 
-from Nagstamon.config import (conf,
+from Nagstamon.config import (AppInfo,
+                              conf,
                               debug_queue,
                               OS,
                               OS_MACOS,
@@ -64,6 +65,7 @@ class SystemTrayIcon(QSystemTrayIcon):
 
         # initialize systray icon
         QSystemTrayIcon.__init__(self)
+        self.setToolTip(AppInfo.DISPLAY_NAME)
 
         # icons are in dictionary
         self.icons = {}

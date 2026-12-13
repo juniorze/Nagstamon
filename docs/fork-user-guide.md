@@ -1,0 +1,113 @@
+# Nagstamon fork user guide
+
+The alert window identifies this build as **Nagstamon Fork**. Use **Fork on GitHub** in the application menu to open the fork repository. **About Nagstamon Fork** credits Henri Wahl and contributors and links to the fork, the official repository, and the official website. The version check reports releases of the official project.
+
+## Run on Windows
+
+Launch `nagstamon.exe` from the installed or portable build. For a source checkout, run these PowerShell commands from the repository root with Python 3.14:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\build\requirements\windows.txt
+.\.venv\Scripts\python.exe .\nagstamon.py
+```
+
+The default profile folder is `%USERPROFILE%\.nagstamon`. If `nagstamon.config` exists in the working directory, Nagstamon uses it instead. To try the fork with a separate profile, pass a folder as the first argument:
+
+```powershell
+.\.venv\Scripts\python.exe .\nagstamon.py "$env:USERPROFILE\.nagstamon-fork"
+```
+
+On Windows, Nagstamon shows a warning if another instance is already using the same profile. Close that instance before reopening the profile, or choose another profile folder.
+
+To build the Windows package, run the build script from `build/`. The portable files go to `build/dist/`. If the script finds Inno Setup 6 or 7, it also builds a setup executable. A new build is required to include changes made in a source checkout in the packaged application.
+
+```powershell
+Set-Location .\build
+..\.venv\Scripts\python.exe .\build.py
+```
+
+## Add a monitor
+
+Open **Settings → Servers**, add a server, and select `Nagios`, `Zabbix`, `ZabbixProblemBased`, or `Dynatrace`. Fill in the monitor URL and authentication fields for that server. For Nagios, also fill in **Monitor CGI URL**.
+
+For the experimental Dynatrace connector, enter the environment URL as **Monitor URL** and an access token as **Password**. The token needs `problems.read` to list problems. Acknowledging a Dynatrace problem posts a comment and requires `problems.write`. Select bearer authentication for a bearer token. The other authentication choices send the token as `Api-Token`. Downtime and recheck are unavailable for this connector.
+
+## Theme, downtime, and custom actions
+
+- **Theme.** Open **Settings → Display → Appearance → Theme** and choose **NOC (dark)** or **Classic**. NOC is the default. Restart Nagstamon after saving to apply the theme throughout the app.
+- **Fixed downtime.** Open the **Downtime** dialog for a problem, select **Fixed**, and enter the duration. The end time updates to the start time plus the selected duration when the monitor's date format is recognized. Check the displayed end time before submitting.
+- **Custom actions.** Add `$STATUS$` or `$DURATION$` to a custom action. Nagstamon replaces them with the selected item's current state and the time spent in that state when the action runs.
+
+Opening the alert window from the tray, a notification, or the taskbar keeps any open dialog in front. **Change defaults** in the Acknowledge and Downtime dialogs opens Settings after closing the current dialog.
+
+## Count recent alert occurrences
+
+The **Occurrences** column shows how often Nagstamon observed the current alert in the last **5 hours** by default. Change the window under **Settings → Display → Appearance → Alert occurrence window** (1–720 hours).
+
+Alerts are sorted by status, worst first, and by duration, newest first, within the same status. Change both levels under **Settings → Display** (**Default sort field** and **Then sort by**). Choose and arrange the visible columns under **Settings → Columns**. **Copy to clipboard → All information** and `Ctrl+C` always include hidden columns.
+
+A continuous alert counts once. If a service leaves `WARNING` and later returns to `WARNING`, the new occurrence is counted separately. `CRITICAL` has its own count. The history stays in the local profile and survives restarts. Nagstamon counts alerts it observes during successful polls, starting when this feature is first run. Events that age out of the selected window disappear from the count, even while an alert remains open.
+
+Select one or more alerts and press `Ctrl+C` or choose **Copy to clipboard → All information**. Each copied alert includes its displayed count on a line such as `Occurrences: 3`. A count of zero is included as well.
+
+## Schedule automatic downtime for warnings
+
+1. Open **Settings → Automation → Automatic downtime** and choose a Nagios monitor.
+2. Enter one exact service name per line, as listed in Nagstamon. A name matches on any host on the selected monitor. Use names such as `Sample device count` without wildcard patterns.
+3. Set the local start and end times. A window such as `22:00` to `06:00` crosses midnight.
+4. Select **Schedule downtime for WARNING alerts** and save. The feature starts disabled in new profiles.
+
+The first successful poll within the window checks matching warnings that are already open, including after the rule is saved or Nagstamon restarts. New warnings during the window are also checked. Fixed downtime runs from detection until the configured end time. A warning detected at `23:30` in a `22:00`–`06:00` window gets downtime until `06:00` the next day. Nagios may send its initial notification before the poll. Acknowledged warnings are eligible, and the acknowledgement is preserved. Services already in downtime are skipped. Continued warnings do not renew downtime. Nagstamon records the attempt before submitting it so restarting during the same window does not repeat a request whose outcome is unknown.
+
+The nightly rule uses the default comment `Alertas comuns no turno noturno ou fins de semana, motivo: baixa movimentação.` The configured time window applies daily.
+
+During downtime, Nagios suppresses normal notifications for the selected service even if it becomes `CRITICAL`. Review command submissions and failures in `agent_actions.log` under `automatic_downtime`, and check the Nagios downtime list to confirm when a submitted command takes effect. [Nagios notification behavior](https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/notifications.html)
+
+## Schedule automatic downtime for a GMUD
+
+1. Open **Settings → GMUD** and choose one of the three slots.
+2. Select the Nagios monitor and enter the GMUD number exactly as it should appear in the downtime comment.
+3. Enter one keyword or phrase per line. Any match in a service name qualifies, ignoring letter case. For example, `message queue` matches `Message queue backlog`.
+4. Set **End date and time (local)**. An empty slot starts with the current local date and time when opened for editing. Select a future end time, enable the GMUD, and save.
+
+Nagstamon checks both existing and new `WARNING` and `CRITICAL` alerts. Fixed downtime can begin after the rule is saved and ends at the specified date and time, including seconds. Expired or disabled GMUDs submit no new commands. An active GMUD takes priority over the nightly rule for the same alert. If several GMUDs match, Nagstamon uses the latest end time and the first slot in a tie. A service that already has downtime keeps its current schedule. Nagstamon records requests under `gmud_downtime` in `agent_actions.log`.
+
+For either downtime rule, Nagios may acknowledge receipt before the downtime becomes active. Check the service's downtime status in Nagios. If the profile hides services in maintenance, an active downtime can also remove that service from the Nagstamon table and MCP results.
+
+## Run scripts when alerts change
+
+Copy the [example rules](../Nagstamon/resources/automation_rules.example.yaml) to the active profile folder as `automation_rules.yaml`. Nagstamon also accepts `automation_rules.yml` or `automation_rules.json`. The sample rules are disabled individually. Edit the script path and matching fields before enabling a rule.
+
+Rules can match the server, host, service, status, or status text with regular expressions. For example, `^CRITICAL$` matches the exact `CRITICAL` status. The default trigger runs on a state transition. Set `cooldown_seconds` to limit repeat runs. Nagstamon reloads changed rules on the next poll and records script executions in `automation.log` in the active profile folder.
+
+Scripts can receive alert fields as arguments or through `NAGSTAMON_*` environment variables. For example, `args: ['$HOST$', '$SERVICE$', '$STATUS$']` passes the host, service, and status to the script.
+
+## Connect Telegram
+
+1. Open **Settings → Integrations** and select **Enable Telegram bot**.
+2. Enter the bot token from `@BotFather` and the permitted numeric chat IDs under **Allowed chats**, separated by commas. Open the chat with the bot before sending a test message.
+3. Choose **Send alerts** to forward new problems that match the configured notification states, **Accept commands** for interactive use, or both. Alerts skip problems that are already acknowledged or in scheduled downtime.
+4. Select **Send test message** to check delivery, then save your settings.
+
+| Command | What it does |
+| --- | --- |
+| `/status` | Summarizes each enabled monitor. |
+| `/problems` or `/problemas` | Shows a numbered list of current problems. |
+| `/ack 2 Investigating` | Requests acknowledgement for item 2 from the last list in that chat. |
+| `/recheck 2` | Requests a new check for item 2. |
+| `/downtime 2 30 Maintenance` | Requests 30 minutes of downtime for item 2. |
+
+Refresh the list before using a problem number. State-changing commands ask for confirmation in the chat. The results of confirmed actions are recorded in `agent_actions.log`. The bot token is stored in the system keyring when available and enabled, with an obfuscated profile value as a fallback. Keep the profile folder private.
+
+## Connect an MCP client
+
+1. Keep Nagstamon open. Under **Settings → Integrations**, select **Enable local API for AI agents** and save.
+2. Choose **Claude Code**, **Codex**, **Antigravity**, or **Other** under **Connect agent** and select **Copy**. Apply the generated command or configuration in the client.
+3. Ask the client to list current critical problems to check the connection.
+
+The generated configuration uses `nagstamon.exe --mcp` for a packaged build or runs `nagstamon_mcp.py` with Python for a source checkout. For manual setup, configure the command as a `stdio` server. Add `--config-dir PATH` to the arguments if the Nagstamon window uses a different profile folder.
+
+The MCP tools include `get_status` and `list_problems` for reading status, plus `acknowledge`, `schedule_downtime`, and `recheck` for current problems. Available actions depend on the monitor. The local API listens on `127.0.0.1`, uses the token in `agent_api.json`, and records action results in `agent_actions.log`. Keep `agent_api.json` private and configure the client to ask for confirmation before using tools that change monitor state.
+
+If the client lists its tools but cannot fetch alerts, confirm that Nagstamon is running with the same profile as the MCP client and that the local API is enabled. An `agent_api.json` file can remain after Nagstamon closes. Generate the client configuration again from **Settings → Integrations** if the profile path has changed.

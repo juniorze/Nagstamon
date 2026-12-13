@@ -113,6 +113,7 @@ if QT_FLAVOR == 'PyQt5':
         QSignalMapper, \
         Qt, \
         QThread, \
+        QTime, \
         QTimer, \
         QUrl, \
         QVariant, \
@@ -146,11 +147,18 @@ if QT_FLAVOR == 'PyQt5':
         QStyledItemDelegate, \
         QColorDialog, \
         QComboBox, \
+        QCheckBox, \
+        QDateTimeEdit, \
+        QFormLayout, \
+        QGroupBox, \
+        QLineEdit, \
+        QPlainTextEdit, \
         QDialog, \
         QFileDialog, \
         QFontDialog, \
         QHBoxLayout, \
         QHeaderView, \
+        QListWidget, \
         QListWidgetItem, \
         QMenu, \
         QMenuBar, \
@@ -161,6 +169,9 @@ if QT_FLAVOR == 'PyQt5':
         QScrollArea, \
         QSizePolicy, \
         QSpacerItem, \
+        QSpinBox, \
+        QTabWidget, \
+        QTimeEdit, \
         QToolButton, \
         QTreeView, \
         QStyle, \
@@ -256,6 +267,7 @@ elif QT_FLAVOR == 'PyQt6':
                               QSignalMapper,
                               Qt,
                               QThread,
+                              QTime,
                               QTimer,
                               QUrl,
                               QVariant,
@@ -289,11 +301,18 @@ elif QT_FLAVOR == 'PyQt6':
                                  QStyledItemDelegate,
                                  QColorDialog,
                                  QComboBox,
+                                 QCheckBox,
+                                 QDateTimeEdit,
+                                 QFormLayout,
+                                 QGroupBox,
+                                 QLineEdit,
+                                 QPlainTextEdit,
                                  QDialog,
                                  QFileDialog,
                                  QFontDialog,
                                  QHBoxLayout,
                                  QHeaderView,
+                                 QListWidget,
                                  QListWidgetItem,
                                  QMenu,
                                  QMenuBar,
@@ -304,6 +323,9 @@ elif QT_FLAVOR == 'PyQt6':
                                  QScrollArea,
                                  QSizePolicy,
                                  QSpacerItem,
+                                 QSpinBox,
+                                 QTabWidget,
+                                 QTimeEdit,
                                  QToolButton,
                                  QTreeView,
                                  QStyle,

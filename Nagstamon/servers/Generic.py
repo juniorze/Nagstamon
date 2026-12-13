@@ -32,7 +32,9 @@ from urllib.request import getproxies
 from bs4 import BeautifulSoup
 import requests
 
+from Nagstamon.alert_occurrences import record_alert_occurrences
 from Nagstamon.automation import get_engine as get_automation_engine
+from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
@@ -175,6 +177,7 @@ class GenericServer:
         self.proxy_password = ''
         self.encoding = 'utf-8'
         self.hosts = dict()
+        self.automatic_downtime = AutomaticDowntime()
         self.new_hosts = dict()
         self.isChecking = False
         self.CheckingForNewVersion = False
@@ -544,15 +547,15 @@ class GenericServer:
         """
         different monitors might have different implementations of _set_downtime
         """
-        self._set_downtime(info_dict['host'],
-                           info_dict['service'],
-                           info_dict['author'],
-                           info_dict['comment'],
-                           info_dict['fixed'],
-                           info_dict['start_time'],
-                           info_dict['end_time'],
-                           info_dict['hours'],
-                           info_dict['minutes'])
+        return self._set_downtime(info_dict['host'],
+                                  info_dict['service'],
+                                  info_dict['author'],
+                                  info_dict['comment'],
+                                  info_dict['fixed'],
+                                  info_dict['start_time'],
+                                  info_dict['end_time'],
+                                  info_dict['hours'],
+                                  info_dict['minutes'])
 
     def _set_downtime(self, host, service, author, comment, fixed, start_time, end_time, hours, minutes):
         """
@@ -574,7 +577,8 @@ class GenericServer:
             cgi_data['service'] = service
         cgi_data['com_author'] = author
         cgi_data['com_data'] = comment
-        cgi_data['fixed'] = fixed
+        # Nagios parses this form field as a number; Python's True would be flexible downtime.
+        cgi_data['fixed'] = int(fixed)
         cgi_data['start_time'] = start_time
         cgi_data['end_time'] = end_time
         cgi_data['hours'] = hours
@@ -582,7 +586,7 @@ class GenericServer:
         cgi_data['btnSubmit'] = 'Commit'
 
         # running remote cgi command
-        self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+        return self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
 
     def set_submit_check_result(self, info_dict):
         """
@@ -1445,6 +1449,12 @@ class GenericServer:
         self.nagitems_filtered_list = copy.deepcopy(new_nagitems_filtered_list)
         del new_nagitems_filtered_list
 
+        if self.status != 'ERROR' and not self.status_description and 0 <= self.status_code < 400:
+            try:
+                record_alert_occurrences(conf.configdir, self.name, self.new_hosts, conf.alert_occurrence_hours)
+            except Exception:
+                self.error(sys.exc_info())
+
         # put new informations into respective dictionaries
         self.hosts = copy.deepcopy(self.new_hosts)
         self.new_hosts.clear()
@@ -1482,6 +1492,12 @@ class GenericServer:
             get_automation_engine().process(self.name, self.hosts)
         except Exception:
             self.error(sys.exc_info())
+
+        if not self.status_description and self.status_code < 400:
+            try:
+                self.automatic_downtime.process(self, conf)
+            except Exception:
+                self.error(sys.exc_info())
 
         # after all checks are done unset checking flag
         self.isChecking = False

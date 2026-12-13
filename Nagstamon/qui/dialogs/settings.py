@@ -34,6 +34,7 @@ from Nagstamon.qui.constants import (COLORS,
 from Nagstamon.qui.dialogs import DialogServerMissing
 from Nagstamon.qui.dialogs.check_version import check_version
 from Nagstamon.qui.dialogs.dialog import Dialog
+from Nagstamon.qui.dialogs.settings_integrations import IntegrationSettings
 from Nagstamon.qui.globals import (dbus_connection,
                                    font,
                                    font_icons,
@@ -103,6 +104,8 @@ class DialogSettings(Dialog):
 
     def __init__(self):
         Dialog.__init__(self, 'settings_main')
+        # fork: theme selector and Integrations and Automation tabs
+        self.integrations = IntegrationSettings(self.window)
         # file chooser Dialog
         self.file_chooser = QFileDialog()
         # define checkbox-to-widgets dependencies which apply at initialization
@@ -201,7 +204,7 @@ class DialogSettings(Dialog):
             self.window.input_checkbox_enable_position_fix.hide()
 
         # set title to the current version
-        self.window.setWindowTitle(' '.join((AppInfo.NAME, AppInfo.VERSION)))
+        self.window.setWindowTitle(f'{AppInfo.DISPLAY_NAME} {AppInfo.VERSION} Settings')
 
         # connect server buttons to server dialog
         self.window.button_new_server.clicked.connect(self.new_server)
@@ -443,6 +446,8 @@ class DialogSettings(Dialog):
 
         self.toggle_start_at_login()
 
+        self.integrations.initialize()
+
         # avoid showing offset setting if not icon in systray is configured
         if not OS in OS_NON_LINUX and not conf.icon_in_systray:
             self.toggle_systray_icon_offset()
@@ -471,6 +476,8 @@ class DialogSettings(Dialog):
         self.toggle_op5monitor_widgets()
         self.toggle_expire_time_widgets()
         self.toggle_start_at_login()
+        self.integrations.initialize_display()
+        self.integrations.initialize_downtime()
 
         # tell the world that dialog pops up
         self.show_dialog.emit()
@@ -506,6 +513,9 @@ class DialogSettings(Dialog):
         """
         what to do if OK was pressed
         """
+        if not self.integrations.validate():
+            return
+
         # store position of statuswindow/statusbar only if statusbar is floating
         if conf.statusbar_floating:
             self.settings_ok.emit()
@@ -564,8 +574,15 @@ class DialogSettings(Dialog):
         if autostart.is_available():
             conf.start_at_login = autostart.is_enabled()
 
+        theme_changed = self.integrations.ok()
+
         # save configuration
         conf.save_config()
+
+        self.integrations.apply()
+        if theme_changed:
+            QMessageBox.information(self.window, 'Nagstamon',
+                                    'The new theme is fully applied after restarting Nagstamon.')
 
         # when display mode was changed, it's the easiest to destroy the old status window and create a new one
         # store display_mode to decide if statuswindow has to be recreated
@@ -680,6 +697,8 @@ class DialogSettings(Dialog):
         list_widget.clear()
         # fill servers listwidget with servers
         self.fill_list(list_widget, list_conf)
+        if list_conf_str == 'servers':
+            self.integrations.refresh_downtime_servers(self.integrations.downtime_server.currentData())
 
         matched_items = list_widget.findItems(current, Qt.MatchFlag.MatchExactly)
         if matched_items:

@@ -206,8 +206,9 @@ def handle(directory, message):
 
 def main(argv=None):
     directory = config_dir(sys.argv[1:] if argv is None else argv)
-    stdin = open(sys.stdin.fileno(), 'r', encoding='utf-8', closefd=False)
-    stdout = open(sys.stdout.fileno(), 'w', encoding='utf-8', closefd=False, newline='\n')
+    # a windowed exe has sys.stdin/sys.stdout = None, but the pipes of the MCP client are fd 0 and 1
+    stdin = open(sys.stdin.fileno() if sys.stdin else 0, 'r', encoding='utf-8', closefd=False)
+    stdout = open(sys.stdout.fileno() if sys.stdout else 1, 'w', encoding='utf-8', closefd=False, newline='\n')
     for line in stdin:
         line = line.strip()
         if not line:

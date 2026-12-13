@@ -42,7 +42,7 @@ from Nagstamon.qui.helpers import (check_servers,
 from Nagstamon.qui.widgets.buttons import (Button,
                                            CSS_CLOSE_BUTTON,
                                            PushButtonHamburger)
-from Nagstamon.qui.dialogs import dialogs
+from Nagstamon.qui.dialogs import Dialog, dialogs
 from Nagstamon.qui.dialogs.check_version import CheckVersion
 from Nagstamon.qui.qt import (MediaPlayer,
                               Slot)
@@ -84,6 +84,8 @@ systrayicon = SystemTrayIcon()
 # combined statusbar/status window
 statuswindow = StatusWindow(dialogs=dialogs,
                             systrayicon=systrayicon)
+# dialogs have to stay above the status window they block
+Dialog.main_window = statuswindow
 
 # context menu for statuswindow etc.
 menu = MenuContext(parent=statuswindow)

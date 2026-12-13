@@ -31,6 +31,7 @@ class GenericObject:
         self.last_check = ''
         self.duration = ''
         self.attempt = ''
+        self.alert_occurrences = 0
         self.passiveonly = False
         self.acknowledged = False
         self.notifications_disabled = False

@@ -15,9 +15,11 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
-from Nagstamon.config import (conf,
+from Nagstamon.config import (AppInfo,
+                              conf,
                               OS,
                               OS_MACOS)
+from Nagstamon.helpers import webbrowser_open
 from Nagstamon.qui.qt import (QAction,
                               QMenu, \
                               QCursor,
@@ -133,7 +135,11 @@ class MenuContext(MenuAtCursor):
 
         self.addSeparator()
 
-        self.action_about = QAction('About...', self)
+        self.action_fork = QAction('Fork on GitHub', self)
+        self.action_fork.triggered.connect(lambda: webbrowser_open(AppInfo.FORK_REPOSITORY))
+        self.addAction(self.action_fork)
+
+        self.action_about = QAction(f'About {AppInfo.DISPLAY_NAME}...', self)
         self.action_about.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_about.triggered.connect(self.parent_statuswindow.injected_dialogs.about.show)
         self.addAction(self.action_about)

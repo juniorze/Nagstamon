@@ -34,13 +34,19 @@ Set ui_theme = classic in nagstamon.conf to get the upstream look back.
 
 import sys
 
-from Nagstamon.config import conf
+from Nagstamon.config import conf, RESOURCES
 
 # surfaces and text
 WINDOW = '#16171A'
 SURFACE = '#1D1F23'
 ROW = ('#17181C', '#1B1C21')
 BORDER = '#2A2C31'
+# outline of form controls, group boxes, tabs and panels - medium gray, >= 3:1 against WINDOW
+# (WCAG 1.4.11 non-text contrast); Fusion would derive a near black outline from WINDOW
+CONTROL_BORDER = '#6B7078'
+CONTROL_BORDER_HOVER = '#8A9099'
+FOCUS = '#8AB4F8'
+HIGHLIGHT = '#3D5A80'
 TEXT = '#E6E6E6'
 TEXT_MUTED = '#9AA0A6'
 
@@ -84,6 +90,71 @@ ICON_SIZE = 10
 FIRST_COLUMN_INDENT = BAND_WIDTH + 4 + ICON_SIZE + 6
 
 BLINK_INTERVAL_MS = 500
+
+
+def stylesheet():
+    """
+    one application wide stylesheet for the NOC theme, so every dialog - settings, server,
+    action, acknowledge, downtime... - gets the same outlines without per widget styling.
+    Only borders are set; backgrounds stay the palette ones and the paddings mimic Fusion.
+    """
+    # Qt stylesheets want forward slashes in url()
+    icon = {name: f'{RESOURCES}/noc_{name}.svg'.replace('\\', '/') for name in ('arrow_down', 'arrow_up', 'check')}
+    return f'''
+QToolTip {{ margin: 3px; color: {TEXT}; background-color: {SURFACE}; border: 1px solid {CONTROL_BORDER}; }}
+
+QLineEdit, QPlainTextEdit, QTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit,
+QListWidget {{
+    border: 1px solid {CONTROL_BORDER}; border-radius: 2px; }}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateTimeEdit {{ padding: 2px 4px; }}
+QLineEdit:hover, QPlainTextEdit:hover, QTextEdit:hover, QComboBox:hover, QSpinBox:hover,
+QDoubleSpinBox:hover, QDateTimeEdit:hover {{ border-color: {CONTROL_BORDER_HOVER}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBox:focus,
+QDoubleSpinBox:focus, QDateTimeEdit:focus, QListWidget:focus {{ border-color: {FOCUS}; }}
+QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{ color: {TEXT_MUTED}; }}
+
+QComboBox::drop-down {{ border: none; border-left: 1px solid {CONTROL_BORDER}; width: 18px; }}
+QComboBox::down-arrow {{ image: url({icon['arrow_down']}); width: 10px; height: 6px; }}
+QComboBox QAbstractItemView {{ border: 1px solid {CONTROL_BORDER}; selection-background-color: {HIGHLIGHT}; }}
+QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{
+    border-left: 1px solid {CONTROL_BORDER}; width: 16px; }}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({icon['arrow_up']}); width: 8px; height: 5px; }}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({icon['arrow_down']}); width: 8px; height: 5px; }}
+
+QPushButton {{ background-color: {SURFACE}; border: 1px solid {CONTROL_BORDER}; border-radius: 3px;
+              padding: 4px 12px; }}
+QPushButton:hover {{ border-color: {CONTROL_BORDER_HOVER}; }}
+QPushButton:focus, QPushButton:default {{ border-color: {FOCUS}; }}
+QPushButton:pressed, QPushButton:checked {{ background-color: {HIGHLIGHT}; }}
+QPushButton:disabled {{ color: {TEXT_MUTED}; }}
+
+QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator, QListWidget::indicator {{
+    width: 13px; height: 13px; border: 1px solid {CONTROL_BORDER}; background-color: {WINDOW}; }}
+QCheckBox::indicator, QGroupBox::indicator, QListWidget::indicator {{ border-radius: 2px; }}
+QRadioButton::indicator {{ border-radius: 7px; }}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {CONTROL_BORDER_HOVER}; }}
+QCheckBox::indicator:checked, QGroupBox::indicator:checked, QListWidget::indicator:checked {{ background-color: {FOCUS}; border-color: {FOCUS};
+    image: url({icon['check']}); }}
+QRadioButton::indicator:checked {{ background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+    stop:0 {FOCUS}, stop:0.45 {FOCUS}, stop:0.55 {WINDOW}, stop:1 {WINDOW}); border-color: {FOCUS}; }}
+QCheckBox::indicator:indeterminate {{ background-color: {CONTROL_BORDER}; }}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{ border-color: {BORDER}; }}
+
+QGroupBox {{ border: 1px solid {CONTROL_BORDER}; border-radius: 3px; margin-top: 1.1em; padding-top: 4px; }}
+QGroupBox::title {{ subcontrol-origin: margin; subcontrol-position: top left; left: 8px; padding: 0 3px; }}
+
+QTabWidget::pane {{ border: 1px solid {CONTROL_BORDER}; top: -1px; }}
+QTabBar::tab {{ background-color: {WINDOW}; border: 1px solid {CONTROL_BORDER}; border-bottom: none;
+               padding: 5px 12px; margin-right: 2px; border-top-left-radius: 3px; border-top-right-radius: 3px; }}
+QTabBar::tab:selected {{ background-color: {SURFACE}; border-top: 2px solid {FOCUS}; }}
+QTabBar::tab:!selected {{ color: {TEXT_MUTED}; margin-top: 2px; }}
+QTabBar::tab:hover {{ color: {TEXT}; }}
+
+/* panels drawn as Box/Panel in the .ui files; StyledPanel is left out because the alert
+   table of the status window is one */
+QFrame[frameShape="Box"], QFrame[frameShape="Panel"] {{
+    border: 1px solid {CONTROL_BORDER}; }}
+'''
 
 
 def enabled():

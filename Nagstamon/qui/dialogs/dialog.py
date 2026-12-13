@@ -27,6 +27,7 @@ from Nagstamon.qui.constants import ICON
 from Nagstamon.qui.globals import statuswindow_properties
 from Nagstamon.qui.helpers import hide_macos_dock_icon
 from Nagstamon.qui.qt import (QBrush,
+                              QEvent,
                               QListWidgetItem,
                               QObject,
                               QSignalMapper,
@@ -36,16 +37,23 @@ from Nagstamon.qui.qt import (QBrush,
                               Slot,
                               uic,
                               UI_FILE_QT6_QT5_DOWNGRADES)
+from Nagstamon.qui.widgets.app import app
 
 # make icon status in macOS dock accessible via NSApp, used by set_macos_dock_icon_visible()
 if OS == OS_MACOS:
     from AppKit import NSApp
+
+# PyQt5 has no scoped enum here
+EVENT_SHOW = QEvent.Show if hasattr(QEvent, 'Show') else QEvent.Type.Show
 
 
 class Dialog(QObject):
     """
     one single dialog
     """
+    # status window, set in Nagstamon.qui when it exists
+    main_window = None
+
     # send a signal, e.g., to the status window if a dialog pops up
     show_dialog = Signal()
 
@@ -98,6 +106,32 @@ class Dialog(QObject):
 
         # try to get and keep focus
         self.window.setWindowModality(Qt.WindowModality.ApplicationModal)
+
+        # keep the dialog above the window it blocks, no matter if opened by .show() or .exec()
+        self.window.installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        if event.type() == EVENT_SHOW and obj is self.window:
+            self.stay_above_blocked_window()
+        return False
+
+    def stay_above_blocked_window(self):
+        """
+        Window managers keep a window above its transient parent. Without one the blocked window
+        could be activated via taskbar and cover the dialog, leaving both unreachable.
+        """
+        below = app.activeModalWidget()
+        if below is self.window:
+            # reshown while already being modal, keep what was set before
+            return
+        # the statusbar and the systray popup stay on top of everything, dialogs should not inherit that
+        if below is None and (conf.windowed or conf.fullscreen):
+            below = self.main_window
+        # make sure there is a native window to work with
+        self.window.winId()
+        # might be left from being shown together with the status window
+        self.window.windowHandle().setFlag(Qt.WindowType.WindowStaysOnTopHint, False)
+        self.window.windowHandle().setTransientParent(below.windowHandle() if below else None)
 
     def initialize(self):
         """

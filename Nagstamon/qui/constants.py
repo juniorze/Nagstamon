@@ -72,8 +72,14 @@ HEADERS = OrderedDict([('host', {'header': 'Host',
                                     'column': 7}),
                        ('status_information', {'header': 'Status Information',
                                                'column': 8}),
+                       ('alert_occurrences', {'header': 'Occurrences',
+                                              'column': 9}),
                        ('dummy_column', {'header': '',
                                          'column': 8})])
+
+OCCURRENCES_COLUMN = HEADERS['alert_occurrences']['column']
+DUMMY_COLUMN = len(HEADERS) - 1
+ROW_TEXT_BRUSH, ROW_BACKGROUND_BRUSH, ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR = range(len(HEADERS), len(HEADERS) + 4)
 
 # various headers-key-columns variations needed in different parts
 HEADERS_HEADERS = list()
@@ -97,7 +103,7 @@ for item in HEADERS.keys():
     HEADERS_KEYS_HEADERS[item] = HEADERS[item]['header']
 
 # sorting order for tablewidgets
-SORT_ORDER = {'descending': 1, 'ascending': 0, 0: Qt.SortOrder.DescendingOrder, 1: Qt.SortOrder.AscendingOrder}
+SORT_ORDER = {'descending': 1, 'ascending': 0, 0: Qt.SortOrder.AscendingOrder, 1: Qt.SortOrder.DescendingOrder}
 
 # bend columns 1 and 3 to 0 and 2 to avoid sorting the extra flag icons of hosts and services
 SORT_COLUMNS_INDEX = {0: 0,
@@ -109,7 +115,8 @@ SORT_COLUMNS_INDEX = {0: 0,
                       6: 6,
                       7: 7,
                       8: 8,
-                      9: 8}
+                      9: 9,
+                      10: 8}
 
 # space used in LayoutBoxes
 SPACE = 10

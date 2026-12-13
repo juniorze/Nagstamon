@@ -7,21 +7,23 @@ Estados: **feito**, **em andamento**, **proposto** (aguarda aprovação do dono)
 - Automação por scripts com regras YAML/JSON e `automation.log`.
 - Variáveis `$STATUS$`/`$DURATION$` nas ações.
 - Correção do downtime limitado a 2 h.
-- Tema escuro NOC (ISA-101).
+- Tema escuro NOC (ISA-101) com seletor em *Settings → Display*.
 - Build Windows com PyInstaller como módulo.
+- Aba *Integrations* para configurar MCP e Telegram.
+- Downtime automático noturno por serviço e por GMUD com palavras-chave.
+- Contagem de ocorrências com janela configurável e inclusão no texto copiado.
+- Correção do foco dos diálogos ao reabrir a janela de alertas.
 
 ## Aguardando o oficial
 - PR #1273 (downtime), #1274 (variáveis), #1275 (tema). Quando entrarem, remover a cópia própria do fork no próximo merge.
 
 ## Integração com agentes de IA (Claude Code, Codex, Antigravity)
 Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica. Guia: `docs/fork/AGENTES-IA.md`.
-1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck).
+1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck). A versão empacotada oferece `nagstamon.exe --mcp`.
 2. **Proposto:** arquivo `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição.
 3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional.
-4. **Ideia:** `Nagstamon.exe --mcp`, para quem usa o exe sem Python instalado (exige um build com console).
 
 ## Pendências conhecidas
-- Opção de tema na tela de Settings (hoje só pelo `nagstamon.conf`).
 - `$STATUS$`/`$DURATION$` fora do tooltip de ações no fork (o PR oficial já inclui).
 - `dry_run` nas regras de automação (ideia).
 - Fechamento de problema no Dynatrace (endpoint não verificado).

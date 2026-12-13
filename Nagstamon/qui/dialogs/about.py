@@ -35,24 +35,29 @@ class DialogAbout(Dialog):
 
     def __init__(self):
         Dialog.__init__(self, 'dialog_about')
+        self.window.setWindowTitle(f'About {AppInfo.DISPLAY_NAME}')
         # first add the logo on top - no idea how to achive in Qt Designer
         logo = QSvgWidget(f'{RESOURCES}{sep}nagstamon.svg')
         logo.setFixedSize(100, 100)
         self.window.vbox_about.insertWidget(1, logo, 0, Qt.AlignmentFlag.AlignHCenter)
         # update version information
-        self.window.label_nagstamon.setText(f'<h1>{AppInfo.NAME} {AppInfo.VERSION}</h1>')
-        self.window.label_nagstamon_long.setText('<h2>Nagios¹ status monitor for your desktop</2>')
-        self.window.label_copyright.setText(AppInfo.COPYRIGHT)
-        self.window.label_website.setText(f'<a href={AppInfo.WEBSITE}>{AppInfo.WEBSITE}</a>')
-        self.window.label_website.setOpenExternalLinks(True)
+        self.window.label_nagstamon.setText(f'<h1>{AppInfo.DISPLAY_NAME} {AppInfo.VERSION}</h1>')
+        self.window.label_nagstamon_long.setText('<h2>Unofficial fork maintained by juniorze</h2>')
+        self.window.label_copyright.setText(f'Original Nagstamon • {AppInfo.COPYRIGHT}')
+        links = self.window.label_website
+        links.setText(f'<a href="{AppInfo.FORK_REPOSITORY}">Fork repository</a> | '
+                      f'<a href="{AppInfo.UPSTREAM_REPOSITORY}">Official repository</a> | '
+                      f'<a href="{AppInfo.WEBSITE}">Official website</a>')
+        links.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        links.setOpenExternalLinks(True)
         # the architecture matters on macOS, where an Intel build silently runs
         # translated by Rosetta on Apple Silicon
         self.window.label_versions.setText(f'Python: {python_version()}, '
                                            f'Qt: {QT_VERSION_STR}, '
                                            f'Architecture: {get_architecture()}')
-        self.window.label_contribution.setText(
-            f'<a href={AppInfo.WEBSITE}/contribution>Contribution</a> | <a href=https://paypal.me/nagstamon>Donation</a>')
-        self.window.label_footnote.setText('<small>¹ meanwhile many more monitors...</small>')
+        self.window.label_contribution.setText(f'<a href="{AppInfo.WEBSITE}/contribution">Contribute upstream</a> | '
+                                               '<a href="https://paypal.me/nagstamon">Support the original project</a>')
+        self.window.label_footnote.hide()
 
         # fill in license information
         license_file = open(f'{RESOURCES}{sep}LICENSE', encoding='utf-8')

@@ -27,6 +27,7 @@ import datetime
 from urllib.parse import quote
 from collections import OrderedDict
 from pathlib import Path
+from Nagstamon.alert_occurrences import DEFAULT_WINDOW_HOURS
 
 # older Kubuntu has trouble with keyring
 # see https://github.com/HenriWahl/Nagstamon/issues/447
@@ -88,6 +89,8 @@ BOOLPOOL = {'False': False,
 
 # config settings which should always be strings, never converted to integer or bool
 CONFIG_STRINGS = ['custom_browser',
+                  'telegram_bot_token',
+                  'telegram_chat_ids',
                   'debug_file',
                   'notification_custom_sound_warning',
                   'notification_custom_sound_critical',
@@ -129,12 +132,15 @@ class AppInfo:
     contains app information previously located in GUI.py
     """
     NAME = 'Nagstamon'
+    DISPLAY_NAME = 'Nagstamon Fork'
     VERSION = '3.19-20261111'
     WEBSITE = 'https://nagstamon.de'
+    FORK_REPOSITORY = 'https://github.com/juniorze/Nagstamon'
+    UPSTREAM_REPOSITORY = 'https://github.com/HenriWahl/Nagstamon'
     COPYRIGHT = '©2008-2026 Henri Wahl et al.'
     COMMENTS = 'Nagios status monitor for your desktop'
     # dict of servers to offer for downloads if an update is available
-    DOWNLOAD_SERVERS = {'nagstamon.de': 'https://github.com/HenriWahl/Nagstamon/releases'}
+    DOWNLOAD_SERVERS = {'nagstamon.de': f'{UPSTREAM_REPOSITORY}/releases'}
     # version URL depends on version string
     if 'alpha' in VERSION.lower() or \
             'beta' in VERSION.lower() or \
@@ -166,8 +172,14 @@ class Config:
         self.grid_use_custom_intensity = False
         self.grid_alternation_intensity = 10
         self.highlight_new_events = True
+        self.alert_occurrence_hours = DEFAULT_WINDOW_HOURS
         self.default_sort_field = 'status'
         self.default_sort_order = 'descending'
+        # order of alerts being equal in the default sort field - newest first
+        self.secondary_sort_field = 'duration'
+        self.secondary_sort_order = 'ascending'
+        # order and visibility of table columns, see Nagstamon/table_columns.py - empty means default
+        self.table_columns = ''
         self.filter_all_down_hosts = False
         self.filter_all_unreachable_hosts = False
         self.filter_all_unreachable_services = False
@@ -304,6 +316,15 @@ class Config:
         self.ui_theme = 'noc'
         # local API for AI agents via nagstamon_mcp.py, see Nagstamon/agent_api.py
         self.agent_api_enabled = True
+        # Telegram bot, see Nagstamon/telegram_bot.py - token lives in the keyring if possible
+        self.telegram_enabled = False
+        self.telegram_bot_token = ''
+        # comma separated chat ids allowed to talk to the bot and to receive alerts
+        self.telegram_chat_ids = ''
+        self.telegram_alerts = True
+        self.telegram_commands = True
+        self.automatic_downtime_rule = '{}'
+        self.gmud_downtime_rules = '[]'
         self.defaults_acknowledge_sticky = False
         self.defaults_acknowledge_send_notification = False
         self.defaults_acknowledge_persistent_comment = False
@@ -416,6 +437,8 @@ class Config:
                         self.use_system_keyring = True
                     else:
                         self.use_system_keyring = self.KeyringAvailable()
+
+            self.telegram_bot_token = self._load_telegram_token(str(self.telegram_bot_token))
 
             # reset self.configdir to temporarily saved value in case it differs from
             # the one read from configfile and so it would fail to save next time
@@ -640,7 +663,9 @@ class Config:
             # fill the general section only now because saving the servers might have
             # switched off use_system_keyring after the keyring refused to store a password
             for option in self.__dict__:
-                if option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args']:
+                if option == 'telegram_bot_token':
+                    config.set('Nagstamon', option, self._save_telegram_token())
+                elif option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args']:
                     config.set('Nagstamon', option, str(self.__dict__[option]))
 
             # open, save and close config file
@@ -747,6 +772,37 @@ class Config:
             # ##    for f in os.listdir(self.configdir + os.sep + settingsdir):
             # ##        if not f.split(setting + "_")[1].split(".conf")[0] in self.__dict__[settingsdir]:
             # ##            os.unlink(self.configdir + os.sep + settingsdir + os.sep + f)
+
+    TELEGRAM_KEYRING_ACCOUNT = 'telegram_bot_token'
+
+    def _load_telegram_token(self, stored):
+        """
+        Telegram bot token: keyring first, obfuscated value from the config file as fallback
+        """
+        if self.use_system_keyring and self.is_keyring_available():
+            try:
+                token = keyring.get_password('Nagstamon', self.TELEGRAM_KEYRING_ACCOUNT)
+                if token:
+                    return token
+            except Exception:
+                pass
+        return self.deobfuscate(stored) if stored else ''
+
+    def _save_telegram_token(self):
+        """
+        value for the config file - empty when the keyring took the token
+        """
+        token = str(self.__dict__.get('telegram_bot_token', '') or '')
+        if self.use_system_keyring and self.keyring_available:
+            if not token:
+                try:
+                    keyring.delete_password('Nagstamon', self.TELEGRAM_KEYRING_ACCOUNT)
+                except Exception:
+                    pass
+                return ''
+            if self.store_password_in_keyring(self.TELEGRAM_KEYRING_ACCOUNT, token):
+                return ''
+        return self.obfuscate(token) if token else ''
 
     def store_password_in_keyring(self, account, password):
         """

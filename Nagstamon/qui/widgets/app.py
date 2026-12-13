@@ -19,7 +19,8 @@ from platform import release
 from os import sep
 from sys import argv
 
-from Nagstamon.config import (OS,
+from Nagstamon.config import (AppInfo,
+                              OS,
                               OS_WINDOWS,
                               RESOURCES)
 from Nagstamon.qui import theme as noc_theme
@@ -42,6 +43,7 @@ if QT_VERSION_MAJOR < 6:
 
 # global application instance
 app = QApplication(argv)
+app.setApplicationDisplayName(AppInfo.DISPLAY_NAME)
 
 # try to avoid crashes on KDE - see issue #1090
 app.setQuitLockEnabled(False)
@@ -71,20 +73,19 @@ if noc_theme.enabled():
                         (QPalette.ColorRole.ButtonText, noc_theme.TEXT),
                         (QPalette.ColorRole.ToolTipBase, noc_theme.SURFACE),
                         (QPalette.ColorRole.ToolTipText, noc_theme.TEXT),
+                        (QPalette.ColorRole.Link, noc_theme.FOCUS),
                         (QPalette.ColorRole.PlaceholderText, noc_theme.TEXT_MUTED),
-                        (QPalette.ColorRole.Highlight, '#3D5A80'),
+                        (QPalette.ColorRole.Highlight, noc_theme.HIGHLIGHT),
                         (QPalette.ColorRole.HighlightedText, noc_theme.TEXT),
-                        (QPalette.ColorRole.Mid, noc_theme.BORDER),
+                        (QPalette.ColorRole.Mid, noc_theme.CONTROL_BORDER),
                         (QPalette.ColorRole.Dark, '#0F1012'),
                         (QPalette.ColorRole.Light, '#2E3036')):
         palette.setColor(role, QColor(color))
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text, QColor(noc_theme.TEXT_MUTED))
     palette.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor(noc_theme.TEXT_MUTED))
     app.setPalette(palette)
-    app.setStyleSheet(f'''QToolTip {{ margin: 3px;
-                                     color: {noc_theme.TEXT};
-                                     background-color: {noc_theme.SURFACE};
-                                     border: 1px solid {noc_theme.BORDER}; }}''')
+    # borders of every dialog come from one place, see theme.stylesheet()
+    app.setStyleSheet(noc_theme.stylesheet())
 
 # add nagstamon.ttf with icons to fonts
 QFontDatabase.addApplicationFont(f'{RESOURCES}{sep}nagstamon.ttf')

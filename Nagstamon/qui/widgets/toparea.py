@@ -62,7 +62,7 @@ class TopArea(QWidget):
 
         # top button box
         self.logo = NagstamonLogo(self.icons['nagstamon_logo_toparea'], width=150, height=42, parent=self)
-        self.label_version = DraggableLabel(text=AppInfo.VERSION, parent=self)
+        self.label_version = DraggableLabel(text=f'Fork · {AppInfo.VERSION}', parent=self)
         self.label_empty_space = DraggableLabel(text='', parent=self)
         self.label_empty_space.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.combobox_servers = ComboBoxServers(parent=self)

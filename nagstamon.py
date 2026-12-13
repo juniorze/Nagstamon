@@ -31,6 +31,13 @@ if importlib.util.find_spec('truststore') is not None:
 # fix/patch for https://bugs.launchpad.net/ubuntu/+source/nagstamon/+bug/732544
 socket.setdefaulttimeout(30)
 
+# the exe has no separate Python, so it serves MCP itself: nagstamon.exe --mcp [--config-dir PATH]
+# checked before anything else, the MCP server must never load the GUI or the configuration
+if __name__ == '__main__' and '--mcp' in sys.argv[1:]:
+    import nagstamon_mcp
+    nagstamon_mcp.main([arg for arg in sys.argv[1:] if arg != '--mcp'])
+    sys.exit(0)
+
 try:
     if __name__ == '__main__':
         from Nagstamon.config import (conf,
@@ -43,7 +50,14 @@ try:
 
         # Acquire the lock
         if not lock_config_folder(conf.configdir):
-            print('An instance is already running this config ({})'.format(conf.configdir))
+            message = 'An instance is already running this config ({})'.format(conf.configdir)
+            print(message)
+            # the exe has no console, so without a dialog a second start just silently vanishes
+            if OS == OS_WINDOWS:
+                import ctypes
+                ctypes.windll.user32.MessageBoxW(None, message + '\n\nClose the other Nagstamon '
+                                                 'or start this one with another config folder.',
+                                                 'Nagstamon', 0x30)
             sys.exit(1)
 
         # an Intel build started on Apple Silicon works, but slower and with subtle Qt
@@ -79,6 +93,14 @@ try:
             except Exception:
                 import traceback
                 traceback.print_exc()
+
+        # Telegram bot - same rule, never stop Nagstamon
+        try:
+            from Nagstamon.telegram_bot import apply_telegram
+            apply_telegram()
+        except Exception:
+            import traceback
+            traceback.print_exc()
 
         exit_code = app.exec()
 
