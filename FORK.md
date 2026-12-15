@@ -75,6 +75,7 @@ try { ..\..\.venv\Scripts\python.exe .\build.py } finally { Pop-Location }
 | Estado da fonte | `source_state`, `collect_status()` e `get_status()` em `Nagstamon/servers/Generic.py` |
 | Conexões e coleta | `Nagstamon/http_session.py` (tempo, tamanho, redirecionamento); `schedule_poll()` e `keep_failure()` em `Nagstamon/servers/Generic.py`. Toda conexão com monitor usa `MonitorSession` |
 | Abrir, reconfigurar e sair | `Nagstamon/shutdown.py`, `stop_worker_threads()` em `qui/widgets/treeview.py`, `shutdown_workers()` e `remove_server_vbox()` em `qui/widgets/statuswindow.py`, `quit_process()` em `helpers.py` |
+| Saúde do processo | `Nagstamon/health.py` (heartbeat e watchdog), `watchdog_tick()` em `qui/widgets/statuswindow.py`; comandos sem resposta em `run_action()` e `reconcile()` de `Nagstamon/agent_api.py` |
 | Política de TLS | `tls_verify()` em `Nagstamon/servers/Generic.py`; nenhuma requisição define `verify` por conta própria |
 | Sanitização de logs | `Nagstamon/log_sanitizer.py`; todo log novo passa por `debug_queue`, `sanitize()`, `SanitizingFilter` ou `print_exc()` dele |
 | Downtime | `helpers.py` (`detect_monitor_date_format`, `downtime_end_time`), `qui/dialogs/downtime.py` |

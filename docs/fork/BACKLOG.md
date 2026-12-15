@@ -319,7 +319,7 @@ Fase 2C · P0 · M · IMPLEMENTADO
 ## Fase 2D — Saúde do processo e idempotência
 
 ### B-022 — Ações idempotentes com reconciliação
-Fase 2D · P0 · L · PARCIAL
+Fase 2D · P0 · L · IMPLEMENTADO
 - **Problema:** uma resposta perdida não permite saber se a ação ocorreu, e repetir pode duplicá-la.
 - **Comportamento esperado:** ID por ação, alvo e snapshot conferidos antes, execução em série por alvo e consulta ao monitor antes de repetir.
 - **Limites:** nenhuma repetição automática de escrita.
@@ -329,11 +329,16 @@ Fase 2D · P0 · L · PARCIAL
 - **Risco de regressão:** alto; alcança todos os canais de ação.
 - **Aceite:** repetição e resposta perdida não geram segunda escrita sem confirmação.
 - **Testes futuros:** conector simulado que executa e não responde.
-- **Evidência:** só o downtime automático registra a tentativa antes do envio.
+- **Evidência:** antes, só o downtime automático registrava a tentativa antes do envio. No pacote 2D, `run_action()` em `agent_api.py`:
+  - executa em série os comandos para o mesmo alvo;
+  - guarda reconhecimento e downtime com resultado desconhecido e recusa repeti-los, por qualquer canal (MCP, Telegram, downtime automático);
+  - na primeira coleta iniciada depois do envio, `reconcile()` registra no `agent_actions.log` `confirmed_later`, ou `not_applied` depois de duas coletas sem o efeito, ou `unverifiable` se o problema sumiu. Só então o comando pode ser enviado de novo.
+  - Recheck não altera estado e nunca é bloqueado. Testes em `tests/test_health.py`.
+- **Limites conhecidos:** a lista fica só na memória; reiniciar o Nagstamon a esquece (o downtime automático já consulta o log). Ações pela janela não passam por ela: cada clique é uma confirmação do usuário.
 - **Origem:** T09 · Estudo: RM12
 
 ### B-027 — Heartbeat do aplicativo e dos conectores
-Fase 2D · P1 · M · PROPOSTO
+Fase 2D · P1 · M · IMPLEMENTADO
 - **Problema:** não há sinal externo de que o aplicativo está vivo e coletando.
 - **Comportamento esperado:** estado com última tentativa, último sucesso, erro e atualidade; exportação opcional para monitor externo.
 - **Limites:** desligado por padrão; sem dados de cliente.
@@ -343,11 +348,12 @@ Fase 2D · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** o monitor externo distingue processo vivo de coleta saudável.
 - **Testes futuros:** parada simulada da coleta e do processo.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/health.py`. Desligado por padrão (`heartbeat_file`); ligado em *Settings*, *Integrations*, *Health*. A cada 30 s, `heartbeat.json` na pasta de configuração recebe pid, versão, horário e, por servidor, estado da fonte, última tentativa, último sucesso, coleta em andamento, travamento e reinícios. Sem problemas, endereços nem textos de erro. Ao sair, `running: false` distingue o fechamento de uma queda; um arquivo velho indica processo ou janela parados.
+- **Limites conhecidos:** os nomes dos servidores aparecem no arquivo. Não há exportação ativa para um monitor externo: ele lê o arquivo.
 - **Origem:** B67 · Estudo: RM02
 
 ### B-028 — Watchdog de progresso
-Fase 2D · P1 · M · PROPOSTO
+Fase 2D · P1 · M · IMPLEMENTADO
 - **Problema:** uma coleta travada pode passar despercebida.
 - **Comportamento esperado:** detectar falta de progresso e recuperar com limite e backoff.
 - **Limites:** sem reinício infinito; nunca repetir ação que altera estado.
@@ -357,7 +363,8 @@ Fase 2D · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** travamento simulado é sinalizado e recuperado ou declarado desconhecido, com registro.
 - **Testes futuros:** worker travado, recuperado e reincidente.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Watchdog` em `Nagstamon/health.py` e `watchdog_tick()` em `qui/widgets/statuswindow.py`, ligado por padrão (`watchdog_enabled`, desligável na mesma aba). A coleta sem fim por 5 min ganha um objeto e um worker novos, sem esperar o antigo, como na edição do 2C; a paciência dobra a cada reinício seguido, até 3. Depois só fica o aviso no servidor. Um sucesso zera a contagem. Nenhuma ação é repetida. Testes em `tests/test_health.py`, incluindo a janela.
+- **Limites conhecidos:** a thread presa continua até o pedido de rede terminar sozinho.
 - **Origem:** B68 · Estudo: RM02
 
 ## Fase 2E — Compatibilidade crítica

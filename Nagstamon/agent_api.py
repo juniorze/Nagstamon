@@ -41,6 +41,7 @@ import secrets
 import sys
 import threading
 import time
+from time import monotonic
 from collections import deque
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -225,6 +226,19 @@ def validate_request(request):
     return request
 
 
+# commands whose answer got lost: (server, action, host, service) -> what is needed to check them
+# nothing is sent again for them until a refresh of the monitor tells what happened
+unconfirmed = {}
+_unconfirmed_lock = threading.Lock()
+# one command after the other for the same target
+_target_locks = {}
+# a monitor may need a moment to show a command, polls after it which must not see it before not applied
+NOT_APPLIED_POLLS = 2
+PENDING_MESSAGE = ('the result of the same command sent before is unknown, it is checked at the next refresh '
+                   'of the monitor - see agent_actions.log')
+# what shows that the command was executed
+APPLIED = {'acknowledge': 'acknowledged', 'downtime': 'scheduled_downtime'}
+
 # set when Nagstamon is closed - no new command is sent then, running ones may finish
 shutting_down = threading.Event()
 _running_actions = 0
@@ -240,17 +254,36 @@ def begin_shutdown(deadline):
         _running_lock.wait_for(lambda: _running_actions == 0, max(deadline - time.monotonic(), 0))
 
 
-def run_action(servers, request, defaults, *, downtime_deadline=None, clock=datetime.now):
+def target_key(request):
+    return (str(request.get('server', '')), str(request.get('action', '')), str(request.get('host', '')),
+            str(request.get('service', '') or ''))
+
+
+def run_action(servers, request, defaults, *, downtime_deadline=None, clock=datetime.now, source='mcp',
+               config_dir=None):
     """
     execute one action on a monitor - request comes from the agent, defaults from conf
+    a command whose answer got lost is never sent again before a refresh tells what happened
     """
     global _running_actions
     if shutting_down.is_set():
         raise ActionError('Nagstamon is closing, no command is sent any more')
+    key = target_key(request)
+    with _unconfirmed_lock:
+        lock = _target_locks.setdefault(key[:1] + key[2:], threading.Lock())
     with _running_lock:
         _running_actions += 1
     try:
-        return execute_action(servers, request, defaults, downtime_deadline=downtime_deadline, clock=clock)
+        with lock:
+            if key in unconfirmed:
+                raise ActionError(PENDING_MESSAGE)
+            sent_at = monotonic()
+            result = execute_action(servers, request, defaults, downtime_deadline=downtime_deadline, clock=clock)
+            if result['outcome'] == 'unknown' and key[1] in APPLIED:
+                with _unconfirmed_lock:
+                    unconfirmed[key] = {'request': dict(request), 'source': source, 'config_dir': config_dir,
+                                        'sent_at': sent_at, 'polls': 0}
+            return result
     finally:
         with _running_lock:
             _running_actions -= 1
@@ -344,6 +377,41 @@ def execute_action(servers, request, defaults, *, downtime_deadline=None, clock=
     return result
 
 
+def reconcile(server, poll_started):
+    """
+    called after a successful refresh of server - tells and logs what became of commands whose answer got lost
+    only a refresh started after the command counts
+    """
+    with _unconfirmed_lock:
+        waiting = [(key, entry) for key, entry in unconfirmed.items() if key[0] == server.name]
+    for key, entry in waiting:
+        if poll_started is None or poll_started <= entry['sent_at']:
+            continue
+        _, action, host, service = key
+        item = server.hosts.get(host)
+        if item is not None and service:
+            item = item.services.get(service)
+        if item is None:
+            outcome = 'unverifiable'
+        elif getattr(item, APPLIED[action], False):
+            outcome = 'confirmed_later'
+        else:
+            entry['polls'] += 1
+            if entry['polls'] < NOT_APPLIED_POLLS:
+                continue
+            outcome = 'not_applied'
+        with _unconfirmed_lock:
+            unconfirmed.pop(key, None)
+        config_dir = entry['config_dir']
+        if config_dir is None:
+            from Nagstamon.config import conf
+            config_dir = conf.configdir
+        try:
+            append_action_log(config_dir, entry['request'], source=entry['source'], outcome=outcome)
+        except OSError:
+            pass
+
+
 def conf_defaults(conf):
     return {'acknowledge_comment': conf.defaults_acknowledge_comment,
             'acknowledge_sticky': conf.defaults_acknowledge_sticky,
@@ -370,7 +438,7 @@ def append_action_log(config_dir, request, result=None, error=None, source='mcp'
              'source': source,
              'request': {k: request.get(k) for k in ('action', 'server', 'host', 'service', 'hours',
                                                       'minutes', 'window_end', 'comment') if k in request},
-             'ok': {'confirmed': True, 'failed': False}.get(outcome)}
+             'ok': {'confirmed': True, 'confirmed_later': True, 'failed': False, 'not_applied': False}.get(outcome)}
     if outcome:
         entry['outcome'] = outcome
     if sent is not None:
@@ -507,7 +575,7 @@ class AgentApi:
                     if not api.is_new(request_id):
                         self.refuse(409, request, 'this request was already accepted')
                         return
-                    result = run_action(api.servers, request, api.defaults)
+                    result = run_action(api.servers, request, api.defaults, source='mcp', config_dir=api.config_dir)
                     api.log_action(request, result=result)
                     self.reply(200, result)
                 except (ActionError, ValueError) as error:

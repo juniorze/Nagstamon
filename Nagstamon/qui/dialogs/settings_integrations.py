@@ -240,8 +240,16 @@ class IntegrationSettings:
         form.addRow(self.tg_commands)
         form.addRow(self.tg_test)
 
+        health = QGroupBox('Health:')
+        health_layout = QVBoxLayout(health)
+        self.heartbeat = QCheckBox('Write heartbeat.json in the config folder for an external monitor')
+        self.watchdog = QCheckBox('Restart a collection without progress (up to 3 times)')
+        health_layout.addWidget(self.heartbeat)
+        health_layout.addWidget(self.watchdog)
+
         box.addWidget(mcp)
         box.addWidget(telegram)
+        box.addWidget(health)
         box.addStretch(1)
         window.tabs.addTab(tab, 'Integrations')
 
@@ -298,6 +306,8 @@ class IntegrationSettings:
         self.tg_users.setText(str(conf.telegram_user_ids or ''))
         self.tg_alerts.setChecked(bool(conf.telegram_alerts))
         self.tg_commands.setChecked(bool(conf.telegram_commands))
+        self.heartbeat.setChecked(bool(conf.heartbeat_file))
+        self.watchdog.setChecked(bool(conf.watchdog_enabled))
         self.initialize_downtime()
         self.show_mcp_state()
         self.show_mcp_config()
@@ -425,6 +435,8 @@ class IntegrationSettings:
         conf.telegram_user_ids = self.tg_users.text().strip()
         conf.telegram_alerts = self.tg_alerts.isChecked()
         conf.telegram_commands = self.tg_commands.isChecked()
+        conf.heartbeat_file = self.heartbeat.isChecked()
+        conf.watchdog_enabled = self.watchdog.isChecked()
         conf.automatic_downtime_rule = self.downtime_rule().to_config()
         conf.gmud_downtime_rules = save_gmud_rules(tuple(slot.rule() for slot in self.gmud_slots))
         return old_theme != conf.ui_theme

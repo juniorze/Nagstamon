@@ -244,6 +244,9 @@ class GenericServer:
         self.login_retry_at = None
         # an edited monitor may still be asked by its old worker
         self.poll_lock = threading.Lock()
+        # for the watchdog and the heartbeat: monotonic start of the running poll, wall time of the last one
+        self.poll_started = None
+        self.last_attempt = None
 
         # The events_* are recycled from GUI.py
         # history of events to track status changes for notifications
@@ -1127,8 +1130,21 @@ class GenericServer:
         output parameter is needed in case authentication failed so that popwin might ask for credentials
         stopped() tells if nobody needs the status any more
         """
-        with self.poll_lock:
-            return self.poll_status(output, stopped)
+        started = monotonic()
+        self.poll_started, self.last_attempt = started, datetime.datetime.now()
+        try:
+            with self.poll_lock:
+                result = self.poll_status(output, stopped)
+        finally:
+            self.poll_started = None
+        if self.source_state == 'OK' and self.last_success and self.last_success >= self.last_attempt:
+            # what became of commands whose answer got lost
+            try:
+                from Nagstamon.agent_api import reconcile
+                reconcile(self, started)
+            except Exception:
+                self.error(sys.exc_info())
+        return result
 
     def poll_status(self, output=None, stopped=None):
 

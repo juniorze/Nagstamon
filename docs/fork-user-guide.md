@@ -39,6 +39,13 @@ The other monitors keep updating, and the last known alerts stay visible and mar
 
 If the message says that the monitor redirects to another server, check that the new address is correct and enter it in the monitor settings. Nagstamon does not follow such redirects by itself, because they could send your password elsewhere. Web login, ECP, and Kerberos are exceptions.
 
+### Health of Nagstamon itself
+In **Settings**, **Integrations**, **Health**:
+- **Restart a collection without progress** is on by default. A monitor whose refresh has not finished for 5 minutes gets a new collection, without freezing the window, up to 3 times with growing patience. After that the monitor only shows a warning.
+- **Write heartbeat.json** is off by default. Every 30 seconds, `heartbeat.json` in the config folder tells an external monitor whether Nagstamon is running and, for each monitor, its state, last attempt and last success. It contains no problems, addresses or error texts. When Nagstamon is closed, it says `"running": false`; a file that stops changing means Nagstamon or its window stopped.
+
+If the answer to an acknowledgement or downtime gets lost, the result is *unknown* and the command is not sent again by agents, Telegram or automatic downtime. The next refresh checks the monitor and writes the outcome to `agent_actions.log`: `confirmed_later`, `not_applied` or `unverifiable`.
+
 ## Theme, downtime, and custom actions
 
 - **Theme.** Open **Settings → Display → Appearance → Theme** and choose **NOC (dark)** or **Classic**. NOC is the default. Restart Nagstamon after saving to apply the theme throughout the app.

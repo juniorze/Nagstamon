@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-14
 
+- **Pacote 2D (B-022, B-027, B-028):**
+  - **Comando sem resposta:** um reconhecimento ou downtime cujo resultado ficou desconhecido não é reenviado por agente, Telegram ou downtime automático. A coleta seguinte confere no monitor e registra no log se foi aplicado. Comandos para o mesmo alvo saem um de cada vez.
+  - **Heartbeat:** opção nova em *Integrations*, *Health*, desligada por padrão: `heartbeat.json` mostra se o processo vive e se cada servidor coleta.
+  - **Watchdog:** coleta parada por 5 min é recriada sem travar a janela, até 3 vezes com espera crescente; depois fica só o aviso. Desligável na mesma aba.
+  - Testes: 713 passaram e 1 foi pulado, em duas rodadas completas. Em 2026-12-14, o dono ligou o heartbeat com Nagios real pelo código-fonte, e o arquivo mostrou a coleta em dia. Não executados: build, watchdog e comando sem resposta em uso real, e lint.
 - **Pacote 2C (B-025, B-026):**
   - **Sair:** todas as tarefas recebem o aviso juntas e têm 3 segundos no total. Com 20 monitores presos, a saída caiu de 60 s para menos de 4,5 s. O processo não trava mais ao terminar no Windows. A API dos agentes apaga o arquivo de acesso; comandos e scripts em andamento podem terminar e ser registrados.
   - **Reconfigurar:** editar ou remover um monitor preso, ou mudar o modo de exibição, não congela mais a janela. O monitor editado volta a atualizar o ícone da bandeja, e remover o último limpa o erro.

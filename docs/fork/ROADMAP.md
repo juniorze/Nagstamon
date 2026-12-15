@@ -2,7 +2,7 @@
 
 > MEERONANCE — projeto em evolução a partir do Nagstamon. Visão: [VISAO.md](VISAO.md). Requisitos e critérios de aceite: [BACKLOG.md](BACKLOG.md).
 >
-> **Este roadmap não autoriza implementação.** Só os pacotes 0A, 1A, 1B, 1C, 1D, 2A, 2B e 2C foram autorizados; cada execução exige aprovação expressa do dono (ver [governança](../../FORK.md#governança)). Não há datas prometidas.
+> **Este roadmap não autoriza implementação.** Só os pacotes 0A, 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D foram autorizados; cada execução exige aprovação expressa do dono (ver [governança](../../FORK.md#governança)). Não há datas prometidas.
 
 ## Fases e pacotes
 Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacote indica tema e ordem; não é versão, prazo nem promessa. Objetivos, exclusões, riscos, testes e prova esperada de cada um estão em [PACOTES.md](PACOTES.md).
@@ -53,7 +53,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | BR-C — Migração técnica e publicação | Trocar o nome sem quebrar perfis. | BR-A com parecer favorável; BR-B; 3B; autorização expressa | — | B-130, B-129 (execução) |
 | Transversal | Preservar o que existe e documentar conectores. | 0A | B-047, B-132 | — |
 
-**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B e 2C implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004), sem commit. O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, o 2D ainda sem commit. O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
 
 **Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
 

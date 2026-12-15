@@ -107,8 +107,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B64 | B-067 Renotificação de não atendidos | 6B | PROPOSTO |  |
 | B65 | B-068 Agrupamento de notificações | 6B | PROPOSTO |  |
 | B66 | B-066 Fila persistente de notificações | 6B | PROPOSTO |  |
-| B67 | B-027 Heartbeat do aplicativo e dos conectores | 2D | PROPOSTO |  |
-| B68 | B-028 Watchdog de progresso | 2D | PROPOSTO |  |
+| B67 | B-027 Heartbeat do aplicativo e dos conectores | 2D | IMPLEMENTADO |  |
+| B68 | B-028 Watchdog de progresso | 2D | IMPLEMENTADO |  |
 | B69 | B-070 Webhook de entrada | 6B | PROPOSTO |  |
 | B70 | B-071 API genérica de alertas | 6B | PROPOSTO |  |
 
@@ -123,7 +123,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T06 | B-001 Conferir o código contra os requisitos de segurança | 1C | IMPLEMENTADO |  |
 | T07 | B-005 Downtime automático e escalada para CRITICAL | 1D | IMPLEMENTADO |  |
 | T08 | B-021 Segurança do downtime por GMUD | 1D | IMPLEMENTADO |  |
-| T09 | B-022 Ações idempotentes com reconciliação | 2D | PARCIAL | resultado das ações em B-002 |
+| T09 | B-022 Ações idempotentes com reconciliação | 2D | IMPLEMENTADO | resultado das ações em B-002 |
 | T10 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
 | T11 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO |  |
 | T12 | B-006 Compatibilidade com versões dos monitores | 2E | A VERIFICAR |  |
@@ -178,7 +178,7 @@ Uma origem conta uma vez no seu tipo, pelo estado do item canônico principal. C
 | Marca | 5 (BR01 é decisão) | 0 | 0 | 0 | 0 | 4 |
 | **Itens canônicos** | **132** | **90** | **15** | **22** | **1** | **4** |
 
-Contagem no momento da auditoria. Depois dela, B-131 (T01) passou de PARCIAL para VALIDADO, e B-015 (F01), B-016 (F02) e B-024 (F04, T11), de A VERIFICAR para IMPLEMENTADO. No pacote 1C, B-001 (T06), B-017 (T02, F23), B-018 (T03), B-019 (T04) e B-020 (T05) passaram para IMPLEMENTADO. No pacote 1D, B-005 (T07), B-021 (T08) e B-002 também. No pacote 2B, B-023 (F03, T10) e B-133. No pacote 2C, B-025 (F08, F22) e B-026 (F26).
+Contagem no momento da auditoria. Depois dela, B-131 (T01) passou de PARCIAL para VALIDADO, e B-015 (F01), B-016 (F02) e B-024 (F04, T11), de A VERIFICAR para IMPLEMENTADO. No pacote 1C, B-001 (T06), B-017 (T02, F23), B-018 (T03), B-019 (T04) e B-020 (T05) passaram para IMPLEMENTADO. No pacote 1D, B-005 (T07), B-021 (T08) e B-002 também. No pacote 2B, B-023 (F03, T10) e B-133. No pacote 2C, B-025 (F08, F22) e B-026 (F26). No pacote 2D, B-022 (T09), B-027 (B67) e B-028 (B68).
 
 ### Sobreposições resolvidas
 - **B-017** reúne T02, F23.

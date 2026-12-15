@@ -68,7 +68,13 @@ from Nagstamon.qui.widgets.treeview import (stop_worker_thread,
                                              WORKER_THREAD_WAIT_TIMEOUT,
                                             treeviews)
 from Nagstamon.shutdown import stop_services
-from Nagstamon.servers import (get_enabled_servers,
+from Nagstamon.health import (CHECK_SECONDS,
+                              MAX_RESTARTS,
+                              STALL_SECONDS,
+                              Watchdog,
+                              write_heartbeat)
+from Nagstamon.servers import (create_server,
+                               get_enabled_servers,
                                get_status_count,
                                servers)
 
@@ -201,6 +207,12 @@ class StatusWindow(QWidget):
 
         # timer for waiting to set is_shown flag
         self.timer = QTimer(self)
+
+        # stuck collections and heartbeat file - a frozen window stops the heartbeat too
+        self.watchdog = Watchdog()
+        self.watchdog_timer = QTimer(self)
+        self.watchdog_timer.timeout.connect(self.watchdog_tick)
+        self.watchdog_timer.start(CHECK_SECONDS * 1000)
 
         # react to open button in notification bubble
         dbus_connection.open_statuswindow.connect(self.show_window_from_notification_bubble)
@@ -706,6 +718,45 @@ class StatusWindow(QWidget):
         delete VBox for server with given name - called by signal from settings dialog
         """
         self.remove_server_vbox(name)
+
+    @Slot()
+    def watchdog_tick(self):
+        """
+        restart stuck collections and write the heartbeat - never lets an error reach Qt
+        """
+        try:
+            if conf.watchdog_enabled:
+                for name, action in self.watchdog.check(servers):
+                    if action == 'restart':
+                        self.restart_collection(name)
+                    else:
+                        self.warn_stuck(name)
+            if conf.heartbeat_file:
+                write_heartbeat(conf.configdir, servers, self.watchdog, AppInfo.VERSION)
+        except Exception:
+            print_exc()
+
+    def restart_collection(self, name):
+        """
+        a new monitor object and worker - the stuck one is left behind and ends on its own
+        """
+        if name not in servers or name not in conf.servers:
+            return
+        self.remove_server_vbox(name)
+        servers[name] = create_server(conf.servers[name])
+        self.create_server_vbox(name)
+        count = self.watchdog.restarts.get(name, 0)
+        for vbox in self.servers_vbox.children():
+            if getattr(vbox, 'server', None) is servers[name]:
+                vbox.table.worker.change_label_status.emit(
+                    f'Collection had no progress and was restarted ({count}/{MAX_RESTARTS})', 'error')
+
+    def warn_stuck(self, name):
+        minutes = STALL_SECONDS * 2 ** MAX_RESTARTS // 60
+        for vbox in self.servers_vbox.children():
+            if getattr(vbox, 'server', None) is not None and vbox.server.name == name:
+                vbox.table.worker.change_label_status.emit(
+                    f'No progress for more than {minutes} min, restart limit reached', 'error')
 
     def remove_server_vbox(self, name):
         """

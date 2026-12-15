@@ -305,7 +305,7 @@ class TelegramBot:
             self.send(chat_id, 'Cancelled.')
             return
         try:
-            result = run_action(self.servers, request, self.defaults)
+            result = run_action(self.servers, request, self.defaults, source=source, config_dir=self.config_dir)
             append_action_log(self.config_dir, request, result=result, source=source)
             target = f'{request["action"]} {request["host"]} {request["service"]}'.strip()
             self.send(chat_id, f'Done: {target}' if result['ok'] else f'Unknown result: {target} - {result["message"]}')

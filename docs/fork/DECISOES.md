@@ -93,3 +93,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 - **Decisão:** um prazo único de 3 segundos para tudo. No fim, o processo é terminado pelo sistema (`TerminateProcess` no Windows, `os._exit` nos outros), depois de gravar configuração e logs.
 - **Alternativas recusadas:** esperar cada thread, que acumula tempo; forçar o fim de threads em Python, que pode travar o processo inteiro.
 - **Consequência:** o que ainda estiver preso no fim do prazo é abandonado. Um script em execução continua sozinho, sem o resultado no log.
+
+## D20 — Comando sem resposta, heartbeat e watchdog (2026-12-14)
+- **Contexto:** pacote 2D. Uma resposta perdida não diz se o monitor executou o comando, e não havia sinal externo de vida nem detecção de coleta parada.
+- **Decisão, escolhida pelo dono:**
+  - **Comando sem resposta:** nada é reenviado. A coleta seguinte confere o efeito e registra o resultado; repetir fica com o usuário.
+  - **Heartbeat:** um arquivo `heartbeat.json` na pasta de configuração, desligado por padrão, sem porta aberta.
+  - **Watchdog:** avisa e recria a coleta, no máximo 3 vezes com espera crescente; depois só avisa.
+- **Alternativas recusadas:** rota HTTP na API dos agentes, que só existe com ela ligada; botão *Verificar*, que traria mais interface; watchdog que só avisa.
+- **Consequência:** a lista de comandos sem resposta vive só na memória. A thread presa não é interrompida, só abandonada.

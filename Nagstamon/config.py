@@ -329,6 +329,10 @@ class Config:
         self.telegram_alerts = True
         self.telegram_commands = True
         self.automatic_downtime_rule = '{}'
+        # heartbeat.json for an external monitor, see Nagstamon/health.py
+        self.heartbeat_file = False
+        # restart collections without progress, a few times
+        self.watchdog_enabled = True
         self.gmud_downtime_rules = '[]'
         self.defaults_acknowledge_sticky = False
         self.defaults_acknowledge_send_notification = False

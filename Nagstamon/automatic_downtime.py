@@ -194,7 +194,8 @@ def submit_downtime(server, config, target, deadline, comment, source, clock):
                'fixed': True, 'window_end': deadline.isoformat(), 'comment': comment}
     append_action_log(config.configdir, request, source=source, pending=True)
     try:
-        result = run_action({server.name: server}, request, conf_defaults(config), downtime_deadline=deadline, clock=clock)
+        result = run_action({server.name: server}, request, conf_defaults(config), downtime_deadline=deadline,
+                            clock=clock, source=source, config_dir=config.configdir)
     except ActionError as error:
         append_action_log(config.configdir, request, error=str(error), source=source, sent=error.sent)
         if not error.sent:
