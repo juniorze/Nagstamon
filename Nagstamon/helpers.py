@@ -584,11 +584,12 @@ SORT_COLUMNS_FUNCTIONS = {0: compare_host,
         10: compare_status_information}
 
 
-# date formats of the Nagios/Icinga CGIs (date_format = us, euro, iso8601, strict-iso8601)
+# date formats of the Nagios/Icinga CGIs (date_format = us, euro, iso8601, strict-iso8601) and of Zabbix
 MONITOR_DATE_FORMATS = ('%m-%d-%Y %H:%M:%S',
                         '%d-%m-%Y %H:%M:%S',
                         '%Y-%m-%d %H:%M:%S',
-                        '%Y-%m-%dT%H:%M:%S')
+                        '%Y-%m-%dT%H:%M:%S',
+                        '%Y-%m-%d %H:%M')
 
 
 def detect_monitor_date_format(start, end=None, now=None):
@@ -623,6 +624,19 @@ def downtime_end_time(start, hours, minutes, date_format):
     except (ValueError, AttributeError, TypeError):
         return None
     return (start_time + datetime.timedelta(hours=int(hours), minutes=int(minutes))).strftime(date_format)
+
+
+def downtime_duration(start, end, date_format):
+    """
+    hours and minutes between start and end in the monitor date format, started minutes are counted
+    returns (0, 0) if end is not after start and None if one of them does not match the format
+    """
+    try:
+        start_time, end_time = (datetime.datetime.strptime(text.strip(), date_format) for text in (start, end))
+    except (ValueError, AttributeError, TypeError):
+        return None
+    seconds = max(int((end_time - start_time).total_seconds()), 0)
+    return divmod((seconds + 59) // 60, 60)
 
 
 def quit_process(code):

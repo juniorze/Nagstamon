@@ -170,6 +170,16 @@ def snapshot(servers):
     return result
 
 
+def find_services(host, service):
+    """
+    (name, service) of everything on host which is listed with the same name as this one
+    some monitors know them by an id instead of the name, so this one may be either of them
+    """
+    names = {key: getattr(item, 'name', '') or key for key, item in host.services.items()}
+    name = names.get(service, service)
+    return [(listed, host.services[key]) for key, listed in names.items() if listed == name]
+
+
 class ActionError(Exception):
     """
     the action was not executed - sent tells if the monitor got a command at all
@@ -307,8 +317,13 @@ def execute_action(servers, request, defaults, *, downtime_deadline=None, clock=
     service = str(request.get('service', '') or '')
     if host not in server.hosts:
         raise ActionError('host is not among the current problems of this server')
-    if service and service not in server.hosts[host].services:
-        raise ActionError('service is not among the current problems of this host')
+    if service:
+        items = find_services(server.hosts[host], service)
+        if not items:
+            raise ActionError('service is not among the current problems of this host')
+        if len(items) > 1:
+            raise ActionError('more than one problem of this host has this name, use the monitor itself')
+        service = items[0][0]
 
     author = server.username or 'nagstamon'
     if action == 'recheck':
@@ -390,7 +405,7 @@ def reconcile(server, poll_started):
         _, action, host, service = key
         item = server.hosts.get(host)
         if item is not None and service:
-            item = item.services.get(service)
+            item = next((found for _, found in find_services(item, service)), None)
         if item is None:
             outcome = 'unverifiable'
         elif getattr(item, APPLIED[action], False):

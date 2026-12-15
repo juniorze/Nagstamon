@@ -17,6 +17,7 @@
 
 from Nagstamon.config import conf
 from Nagstamon.helpers import (detect_monitor_date_format,
+                               downtime_duration,
                                downtime_end_time)
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.qt import (Signal,
@@ -45,10 +46,11 @@ class DialogDowntime(Dialog):
         # QSpinBox stops at 99 by default - allow downtimes up to a year
         self.window.input_spinbox_duration_hours.setMaximum(8760)
         self.window.input_spinbox_duration_minutes.setMaximum(59)
-        # keep the end time in line with start and duration
+        # keep start, end and duration in line, whichever of them gets changed
         self.window.input_spinbox_duration_hours.valueChanged.connect(self.update_end_time)
         self.window.input_spinbox_duration_minutes.valueChanged.connect(self.update_end_time)
-        self.window.input_lineedit_start_time.editingFinished.connect(self.update_end_time)
+        self.window.input_lineedit_start_time.textEdited.connect(self.update_end_time)
+        self.window.input_lineedit_end_time.textEdited.connect(self.update_duration)
 
     def initialize(self, server=None, host=[], service=[]):
         # store server, host and service to be used for OK button evaluation
@@ -147,6 +149,25 @@ class DialogDowntime(Dialog):
                                 self.date_format)
         if end is not None:
             self.window.input_lineedit_end_time.setText(end)
+
+    @Slot()
+    def update_duration(self):
+        """
+        duration = end time - start time, the end time is left as it was typed
+        """
+        if self.date_format is None:
+            return
+        duration = downtime_duration(self.window.input_lineedit_start_time.text(),
+                                     self.window.input_lineedit_end_time.text(),
+                                     self.date_format)
+        if duration is None:
+            return
+        for spinbox, value in zip((self.window.input_spinbox_duration_hours,
+                                   self.window.input_spinbox_duration_minutes), duration):
+            # otherwise the end time would be written again while the user types
+            spinbox.blockSignals(True)
+            spinbox.setValue(value)
+            spinbox.blockSignals(False)
 
     @Slot()
     def set_type_fixed(self):

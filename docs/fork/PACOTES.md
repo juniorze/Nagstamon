@@ -143,7 +143,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 2E — Compatibilidade crítica
 - **Objetivo:** Confirmar ou descartar falhas conhecidas em versões atuais.
-- **Itens:** B-006, B-013
+- **Itens:** B-006, B-013; correções descobertas: B-134 a B-139
 - **Complexidade:** L
 - **Exclusões:** recursos novos de conector.
 - **Pré-requisitos:** 0A; ambiente de laboratório ou respostas gravadas.

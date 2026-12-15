@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 133 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133. Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 139 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133 e, do laboratório do B-006, B-134 a B-139. Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -370,7 +370,7 @@ Fase 2D · P1 · M · IMPLEMENTADO
 ## Fase 2E — Compatibilidade crítica
 
 ### B-006 — Compatibilidade com versões dos monitores
-Fase 2E · P1 · L · A VERIFICAR
+Fase 2E · P1 · L · PARCIAL
 - **Problema:** issues do projeto oficial podem afetar o fork: Nagios 4.5.12 com CSRF (#1230), Zabbix 7.4 (#1213), Zabbix sem Super Admin (#1174) e crash com servidor inacessível na inicialização (#1127, #1103).
 - **Comportamento esperado:** cada issue confirmada ou descartada no fork; as confirmadas viram itens próprios.
 - **Limites:** fora do escopo: testar em monitor de produção.
@@ -380,7 +380,7 @@ Fase 2E · P1 · L · A VERIFICAR
 - **Risco de regressão:** baixo na verificação; a avaliar em cada correção.
 - **Aceite:** matriz de versões suportadas com evidência.
 - **Testes futuros:** respostas gravadas e sanitizadas, ou laboratório próprio.
-- **Evidência:** roadmap anterior, seção *Ideias*.
+- **Evidência:** laboratório local de 2026-12-15 ([matriz](BASELINE.md#compatibilidade-com-versões-dos-monitores)). Confirmadas: #1230 (B-134); falhas novas em B-135 a B-138. Não reproduzidas: #1213 com `lastEvent` vazio, já tratado; #1174, pois um usuário comum coleta e reconhece; #1127 e #1103, pois o aplicativo abre com Zabbix inacessível. Falta: Nagios XI.
 - **Complemento do catálogo:** inclui Nagios XI, usuário sem Super Admin, permissões mínimas e mapa de capacidades por versão. Correções podem ser entregues nas fases 2 ou 6A.
 - **Auditoria de cobertura:** prioridade de origem P0/P1. Vira P0 se uma falha de ação ou de coleta for confirmada em versão atual do monitor.
 - **Origem:** T12 · Estudo: RF23, RF24, RM20, RM22
@@ -398,6 +398,90 @@ Fase 2E · P1 · S · A VERIFICAR
 - **Testes futuros:** roteiro manual com perfil descartável.
 - **Evidência:** `tests/test_telegram_bot.py`.
 - **Origem:** roadmap anterior ou inspeção de 2026-12-13
+
+### B-134 — Ações no Nagios 4.5.12 ou mais novo
+Fase 2E · P0 · M · IMPLEMENTADO
+- **Problema:** o Nagios exige um cookie e o campo `nagFormId` em cada comando; o fork não envia, e reconhecimento, downtime e recheck são recusados. O resultado aparece como "desconhecido", embora o monitor tenha recusado.
+- **Comportamento esperado:** obter o formulário do comando, devolver cookie e campo, e tratar a mensagem de CSRF como recusa.
+- **Limites:** sem orientar a desligar a proteção do Nagios; versões sem o campo continuam como hoje.
+- **UX mínima:** nenhuma.
+- **Valor:** o fork continua agindo depois de atualizar o Nagios.
+- **Dependências:** B-006.
+- **Risco de regressão:** alto; todas as ações do Nagios passam por aqui.
+- **Aceite:** as ações funcionam no 4.5.11 e no 4.5.15.
+- **Testes futuros:** laboratório com as duas versões e respostas gravadas.
+- **Evidência:** laboratório de 2026-12-15 ([matriz](BASELINE.md#compatibilidade-com-versões-dos-monitores)); enviar cookie e campo à mão foi aceito no 4.5.15. **Corrigido em 2026-12-15:** `send_command()` e `csrf_form_id()` em `Generic.py` devolvem o cookie no campo `nagFormId`. Um comando só é repetido, uma vez, quando o Nagios o recusou por falta do cookie. Reconhecimento, downtime e recheck aceitos e visíveis no 4.5.11 e no 4.5.15; envio de resultado de check só com servidor simulado. Testes em `tests/test_monitor_versions.py`.
+- **Origem:** B-006, issue oficial #1230
+
+### B-135 — Downtime no Zabbix
+Fase 2E · P0 · S · IMPLEMENTADO
+- **Problema:** o ID do host fica só nos serviços, e o downtime sai com ID vazio no 7.0. O 7.4 também não aceita mais `hostids`.
+- **Comportamento esperado:** enviar o ID do host no formato de cada versão.
+- **Limites:** a permissão para criar manutenção continua sendo do Zabbix.
+- **UX mínima:** nenhuma.
+- **Valor:** o recurso passa a funcionar.
+- **Dependências:** B-006.
+- **Risco de regressão:** médio; isolar por versão.
+- **Aceite:** downtime criado no 7.0 e no 7.4 por um usuário com permissão.
+- **Testes futuros:** laboratório e respostas gravadas.
+- **Evidência:** laboratório de 2026-12-15: falhou nas duas versões; no 7.0, preencher o ID bastou. **Corrigido em 2026-12-15:** o host recebe o ID na coleta; a partir do 7.0 vai em `hosts`, antes disso em `hostids`. Downtime criado no 7.0.32 e no 7.4.16; versões anteriores ao 7.0 só com resposta simulada. Vale só para o downtime do host; o de um problema está no B-139. Testes em `tests/test_monitor_versions.py`.
+- **Origem:** B-006
+
+### B-136 — Zabbix (problem based) no 7.4
+Fase 2E · P0 · S · IMPLEMENTADO
+- **Problema:** o conector envia o campo `auth`, que o 7.4 não aceita, e nenhuma coleta funciona.
+- **Comportamento esperado:** autenticar por cabeçalho nas versões que o suportam, como o outro conector.
+- **Limites:** versões antigas continuam com o campo.
+- **UX mínima:** nenhuma.
+- **Valor:** o conector volta a coletar em versão atual.
+- **Dependências:** B-006.
+- **Risco de regressão:** médio; isolar por versão.
+- **Aceite:** coleta no 7.0 e no 7.4.
+- **Testes futuros:** laboratório e respostas gravadas.
+- **Evidência:** laboratório de 2026-12-15: erro `unexpected parameter "auth"` com os três papéis de usuário. **Corrigido em 2026-12-15:** a partir do 6.4 a autenticação vai no cabeçalho. Coleta no 7.0.32 e no 7.4.16 com os três papéis. Testes em `tests/test_monitor_versions.py`.
+- **Origem:** B-006
+
+### B-137 — Ações no Zabbix por agentes e Telegram
+Fase 2E · P1 · S · IMPLEMENTADO
+- **Problema:** a lista de problemas informa o nome do serviço, mas a ação procura pelo ID do trigger e recusa o pedido.
+- **Comportamento esperado:** o nome mostrado na lista serve para agir.
+- **Limites:** nomes repetidos no mesmo host precisam de erro claro ou de ID.
+- **UX mínima:** nenhuma.
+- **Valor:** agentes e Telegram passam a agir no Zabbix.
+- **Dependências:** B-006.
+- **Risco de regressão:** médio; a conferência depois da coleta (B-022) usa a mesma chave.
+- **Aceite:** reconhecimento pelo nome listado é aceito e conferido.
+- **Testes futuros:** conector simulado e laboratório.
+- **Evidência:** leitura do código e laboratório de 2026-12-15: pela janela o reconhecimento funciona; pela API, não. **Corrigido em 2026-12-15:** `find_services()` em `agent_api.py` aceita o nome listado, inclusive na conferência posterior. Nome repetido no mesmo host é recusado com erro claro. Reconhecimento e downtime pelo nome aceitos no 7.0.32 e no 7.4.16. Testes em `tests/test_monitor_versions.py`.
+- **Origem:** B-006
+
+### B-138 — Trigger do Zabbix sem itens
+Fase 2E · P1 · S · IMPLEMENTADO
+- **Problema:** um trigger devolvido sem itens gera um erro, e a coleta inteira do servidor falha.
+- **Comportamento esperado:** o problema aparece sem o valor do item e os demais continuam.
+- **Limites:** nenhum.
+- **UX mínima:** nenhuma.
+- **Valor:** uma resposta parcial não esconde os outros alertas.
+- **Dependências:** B-006.
+- **Risco de regressão:** baixo.
+- **Aceite:** resposta com um trigger sem itens mostra todos os problemas.
+- **Testes futuros:** resposta simulada.
+- **Evidência:** reproduzido em 2026-12-15 só com resposta simulada. **Corrigido em 2026-12-15:** vale para os dois conectores Zabbix, que tinham a mesma falha. Só com resposta simulada, em `tests/test_monitor_versions.py`.
+- **Origem:** B-006, issue oficial #1213
+
+### B-139 — Alcance do downtime no Zabbix
+Fase 2E · P1 · M · IMPLEMENTADO
+- **Problema:** o downtime de um serviço cria uma manutenção para o host, filtrada por uma tag `triggerid` que os problemas não têm. O Zabbix não suprime nenhum problema, mas o fork mostra todos os problemas do host como em downtime.
+- **Comportamento esperado:** o downtime vale no Zabbix para o problema escolhido, e o fork marca só o que está de fato suprimido.
+- **Limites:** sem criar tags nos triggers do usuário sem decisão do dono.
+- **UX mínima:** informar o alcance quando ele for o host inteiro.
+- **Valor:** nenhum alerta é dado como silenciado por engano.
+- **Dependências:** B-135; decisão do dono entre silenciar o host inteiro ou suprimir só o problema (`event.acknowledge`, ação 32).
+- **Risco de regressão:** médio; muda o efeito no monitor.
+- **Aceite:** com dois problemas no mesmo host, o downtime de um não altera o outro, ou o alcance é informado antes.
+- **Testes futuros:** laboratório com dois problemas no mesmo host.
+- **Evidência:** laboratório de 2026-12-15, no 7.0.32 e no 7.4.16: manutenção ativa, os dois problemas com `suppressed` igual a 0 e ambos marcados no fork. Comportamento herdado do oficial, que o B-135 escondia. **Corrigido em 2026-12-15** (decisão D21): `suppress_problem()` em `Zabbix.py` suprime só o problema, e `get_suppressed_events()` marca só o que o Zabbix informa como suprimido. Conferido no 7.0.32 e no 7.4.16 com o papel *User*. Testes em `tests/test_monitor_versions.py`.
+- **Origem:** validação do B-135
 
 ## Fase 3A — Testes, CI e cadeia de suprimentos
 

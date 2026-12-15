@@ -121,7 +121,7 @@ def test_zabbix_results(action, answer, outcome):
     server = monitor('Zabbix', answer)
     server.session = server.create_session()
     server.auth_token, server.api_version = 'fictitious', '7.0'
-    server.get_start_end = lambda host: ('2026-12-12 23:30', '2026-12-13 01:30')
+    del server.get_start_end
     server.hosts['db01'].hostid = '7'
     for name, value in (('eventid', '1'), ('triggerid', '2'), ('allow_manual_close', True)):
         setattr(server.hosts['db01'].services['Disk'], name, value)

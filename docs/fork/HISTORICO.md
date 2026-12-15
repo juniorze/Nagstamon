@@ -2,6 +2,17 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-15
+
+- **Pacote 2E, verificação (B-006):** laboratório local com Nagios 4.5.11 e 4.5.15 e Zabbix 7.0 e 7.4. Cinco falhas viraram os itens B-134 a B-138; a [matriz](BASELINE.md#compatibilidade-com-versões-dos-monitores) tem o resultado por versão. Pendentes: Telegram com bot real (B-013) e Nagios XI.
+- **Pacote 2E, correções (B-134 a B-138):**
+  - **Nagios 4.5.12 ou mais novo:** reconhecimento, downtime, recheck e envio de resultado devolvem o cookie exigido; a falta dele aparece como recusa, não como "desconhecido".
+  - **Zabbix:** downtime com o ID do host no formato de cada versão; agentes e Telegram agem pelo nome listado; trigger sem itens não derruba a coleta.
+  - **Zabbix (problem based):** volta a coletar no 7.4.
+  - **Validação:** laboratório local com as quatro versões e suíte completa (748 aprovados, 1 pulado). Não executados: build, janela clicada à mão e monitores de produção.
+  - **Downtime no Zabbix (B-139):** vale só para o problema escolhido, começa na hora e termina no fim pedido. A tabela marca como em downtime só o que o Zabbix suprimiu. Exige Zabbix 6.2 ou mais novo.
+- **Tela de downtime (pedido do dono):** editar a data de fim atualiza a duração, e a duração continua atualizando o fim. Mudar o início desloca o fim e mantém a duração. O formato de data do Zabbix, sem segundos, passou a ser reconhecido; antes, a duração era ignorada nele, inclusive por agentes e Telegram.
+
 ## 2026-12-14
 
 - **Pacote 2D (B-022, B-027, B-028):**

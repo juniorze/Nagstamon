@@ -18,7 +18,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 2B — Polling e isolamento | Um conector com defeito não afeta os outros. | 2A | B-023, B-133 | — |
 | 2C — Inicialização e encerramento | Abrir e sair sem crash nem espera acumulada. | 2B | B-025, B-026 | — |
 | 2D — Saúde do processo e idempotência | Detectar parada e nunca repetir escrita às cegas. | 1D; 2A; 2B | B-022, B-027, B-028 | — |
-| 2E — Compatibilidade crítica | Confirmar ou descartar falhas conhecidas em versões atuais. | 0A; ambiente de laboratório ou respostas gravadas | B-006, B-013 | — |
+| 2E — Compatibilidade crítica | Confirmar ou descartar falhas conhecidas em versões atuais. | 0A; ambiente de laboratório ou respostas gravadas | B-006, B-013, B-134, B-135, B-136, B-137, B-138, B-139 | — |
 | 3A — Testes, CI e cadeia de suprimentos | A mesma suíte local e no CI, com dependências auditadas. | 0A | B-003, B-032 | B-033 |
 | 3B — Build, instalador e distribuição | Pacote Windows verificável e reversível. | 3A | B-008, B-029, B-030, B-031 | — |
 | 4A — Pesquisa, filtros, comentários e tabela | Achar e entender o alerta sem sair da tela. | 2A | B-034, B-036, B-037, B-043, B-046 | — |
@@ -53,7 +53,24 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | BR-C — Migração técnica e publicação | Trocar o nome sem quebrar perfis. | BR-A com parecer favorável; BR-B; 3B; autorização expressa | — | B-130, B-129 (execução) |
 | Transversal | Preservar o que existe e documentar conectores. | 0A | B-047, B-132 | — |
 
-**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, o 2D ainda sem commit. O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, e o 2D, no `3a0c0563`. O 2E foi autorizado em 2026-12-14 e está em andamento: verificação do B-006 e correções B-134 a B-139 feitas; o restante está em [Pendências](#pendências). O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+
+### Pendências
+Registradas em 2026-12-15. Nenhuma é executada sem o dono.
+
+| Pendência | Item | Depende de |
+|---|---|---|
+| Testar o Telegram com bot e perfil de teste | B-013 | dono executar o roteiro |
+| A janela não mostra quando o monitor recusa uma ação; o resultado só aparece na tabela após a coleta | a definir | decisão do dono, por ser mudança de interface |
+| Nagios XI | B-006 | acesso a uma instância de teste |
+| Zabbix anterior ao 7.0 em servidor real | B-006 | saber se essas versões serão suportadas |
+| Ações clicadas na janela, com Zabbix | B-006 | teste manual do dono |
+| Dynatrace real | B-012 | ambiente de teste |
+| Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
+| Adotar `ruff` e `pip-audit` | B-003, B-032 | decisão do dono, por serem dependências novas |
+| Executar o CI no fork | B-003 | autorização do 3A e push |
+| Executável Windows: build e teste | B-008 | autorização do 3B |
+| Remover o laboratório local de contêineres | B-006 | fim do 2E |
 
 **Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
 

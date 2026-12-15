@@ -49,7 +49,7 @@ If the answer to an acknowledgement or downtime gets lost, the result is *unknow
 ## Theme, downtime, and custom actions
 
 - **Theme.** Open **Settings → Display → Appearance → Theme** and choose **NOC (dark)** or **Classic**. NOC is the default. Restart Nagstamon after saving to apply the theme throughout the app.
-- **Fixed downtime.** Open the **Downtime** dialog for a problem, select **Fixed**, and enter the duration. The end time updates to the start time plus the selected duration when the monitor's date format is recognized. Check the displayed end time before submitting.
+- **Fixed downtime.** Open the **Downtime** dialog for a problem, select **Fixed**, and enter the duration. You can also edit the end time instead: when the monitor's date format is recognized, the end time and the duration follow each other, and changing the start time moves the end time. Check the displayed end time before submitting. On Zabbix, downtime suppresses only the selected problem, starts at once and needs Zabbix 6.2 or newer.
 - **Custom actions.** Add `$STATUS$` or `$DURATION$` to a custom action. Nagstamon replaces them with the selected item's current state and the time spent in that state when the action runs.
 - **Alert text in commands.** In actions of the type *Command* and in notification actions, shell characters such as `&`, `|`, `%` or quotes in values that come from the monitor are replaced by `_`. Put `$SERVICE$` and `$STATUS-INFO$` into double quotes because they often contain spaces. Nagstamon asks before saving a command that contains `$PASSWORD$` or lacks these quotes.
 

@@ -102,3 +102,9 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Watchdog:** avisa e recria a coleta, no máximo 3 vezes com espera crescente; depois só avisa.
 - **Alternativas recusadas:** rota HTTP na API dos agentes, que só existe com ela ligada; botão *Verificar*, que traria mais interface; watchdog que só avisa.
 - **Consequência:** a lista de comandos sem resposta vive só na memória. A thread presa não é interrompida, só abandonada.
+
+## D21 — Downtime no Zabbix por problema (2026-12-15)
+- **Contexto:** o downtime de um serviço criava uma manutenção do host, limitada por uma tag que nenhum problema tem. O Zabbix não silenciava nada, e o fork mostrava o host inteiro em downtime.
+- **Decisão, escolhida pelo dono:** suprimir só o problema (`event.acknowledge`, ação 32) até a hora de fim.
+- **Alternativas recusadas:** manutenção do host inteiro, que silenciaria alertas não escolhidos; criar tags nos triggers.
+- **Consequência:** exige Zabbix 6.2 e não permite início futuro; nos dois casos o pedido é recusado sem enviar nada. Se o problema se resolver e voltar, o novo evento não está suprimido.

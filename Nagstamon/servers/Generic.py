@@ -139,6 +139,10 @@ TLS_ERRORS = ('requests.exceptions.SSLError:',
               'OSError: Could not find a suitable TLS CA certificate bundle')
 
 
+# answer of Nagios since 4.5.12 to a command without its cookie
+CSRF_REFUSAL = 'Invalid or missing CSRF cookie'
+
+
 class BearerAuth(requests.auth.AuthBase):
     def __init__(self, token):
         self.token = token
@@ -505,7 +509,37 @@ class GenericServer:
         text = str(response.result)
         if 'not authorized' in text.lower():
             return 'not authorized'
+        if CSRF_REFUSAL in text:
+            return 'invalid or missing CSRF cookie'
         return 'command rejected' if 'errorMessage' in text else ''
+
+    def csrf_form_id(self):
+        """
+        Nagios since 4.5.12 sets a cookie whose value has to be part of every command, older ones do not care
+        """
+        return next((cookie.value for cookie in getattr(self.session, 'cookies', None) or ()
+                     if cookie.name == 'NagFormId'), None)
+
+    def send_command(self, host, cgi_data):
+        """
+        commit a command, cgi_data is a dictionary or a list of pairs - their order is kept
+        """
+        url = self.monitor_cgi_url + '/cmd.cgi'
+
+        def commit():
+            data = OrderedDict(cgi_data)
+            form_id = self.csrf_form_id()
+            if form_id:
+                data['nagFormId'] = form_id
+            return self.fetch_url(url, giveback='raw', cgi_data=data)
+
+        response = commit()
+        if CSRF_REFUSAL in str(response.result if response else ''):
+            # certainly not executed, so it may be sent again after any form brought the cookie
+            self.fetch_url(url + '?' + urllib.parse.urlencode({'cmd_typ': '96', 'host': host}), giveback='raw')
+            if self.csrf_form_id():
+                response = commit()
+        return response
 
     def _set_recheck(self, host, service):
         if service != '':
@@ -530,15 +564,15 @@ class GenericServer:
                 # service @ host
                 cmd_typ = '7'
             # ignore empty service in case of rechecking a host
-            cgi_data = urllib.parse.urlencode([('cmd_typ', cmd_typ),
-                                               ('cmd_mod', '2'),
-                                               ('host', host),
-                                               ('service', service),
-                                               ('start_time', self.start_time),
-                                               ('force_check', 'on'),
-                                               ('btnSubmit', 'Commit')])
+            cgi_data = [('cmd_typ', cmd_typ),
+                        ('cmd_mod', '2'),
+                        ('host', host),
+                        ('service', service),
+                        ('start_time', self.start_time),
+                        ('force_check', 'on'),
+                        ('btnSubmit', 'Commit')]
             # execute POST request
-            return self.fetch_url(self.monitor_cgi_url + '/cmd.cgi', giveback='raw', cgi_data=cgi_data)
+            return self.send_command(host, cgi_data)
         except Exception:
             # only the form was asked for until here
             print_exc(file=sys.stdout)
@@ -566,8 +600,6 @@ class GenericServer:
         """
         send acknowledge to monitor server - might be different on every monitor type
         """
-
-        url = self.monitor_cgi_url + '/cmd.cgi'
 
         # the following flags apply to hosts and services
         #
@@ -599,14 +631,14 @@ class GenericServer:
         if sticky is True:
             cgi_data['sticky_ack'] = 'on'
 
-        response = self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+        response = self.send_command(host, cgi_data)
 
         # acknowledge all services on a host
         if all_services:
             for s in all_services:
                 cgi_data['cmd_typ'] = '34'
                 cgi_data['service'] = s
-                self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+                self.send_command(host, cgi_data)
         return response
 
     def set_downtime(self, info_dict):
@@ -627,8 +659,6 @@ class GenericServer:
         """
         finally send downtime command to monitor server
         """
-        url = self.monitor_cgi_url + '/cmd.cgi'
-
         # for some reason Icinga is very fastidiuos about the order of CGI arguments, so please
         # here we go... it took DAYS :-(
         cgi_data = OrderedDict()
@@ -652,7 +682,7 @@ class GenericServer:
         cgi_data['btnSubmit'] = 'Commit'
 
         # running remote cgi command
-        return self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+        return self.send_command(host, cgi_data)
 
     def set_submit_check_result(self, info_dict):
         """
@@ -669,26 +699,23 @@ class GenericServer:
         """
         worker for submitting check result
         """
-        url = self.monitor_cgi_url + '/cmd.cgi'
-
         # decision about host or service - they have different URLs
         if service == '':
             # host
-            cgi_data = urllib.parse.urlencode([('cmd_typ', '87'), ('cmd_mod', '2'), ('host', host),
-                                               ('plugin_state', {'up': '0', 'down': '1', 'unreachable': '2'}[state]),
-                                               ('plugin_output', check_output),
-                                               ('performance_data', performance_data), ('btnSubmit', 'Commit')])
-            self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+            cgi_data = [('cmd_typ', '87'), ('cmd_mod', '2'), ('host', host),
+                        ('plugin_state', {'up': '0', 'down': '1', 'unreachable': '2'}[state]),
+                        ('plugin_output', check_output),
+                        ('performance_data', performance_data), ('btnSubmit', 'Commit')]
+            self.send_command(host, cgi_data)
 
         if service != '':
             # service @ host
-            cgi_data = urllib.parse.urlencode(
-                [('cmd_typ', '30'), ('cmd_mod', '2'), ('host', host), ('service', service),
-                 ('plugin_state', {'ok': '0', 'warning': '1', 'critical': '2', 'unknown': '3'}[state]),
-                 ('plugin_output', check_output),
-                 ('performance_data', performance_data), ('btnSubmit', 'Commit')])
+            cgi_data = [('cmd_typ', '30'), ('cmd_mod', '2'), ('host', host), ('service', service),
+                        ('plugin_state', {'ok': '0', 'warning': '1', 'critical': '2', 'unknown': '3'}[state]),
+                        ('plugin_output', check_output),
+                        ('performance_data', performance_data), ('btnSubmit', 'Commit')]
             # running remote cgi command
-            self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+            self.send_command(host, cgi_data)
 
     def get_start_end(self, host):
         """

@@ -3,10 +3,14 @@ Downtime end time: the configured duration must define the end, not the 2 hours 
 """
 
 import datetime
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
-from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
+from Nagstamon.helpers import detect_monitor_date_format, downtime_duration, downtime_end_time
 
 NOW = datetime.datetime(2026, 12, 11, 21, 0, 0)
 
@@ -62,3 +66,72 @@ def test_server_sends_end_time_from_dialog():
     assert cgi_data['fixed'] == 1
     assert cgi_data['end_time'] == '2026-12-12 00:00:00'
     assert cgi_data['hours'] == 3
+
+
+def test_duration_between_start_and_end():
+    us = '%m-%d-%Y %H:%M:%S'
+    assert downtime_duration('12-11-2026 21:00:00', '12-12-2026 00:30:00', us) == (3, 30)
+    # started minutes are counted, the suggested start has seconds
+    assert downtime_duration('12-11-2026 21:00:17', '12-11-2026 23:00:00', us) == (2, 0)
+    # an end before the start leaves nothing
+    assert downtime_duration('12-11-2026 21:00:00', '12-11-2026 20:00:00', us) == (0, 0)
+    # still being typed
+    assert downtime_duration('12-11-2026 21:00:00', '12-11-2026 2', us) is None
+
+
+def test_zabbix_format_without_seconds():
+    date_format = detect_monitor_date_format('2026-12-11 21:00', '2026-12-11 23:00', now=NOW)
+    assert downtime_end_time('2026-12-11 21:00', 3, 30, date_format) == '2026-12-12 00:30'
+
+
+DIALOG_SCRIPT = '''
+import sys
+from Nagstamon.config import conf
+assert conf.configdir == sys.argv[1]
+conf.use_system_keyring = conf.notification = conf.check_for_new_version = False
+from PyQt6.QtTest import QTest
+from Nagstamon.qui import dialogs
+dialog = dialogs.downtime
+w = dialog.window
+start, end = w.input_lineedit_start_time, w.input_lineedit_end_time
+hours, minutes = w.input_spinbox_duration_hours, w.input_spinbox_duration_minutes
+
+def type_into(field, text):
+    field.selectAll()
+    QTest.keyClicks(field, text)
+
+def shown():
+    return start.text(), end.text(), hours.value(), minutes.value()
+
+def check(*expected):
+    assert shown() == expected, shown()
+
+for suffix in (':00', ''):
+    hours.setValue(2), minutes.setValue(0)
+    dialog.set_start_end('2026-12-25 21:00' + suffix, '2026-12-25 23:00' + suffix)
+    # end -> duration, the typed text is kept
+    type_into(end, '2026-12-26 00:45' + suffix)
+    check('2026-12-25 21:00' + suffix, '2026-12-26 00:45' + suffix, 3, 45)
+    # duration -> end
+    hours.setValue(1)
+    check('2026-12-25 21:00' + suffix, '2026-12-25 22:45' + suffix, 1, 45)
+    # start -> end, the duration stays
+    type_into(start, '2026-12-25 22:00' + suffix)
+    check('2026-12-25 22:00' + suffix, '2026-12-25 23:45' + suffix, 1, 45)
+# unknown format: nothing is calculated
+dialog.set_start_end('n/a', 'n/a')
+type_into(end, 'x')
+check('n/a', 'x', 1, 45)
+print('PASSED', flush=True)
+from Nagstamon.helpers import quit_process
+quit_process(0)
+'''
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='needs the Qt platform of the main target Windows')
+def test_dialog_keeps_times_and_duration_in_line(tmp_path):
+    root = str(Path(__file__).parent.parent)
+    environment = dict(os.environ, QT_QPA_PLATFORM='offscreen', PYTHONPATH=root)
+    result = subprocess.run([sys.executable, '-c', DIALOG_SCRIPT, str(tmp_path)], cwd=root, env=environment,
+                            capture_output=True, text=True, timeout=60)
+    assert 'PASSED' in result.stdout, f'exit code {result.returncode}: {result.stdout}{result.stderr}'

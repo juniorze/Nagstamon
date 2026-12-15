@@ -12,7 +12,7 @@ from Nagstamon.config import conf
 from Nagstamon.http_session import MonitorSession
 from Nagstamon.log_sanitizer import SanitizingFilter
 from Nagstamon.objects import GenericHost, GenericService, Result
-from Nagstamon.servers.Generic import GenericServer, TLS_ERRORS
+from Nagstamon.servers.Generic import BearerAuth, GenericServer, TLS_ERRORS
 
 class ZabbixLightApi():
 
@@ -24,6 +24,7 @@ class ZabbixLightApi():
 
     zbx_auth = None
     zbx_req_id = 0
+    zbx_version = ''
 
     def __init__(self, server_name, monitor_url, validate_certs, monitor=None):
 
@@ -57,8 +58,13 @@ class ZabbixLightApi():
             "id": self.zbx_req_id
         }
 
+        auth = None
         if not no_auth:
-            zabbix_rpc_obj["auth"] = self.zbx_auth
+            # the field auth is deprecated since 6.4 and refused by 7.4
+            if self.zbx_version and version.parse(self.zbx_version) >= version.parse("6.4"):
+                auth = BearerAuth(self.zbx_auth) if self.zbx_auth else None
+            else:
+                zabbix_rpc_obj["auth"] = self.zbx_auth
 
         self.zbx_req_id += 1
 
@@ -67,7 +73,7 @@ class ZabbixLightApi():
         try:
 
             response = self.r_session.post(self.monitor_url, json=zabbix_rpc_obj, verify=self.validate_certs,
-                                           timeout=self.timeout)
+                                           timeout=self.timeout, auth=auth)
 
             #we didnt get HTTP code 200
             if response.status_code != 200:
@@ -94,6 +100,9 @@ class ZabbixLightApi():
         except Exception as e:
             raise ZabbixLightApiException(e, status_code=getattr(e, 'status_code', 0)) from e
 
+        if method == 'apiinfo.version':
+            self.zbx_version = response_json['result']
+
         return response_json['result']
 
     def api_version(self, **options):
@@ -114,7 +123,7 @@ class ZabbixLightApi():
     def login(self, username, password):
         self.logger.debug("Login in as " + username)
         # see issue https://github.com/HenriWahl/Nagstamon/issues/1018
-        if self.api_version() < '6.4':
+        if version.parse(self.api_version()) < version.parse('6.4'):
             self.zbx_auth = self.do_request('user.login', {'user': username, 'password': password})
         else:
             self.zbx_auth = self.do_request('user.login', {'username': username, 'password': password})
@@ -259,13 +268,14 @@ class ZabbixProblemBasedServer(GenericServer):
                                 #we stop checking rest of interfaces
                                 break
 
-                #service to report
+                #service to report, its trigger may come without items
+                items = trigger[0]['items']
                 self.new_hosts[host_id].services[service_id] = GenericService()
                 self.new_hosts[host_id].services[service_id].host = trigger[0]['hosts'][0]['name']
                 self.new_hosts[host_id].services[service_id].status = self.statemap.get(problem['severity'], problem['severity'])
                 self.new_hosts[host_id].services[service_id].duration = human_readable_duration_from_timestamp(problem['clock'])
-                self.new_hosts[host_id].services[service_id].name = trigger[0]['items'][0]['key_']
-                self.new_hosts[host_id].services[service_id].last_check = time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(int(trigger[0]['items'][0]['lastclock'])))
+                self.new_hosts[host_id].services[service_id].name = items[0]['key_'] if items else problem['name']
+                self.new_hosts[host_id].services[service_id].last_check = time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(int(items[0]['lastclock'] if items else problem['clock'])))
 
                 #we add opdata to status information just like in zabbix GUI
                 if problem["opdata"] != "":

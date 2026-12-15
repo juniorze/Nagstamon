@@ -255,6 +255,8 @@ class ZabbixServer(GenericServer):
                                                'selectItems': ['name', 'lastvalue', 'state', 'lastclock']
                                            }))
                 services.extend(results['result'])
+            suppressed = self.get_suppressed_events([service['lastEvent']['eventid'] for service in services
+                                                      if service['lastEvent']])
             for service in services:
                 status_information = ", ".join(
                     [f"{item['name']}: {item['lastvalue']}" for item in service['items']])
@@ -269,7 +271,7 @@ class ZabbixServer(GenericServer):
 
                 # lastclock can be 0 if the item has never been checked, so we fall back to the
                 # service's last change time to avoid showing 1970-01-01 00:00:00.
-                last_check = max(int(item['lastclock']) for item in service['items'])
+                last_check = max((int(item['lastclock']) for item in service['items']), default=0)
                 last_check = last_check if last_check > 0 else int(service['lastchange'])
                 
                 # Last event can be missing, for example if it was too old and got cleaned up by Zabbix.
@@ -302,13 +304,16 @@ class ZabbixServer(GenericServer):
                             self.new_hosts[host['name']] = GenericHost()
                             self.new_hosts[host['name']].name = host['name']
                             self.new_hosts[host['name']].server = self.name
+                            self.new_hosts[host['name']].hostid = host['hostid']
                             self.new_hosts[host['name']].status = 'UP'
                             self.new_hosts[host['name']].scheduled_downtime = host['maintenance_status'] == '1'
                         # Map Stuff from Service to Host
                         self.new_hosts[host['name']].services[service['triggerid']] = service_obj
                         self.new_hosts[host['name']].services[service['triggerid']].host = host['name']
                         self.new_hosts[host['name']].services[service['triggerid']].hostid = host['hostid']
-                service_obj.scheduled_downtime = scheduled_downtime
+                # a maintenance may cover only some problems of its host
+                service_obj.scheduled_downtime = scheduled_downtime if suppressed is None else \
+                    service_obj.eventid in suppressed
         except ZabbixError as e:
             return Result(result='ERROR', error=e.result.error, status_code=e.result.status_code)
         except Exception:
@@ -431,48 +436,63 @@ class ZabbixServer(GenericServer):
             return Result(result=data, status_code=200)
 
     def _set_downtime(self, hostname, service, author, comment, fixed, start_time, end_time, hours, minutes):
-        # Check if there is an associated Application tag with this trigger/item
-        triggerid = None
-        for host_service in self.hosts[hostname].services:
-            if self.hosts[hostname].services[host_service].name == service:
-                triggerid = self.hosts[hostname].services[host_service].triggerid
-                break
-        if self.hosts[hostname].hostid is None:
-            return Result(result='ERROR', error='host id is unknown for ' + hostname)
-        hostids = [self.hosts[hostname].hostid]
-
-        if fixed == 1:
+        if fixed:
             start_date = datetime.datetime.strptime(start_time, "%Y-%m-%d %H:%M")
             end_date = datetime.datetime.strptime(end_time, "%Y-%m-%d %H:%M")
         else:
             start_date = datetime.datetime.now()
             end_date = start_date + datetime.timedelta(hours=hours, minutes=minutes)
-
-        stime = int(time.mktime(start_date.timetuple()))
-        etime = int(time.mktime(end_date.timetuple()))
+        stime, etime = int(start_date.timestamp()), int(end_date.timestamp())
+        if etime <= max(stime, time.time()):
+            return Result(result='ERROR', error='the end of the downtime has to be after its start and after now')
 
         if conf.debug_mode is True:
-            self.debug(server=self.get_name(), debug=f'Downtime for {hostname}[{hostids}] stime: {stime} etime: {etime}')
-        body = {'hostids': hostids, 'name': comment, 'description': author, 'active_since': stime, 'active_till': etime,
-                'maintenance_type': 0, "timeperiods": [
-                        {"timeperiod_type": 0, "start_date": stime, "period": etime - stime}
-                    ]
-                }
-        if triggerid:
-            body['tags'] = [{'tag': 'triggerid', 'operator': 0, 'value': triggerid}]
-            body['description'] = f"{body['description']}(Nagstamon): {comment}"
-            body['name'] = f'{hostname}: {service}'
-        try:
-            data = self.api_request(
-                self.generate_cgi_data('maintenance.create', body)
-            )
-            return Result(result=data, status_code=200)
-        except ValueError as e:
-            if "already exists" in str(e).lower():
-                self.debug(server=self.get_name(), debug=f"Maintanence with name {body['name']} already exists")
-                return Result(result='ERROR', error=f"a maintenance with the name {body['name']} already exists")
-            else:
-                raise e
+            self.debug(server=self.get_name(), host=hostname, service=service,
+                       debug=f'Downtime stime: {stime} etime: {etime}')
+        if service:
+            return self.suppress_problem(hostname, service, comment, stime, etime)
+
+        hostid = self.hosts[hostname].hostid
+        if not hostid:
+            return Result(result='ERROR', error='host id is unknown for ' + hostname)
+        # Zabbix 7.4 does not know hostids any more, older versions than 7.0 keep getting what they always got
+        if version.parse(self.api_version) >= version.parse('7.0'):
+            hosts = {'hosts': [{'hostid': hostid}]}
+        else:
+            hosts = {'hostids': [hostid]}
+        data = self.api_request(self.generate_cgi_data('maintenance.create', {
+            **hosts, 'name': comment, 'description': author, 'active_since': stime, 'active_till': etime,
+            'maintenance_type': 0,
+            'timeperiods': [{'timeperiod_type': 0, 'start_date': stime, 'period': etime - stime}]}))
+        return Result(result=data, status_code=200)
+
+    def suppress_problem(self, hostname, service, comment, stime, etime):
+        """
+        a maintenance covers the whole host, so a single problem gets suppressed instead
+        """
+        if version.parse(self.api_version) < version.parse('6.2'):
+            return Result(result='ERROR', error='downtime of a single problem needs Zabbix 6.2 or newer')
+        if stime > time.time() + 60:
+            return Result(result='ERROR', error='Zabbix suppresses a problem at once, the downtime can not start later')
+        eventids = [item.eventid for item in self.hosts[hostname].services.values()
+                    if item.name == service and item.eventid not in (-1, '', '0')]
+        if not eventids:
+            return Result(result='ERROR', error='this problem has no event which could be suppressed')
+        # 4 - add message, 32 - suppress event
+        params = {'eventids': eventids, 'action': 32, 'suppress_until': etime}
+        if comment:
+            params.update(action=32 | 4, message=comment)
+        return Result(result=self.api_request(self.generate_cgi_data('event.acknowledge', params)), status_code=200)
+
+    def get_suppressed_events(self, eventids):
+        """
+        ids of the events which are suppressed, by hand or by a maintenance - None if Zabbix does not tell
+        """
+        if not eventids:
+            return set()
+        answer = self.api_request(self.generate_cgi_data('problem.get', {'output': ['eventid'], 'eventids': eventids,
+                                                                         'suppressed': True}))
+        return {problem['eventid'] for problem in answer['result']} if 'result' in answer else None
 
     def get_start_end(self, host):
         return time.strftime("%Y-%m-%d %H:%M"), time.strftime("%Y-%m-%d %H:%M", time.localtime(time.time() + 7200))
