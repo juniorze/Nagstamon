@@ -20,6 +20,8 @@ env:
 
 jobs:
   test:
+    # every other job needs this one, so nothing is built or published by the fork
+    if: github.repository == 'HenriWahl/Nagstamon'
     runs-on: ubuntu-latest
     strategy:
       matrix:

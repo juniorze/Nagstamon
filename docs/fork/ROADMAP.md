@@ -53,7 +53,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | BR-C — Migração técnica e publicação | Trocar o nome sem quebrar perfis. | BR-A com parecer favorável; BR-B; 3B; autorização expressa | — | B-130, B-129 (execução) |
 | Transversal | Preservar o que existe e documentar conectores. | 0A | B-047, B-132 | — |
 
-**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, e o 2D, no `3a0c0563`. O 2E foi autorizado em 2026-12-14 e está em andamento: verificação do B-006 e correções B-134 a B-139 feitas; o restante está em [Pendências](#pendências). O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, e o 2D, no `3a0c0563`. O 2E foi autorizado em 2026-12-14 e está em andamento: verificação do B-006 e correções B-134 a B-139 feitas; o restante está em [Pendências](#pendências). O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. O 3A foi autorizado e iniciado em 2026-12-15. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
 
 ### Pendências
 Registradas em 2026-12-15. Nenhuma é executada sem o dono.
@@ -67,7 +67,8 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Ações clicadas na janela, com Zabbix | B-006 | teste manual do dono |
 | Dynatrace real | B-012 | ambiente de teste |
 | Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
-| Adotar `ruff` e `pip-audit` | B-003, B-032 | decisão do dono, por serem dependências novas |
+| Adotar `ruff` | B-003 | decisão do dono, por ser dependência nova |
+| Proteger a branch padrão no GitHub: exigir PR e os jobs `test` e `audit` | B-033 | dono ativar no repositório |
 | Executar o CI no fork | B-003 | autorização do 3A e push |
 | Executável Windows: build e teste | B-008 | autorização do 3B |
 | Remover o laboratório local de contêineres | B-006 | fim do 2E |

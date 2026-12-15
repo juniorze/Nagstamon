@@ -1,0 +1,12 @@
+# one pull request per month, nothing is merged without review
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /build/requirements
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      python:
+        patterns:
+          - '*'

@@ -1,0 +1,51 @@
+# tests of the fork: the same suite as on the developer's machine, with the same versions
+# the inherited build-release-*.yml only run in the official repository
+name: fork-ci
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'fix/**'
+  # never pull_request_target: code of others must not run with more than reading permissions
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # new vulnerabilities are published without any change here
+    - cron: '30 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r build/requirements/windows.txt pytest -c build/requirements/windows-lock.txt
+      - run: python -m pip check
+      # -rs lists the skipped tests with their reasons
+      - run: python -m pytest -q -rs tests
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install pip-audit==2.10.1
+      # any known vulnerability fails the job
+      - run: python -m pip_audit -r build/requirements/windows-lock.txt --no-deps --disable-pip

@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D (implementados) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D (implementados), 2E e 3A (em andamento) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -33,7 +33,7 @@ Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído),
 | `..\.venv\Scripts\python.exe -m pip check` | disponível com o pip |
 | `pylint` | há `.pylintrc`; uso atual A VERIFICAR |
 | `ruff` | não configurado no projeto; adoção depende de decisão em 3A |
-| `pip-audit` | não faz parte das dependências; adoção depende de decisão em 1C ou 3A |
+| `pip-audit` | só no CI (decisão D22) |
 | smoke no Windows e revisão visual | manual, em perfil descartável |
 
 Complexidade relativa do pacote: S, M ou L. Não é prazo.

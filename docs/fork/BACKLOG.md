@@ -501,7 +501,7 @@ Fase 3A · P1 · M · A VERIFICAR
 - **Origem:** T16
 
 ### B-032 — Política de dependências
-Fase 3A · P1 · M · PROPOSTO
+Fase 3A · P1 · M · IMPLEMENTADO
 - **Problema:** a maioria das dependências não tem versão fixada nem varredura de CVE.
 - **Comportamento esperado:** um único bot, grupos pequenos, licença e CVE conferidos, revisão humana.
 - **Limites:** passar no build não basta para aceitar atualização.
@@ -511,11 +511,11 @@ Fase 3A · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; Qt e Windows são sensíveis.
 - **Aceite:** relatório reproduzível de vulnerabilidades; atualização com falha crítica é barrada.
 - **Testes futuros:** atualização simulada com versão vulnerável.
-- **Evidência:** só os pacotes PyQt6 estão fixados em `build/requirements/windows.txt`.
+- **Evidência:** decisão D22. `build/requirements/windows-lock.txt` fixa as versões testadas; o job `audit` de `fork-ci.yml` roda o `pip-audit`, que barra qualquer falha conhecida; `dependabot.yml` abre no máximo dois PRs agrupados por mês. Em 2026-12-15, nenhuma falha conhecida nas versões fixadas, e uma versão antiga do `requests`, usada como simulação, foi barrada. A licença continua sendo conferida na revisão de cada PR.
 - **Origem:** F11 · Estudo: RF02, RM26
 
 ### B-033 — Promoção entre branches
-Fase 3A · P2 · S · PROPOSTO
+Fase 3A · P2 · S · PARCIAL
 - **Problema:** a branch padrão recebe desenvolvimento e publicação ao mesmo tempo.
 - **Comportamento esperado:** fluxo documentado de promoção, com proteção e permissões mínimas.
 - **Limites:** código não confiável nunca roda em workflow privilegiado.
@@ -525,7 +525,7 @@ Fase 3A · P2 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** promoção exige revisão e CI; nada é promovido sozinho.
 - **Testes futuros:** PR de teste aprovado e recusado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** fluxo descrito na decisão D22; o CI roda PRs só com permissão de leitura. Falta o dono ativar a proteção da branch no GitHub.
 - **Origem:** F13 · Estudo: RF02
 
 ## Fase 3B — Build, instalador e distribuição

@@ -108,3 +108,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 - **Decisão, escolhida pelo dono:** suprimir só o problema (`event.acknowledge`, ação 32) até a hora de fim.
 - **Alternativas recusadas:** manutenção do host inteiro, que silenciaria alertas não escolhidos; criar tags nos triggers.
 - **Consequência:** exige Zabbix 6.2 e não permite início futuro; nos dois casos o pedido é recusado sem enviar nada. Se o problema se resolver e voltar, o novo evento não está suprimido.
+
+## D22 — CI, dependências e promoção (2026-12-15)
+- **Contexto:** o CI herdado usa `unittest`, que não coleta os testes do fork, e publica imagens no registro do projeto oficial. A maioria das dependências não tinha versão fixada.
+- **Decisão, ferramentas escolhidas pelo dono:**
+  - **CI próprio:** um workflow separado, só com leitura e com as ações fixadas por commit. Os herdados ficam no repositório, limitados ao projeto oficial, para facilitar merges.
+  - **Dependências:** versões testadas em `windows-lock.txt`, `pip-audit` só no CI e Dependabot mensal.
+  - **Promoção:** o trabalho sai de uma branch `feature/` ou `fix/` e chega à branch padrão por PR, com os jobs `test` e `audit` aprovados e revisão do dono. Código de terceiros nunca roda com permissão de escrita; nada é promovido sozinho.
+- **Alternativas recusadas:** alterar os workflows oficiais por inteiro, que geraria conflito a cada merge; só `pip check`, que não vê falhas de segurança.
+- **Consequência:** uma falha nova numa dependência deixa o CI vermelho mesmo sem mudança de código. As ações do GitHub são atualizadas à mão.
