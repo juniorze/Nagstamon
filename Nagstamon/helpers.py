@@ -28,7 +28,6 @@ import platform
 import re
 import subprocess
 import sys
-import traceback
 import webbrowser
 
 # import md5 for centreon url autologin encoding
@@ -38,6 +37,7 @@ from Nagstamon.config import (AppInfo,
                               conf,
                               OS,
                               OS_MACOS)
+from Nagstamon.log_sanitizer import print_exc
 
 # states needed for gravity comparison for notification and Generic.py
 STATES = ['UP',
@@ -237,7 +237,7 @@ def host_is_filtered_out_by_re(host, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 
 def service_is_filtered_out_by_re(service, conf=None):
@@ -250,7 +250,7 @@ def service_is_filtered_out_by_re(service, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 
 def status_information_is_filtered_out_by_re(status_information, conf=None):
@@ -263,7 +263,7 @@ def status_information_is_filtered_out_by_re(status_information, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 def duration_is_filtered_out_by_re(duration, conf=None):
     """
@@ -275,7 +275,7 @@ def duration_is_filtered_out_by_re(duration, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 def attempt_is_filtered_out_by_re(attempt, conf=None):
     """
@@ -287,7 +287,7 @@ def attempt_is_filtered_out_by_re(attempt, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 def groups_is_filtered_out_by_re(groups, conf=None):
     """
@@ -299,7 +299,7 @@ def groups_is_filtered_out_by_re(groups, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 def criticality_is_filtered_out_by_re(criticality, conf=None):
     """
@@ -311,7 +311,7 @@ def criticality_is_filtered_out_by_re(criticality, conf=None):
         # if RE are disabled return True because host is not filtered
         return False
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 
 def human_readable_duration_from_seconds(seconds):
@@ -335,7 +335,7 @@ def human_readable_duration_from_seconds(seconds):
             hms = hms.split(":")
             return "%sd %sh %02sm %02ss" % (days, hms[0], hms[1], hms[2])
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
         # in case of any error return seconds we got
         return seconds
 
@@ -359,7 +359,7 @@ def human_readable_duration_from_timestamp(timestamp):
         else:
             return "%02ds" % (s)
     except Exception:
-        traceback.print_exc(file=sys.stdout)
+        print_exc(file=sys.stdout)
 
 
 # unified machine-readable date might go back to module Actions
@@ -623,3 +623,21 @@ def downtime_end_time(start, hours, minutes, date_format):
     except (ValueError, AttributeError, TypeError):
         return None
     return (start_time + datetime.timedelta(hours=int(hours), minutes=int(minutes))).strftime(date_format)
+
+
+def quit_process(code):
+    """
+    end the process at once, without waiting for threads which are stuck in a request
+    on Windows os._exit() may hang while threads wait for the network, so the process is terminated instead
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except Exception:
+            pass
+    if os.name == 'nt':
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.TerminateProcess(ctypes.c_void_p(kernel32.GetCurrentProcess()), code)
+    os._exit(code)

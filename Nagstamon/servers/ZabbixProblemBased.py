@@ -2,14 +2,17 @@
 
 import sys
 import time
+import traceback
 import logging
 import requests
 from packaging import version
 
 from Nagstamon.helpers import human_readable_duration_from_timestamp
 from Nagstamon.config import conf
+from Nagstamon.http_session import MonitorSession
+from Nagstamon.log_sanitizer import SanitizingFilter
 from Nagstamon.objects import GenericHost, GenericService, Result
-from Nagstamon.servers.Generic import GenericServer
+from Nagstamon.servers.Generic import GenericServer, TLS_ERRORS
 
 class ZabbixLightApi():
 
@@ -22,20 +25,22 @@ class ZabbixLightApi():
     zbx_auth = None
     zbx_req_id = 0
 
-    def __init__(self, server_name, monitor_url, validate_certs):
+    def __init__(self, server_name, monitor_url, validate_certs, monitor=None):
 
         self.server_name = server_name
         self.monitor_url = monitor_url + "/api_jsonrpc.php"
         self.validate_certs = validate_certs
 
         #persistent connections
-        self.r_session = requests.Session()
+        self.r_session = MonitorSession(monitor)
+        self.timeout = getattr(monitor, 'timeout', 30)
 
         #configure logging
         self.logger = logging.getLogger('ZabbixLightApi_'+server_name)
         console_logger = logging.StreamHandler()
         console_logger_formatter = logging.Formatter('[%(name)s] %(levelname)s - %(message)s')
         console_logger.setFormatter(console_logger_formatter)
+        console_logger.addFilter(SanitizingFilter())
         self.logger.addHandler(console_logger)
         if conf.debug_mode is True:
             self.logger.setLevel(logging.DEBUG)
@@ -61,15 +66,21 @@ class ZabbixLightApi():
 
         try:
 
-            response = self.r_session.post(self.monitor_url, json=zabbix_rpc_obj, verify=self.validate_certs)
+            response = self.r_session.post(self.monitor_url, json=zabbix_rpc_obj, verify=self.validate_certs,
+                                           timeout=self.timeout)
 
             #we didnt get HTTP code 200
             if response.status_code != 200:
-                raise ZabbixLightApiException("Got return code - " + str(response.status_code))
+                raise ZabbixLightApiException("Got return code - " + str(response.status_code),
+                                              status_code=response.status_code)
 
             #parse response json
             response_json = response.json()
-            self.logger.debug("ZBX: < " + str(response_json))
+            if method == 'user.login':
+                # the result is the session token itself
+                self.logger.debug("ZBX: < response of user.login not logged")
+            else:
+                self.logger.debug("ZBX: < " + str(response_json))
 
             #there was some kind of error during processing our request
             if "error" in response_json.keys():
@@ -81,7 +92,7 @@ class ZabbixLightApi():
 
         #all other network related errors
         except Exception as e:
-            raise ZabbixLightApiException(e)
+            raise ZabbixLightApiException(e, status_code=getattr(e, 'status_code', 0)) from e
 
         return response_json['result']
 
@@ -109,7 +120,9 @@ class ZabbixLightApi():
             self.zbx_auth = self.do_request('user.login', {'username': username, 'password': password})
 
 class ZabbixLightApiException(Exception):
-    pass
+    def __init__(self, *args, status_code=0):
+        super().__init__(*args)
+        self.status_code = status_code
 
 class ZabbixProblemBasedServer(GenericServer):
 
@@ -138,7 +151,6 @@ class ZabbixProblemBasedServer(GenericServer):
 
         self.username = conf.servers[self.get_name()].username
         self.password = conf.servers[self.get_name()].password
-        self.validate_certs = not conf.servers[self.get_name()].ignore_cert
 
     def _get_status(self):
         """
@@ -151,7 +163,9 @@ class ZabbixProblemBasedServer(GenericServer):
         try:
             #Are we logged in?
             if self.zlapi is None:
-                self.zlapi = ZabbixLightApi(server_name=self.name, monitor_url=self.monitor_url, validate_certs=self.validate_certs)
+                self.zlapi = ZabbixLightApi(server_name=self.name, monitor_url=self.monitor_url, validate_certs=self.tls_verify(),
+                                            monitor=self)
+            self.zlapi.timeout = self.timeout
 
             #zabbix could get an upgrade between checks, we need to check version each time
             self.zbx_version = self.zlapi.do_request("apiinfo.version", {}, no_auth=True)
@@ -263,11 +277,18 @@ class ZabbixProblemBasedServer(GenericServer):
                 if problem['acknowledged'] == "1":
                     self.new_hosts[host_id].services[service_id].acknowledged = True
 
-        except ZabbixLightApiException:
+        except ZabbixLightApiException as exception:
             # set checking flag back to False
             self.isChecking = False
             result, error = self.error(sys.exc_info())
-            return Result(result=result, error=error)
+            status_code = exception.status_code
+            # tell problems of the connection from others like the other servers do
+            cause = exception.__cause__
+            if cause is not None:
+                cause_text = traceback.format_exception_only(type(cause), cause)[0]
+                if isinstance(cause, requests.exceptions.RequestException) or cause_text.startswith(TLS_ERRORS):
+                    error, status_code = cause_text, status_code or -1
+            return Result(result=result, error=error, status_code=status_code)
 
         return Result()
 

@@ -131,7 +131,8 @@ saved = open(conf.configfile).read()
 assert 'table_columns = status,-host,service' in saved, saved
 assert 'secondary_sort_order = descending' in saved
 print('PASSED', flush=True)
-os._exit(0)
+from Nagstamon.helpers import quit_process
+quit_process(0)
 '''
 
 

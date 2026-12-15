@@ -1,0 +1,494 @@
+# Pacotes de entrega
+
+Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B e 2C (implementados) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+
+## Regras de todo pacote
+**Entrada**
+- Autorização expressa do dono, citando o pacote e os IDs. Pode autorizar só parte dos itens.
+- Pré-requisitos cumpridos com evidência, e [baseline](#0a--baseline-verificável) do commit de partida.
+- Para pacotes com escrita em monitor: destino de teste definido. Produção é proibida em testes.
+
+**Entrega vertical:** núcleo, menor exposição possível na interface atual, testes, documentação e migração quando houver.
+
+**Saída**
+- Critérios de aceite dos IDs demonstrados e registrados, sem falha nova na regressão.
+- Perfil existente continua abrindo; rollback testado ou descrito.
+- Backlog, histórico e, se couber, decisões atualizados. O próximo pacote não começa sozinho.
+
+**Exigências por tipo**
+| Tipo | Exigência |
+|---|---|
+| Escrita em monitor ou ITSM | autorização, escopo, idempotência, resultado desconhecido e dados velhos |
+| Integração | simulação do serviço e contrato de capacidades |
+| Interface | temas, tabela, bandeja, barra compacta e desempenho preservados |
+| Histórico | cobertura, retenção e migração |
+| Marca | cópia, migração, compatibilidade e retorno |
+
+**Resultado de teste:** separar teste específico, regressão, pulado, falha preexistente, falha nova e não executado.
+
+**Comandos de validação previstos** (não executados nesta etapa)
+| Comando | Situação no projeto |
+|---|---|
+| `..\.venv\Scripts\python.exe -m pytest -q tests` | comando oficial do fork |
+| `..\.venv\Scripts\python.exe -m pip check` | disponível com o pip |
+| `pylint` | há `.pylintrc`; uso atual A VERIFICAR |
+| `ruff` | não configurado no projeto; adoção depende de decisão em 3A |
+| `pip-audit` | não faz parte das dependências; adoção depende de decisão em 1C ou 3A |
+| smoke no Windows e revisão visual | manual, em perfil descartável |
+
+Complexidade relativa do pacote: S, M ou L. Não é prazo.
+
+## Primeiros pacotes recomendados
+1. **0A** — concluído em 2026-12-14; resultado em [BASELINE.md](BASELINE.md).
+2. **1A** — implementado em 2026-12-14; detalhes em B-015.
+3. **1B** — implementado em 2026-12-14; detalhes em B-016.
+
+Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 2026-12-14; no 1C falta ativar e testar o canal de segurança (B-004). **1D** foi implementado em 2026-12-14, com a decisão D17 sobre a escalada para `CRITICAL`. **2B** também, com a decisão D18 sobre redirecionamentos e espera, e **2C**, com a D19 sobre o fim do processo.
+
+## Fase 0
+
+### 0A — Baseline verificável
+- **Objetivo:** Ligar o estado atual a um commit, com testes e falhas conhecidas.
+- **Itens:** B-131
+- **Complexidade:** S
+- **Exclusões:** corrigir falhas; criar testes; tocar em produção.
+- **Pré-requisitos:** autorização para executar a suíte.
+- **Risco e rollback:** nenhum; não altera arquivos do aplicativo.
+- **Cenários de teste:** suíte `pytest` completa em perfil descartável, com contagem, pulos e falhas repetidas para separar instabilidade.
+- **Resultado demonstrável:** relatório por commit: passou, falhou, pulou e não executado.
+
+## Fase 1
+
+### 1A — Sanitização de logs
+- **Objetivo:** Nenhum segredo em registro.
+- **Itens:** B-015
+- **Complexidade:** M
+- **Exclusões:** mudar formato ou destino dos logs; enviar logs.
+- **Pré-requisitos:** 0A.
+- **Risco e rollback:** log pobre demais; reverter o ponto único de mascaramento.
+- **Cenários de teste:** segredos fictícios em dados aninhados, JSON inválido, URL, cabeçalho e exceção.
+- **Resultado demonstrável:** log de diagnóstico com as fixtures, sem nenhum segredo.
+
+### 1B — TLS
+- **Objetivo:** Mesma política de conexão em todos os caminhos.
+- **Itens:** B-016
+- **Complexidade:** M
+- **Exclusões:** mTLS; SSO; mudar a exceção já escolhida pelo usuário.
+- **Pré-requisitos:** 0A.
+- **Risco e rollback:** servidor com certificado inválido deixa de conectar; a exceção explícita permanece.
+- **Cenários de teste:** servidor local com certificado válido, inválido e CA própria, em todos os métodos.
+- **Resultado demonstrável:** matriz de caminhos por tipo de certificado.
+
+### 1C — Acesso, segredos e scripts
+- **Objetivo:** Autorizar por capacidade e proteger credenciais e execução.
+- **Itens:** B-001, B-017, B-018, B-019, B-020, B-004
+- **Complexidade:** L
+- **Exclusões:** novos canais; novos conectores; editor de regras.
+- **Pré-requisitos:** 0A; 1A.
+- **Risco e rollback:** perda de senhas ou de automações; cópia do perfil e leitura do formato antigo.
+- **Cenários de teste:** matriz de escopos, keyring simulado, replay, entradas hostis inofensivas e auditoria de dependências.
+- **Resultado demonstrável:** operação sem permissão negada e auditada; perfil antigo abre.
+
+### 1D — Downtime, GMUD e resultado das ações
+- **Objetivo:** Ação com alvo, prazo e resultado corretos.
+- **Itens:** B-002, B-005, B-021
+- **Complexidade:** L
+- **Exclusões:** ampliar regras; novos monitores; fila de escrita.
+- **Pré-requisitos:** 0A; decisão do dono sobre a escalada para `CRITICAL`.
+- **Risco e rollback:** downtime indevido; desligar a regra e voltar ao comportamento anterior.
+- **Cenários de teste:** agravamento, virada de horário, sobreposição, escopo, resposta de erro e dados velhos.
+- **Resultado demonstrável:** ação não suportada é recusada; janela e alvo conferem.
+
+## Fase 2
+
+### 2A — Estado da fonte e snapshots
+- **Objetivo:** Falha nunca parece ausência de problema.
+- **Itens:** B-024
+- **Complexidade:** L
+- **Exclusões:** histórico; modelo canônico completo.
+- **Pré-requisitos:** 0A.
+- **Risco e rollback:** contadores e cores mudam; voltar ao cálculo anterior.
+- **Cenários de teste:** coleta boa, falha, vazio válido, filtro e recuperação, por conector.
+- **Resultado demonstrável:** monitor simulado cai e os alertas permanecem, marcados como desatualizados.
+
+### 2B — Polling e isolamento
+- **Objetivo:** Um conector com defeito não afeta os outros.
+- **Itens:** B-023, B-133
+- **Complexidade:** L
+- **Exclusões:** WebSocket; repetição de escrita.
+- **Pré-requisitos:** 2A.
+- **Risco e rollback:** muda o ciclo de coleta; voltar ao intervalo fixo.
+- **Cenários de teste:** DNS, TLS, 401, 403, 429, 5xx, JSON inválido e resposta lenta.
+- **Resultado demonstrável:** um servidor travado e os demais atualizando.
+
+### 2C — Inicialização e encerramento
+- **Objetivo:** Abrir e sair sem crash nem espera acumulada.
+- **Itens:** B-025, B-026
+- **Complexidade:** M
+- **Exclusões:** headless; redesenho da janela.
+- **Pré-requisitos:** 2B.
+- **Risco e rollback:** perder gravação ao sair; manter o prazo anterior como reserva.
+- **Cenários de teste:** 0, 1 e 20 servidores, acessíveis e sem resposta.
+- **Resultado demonstrável:** tempo de saída estável com 20 servidores presos.
+
+### 2D — Saúde do processo e idempotência
+- **Objetivo:** Detectar parada e nunca repetir escrita às cegas.
+- **Itens:** B-022, B-027, B-028
+- **Complexidade:** L
+- **Exclusões:** supervisor externo; reinício automático sem limite.
+- **Pré-requisitos:** 1D; 2A; 2B.
+- **Risco e rollback:** recuperação indevida; watchdog desligável.
+- **Cenários de teste:** worker travado, resposta perdida, replay e dado velho.
+- **Resultado demonstrável:** resposta perdida vira "desconhecido", sem segunda escrita.
+
+### 2E — Compatibilidade crítica
+- **Objetivo:** Confirmar ou descartar falhas conhecidas em versões atuais.
+- **Itens:** B-006, B-013
+- **Complexidade:** L
+- **Exclusões:** recursos novos de conector.
+- **Pré-requisitos:** 0A; ambiente de laboratório ou respostas gravadas.
+- **Risco e rollback:** correção por versão afeta outra; isolar por versão.
+- **Cenários de teste:** fixtures por versão; Telegram com bot e perfil de teste.
+- **Resultado demonstrável:** matriz de versões com evidência.
+
+## Fase 3
+
+### 3A — Testes, CI e cadeia de suprimentos
+- **Objetivo:** A mesma suíte local e no CI, com dependências auditadas.
+- **Itens:** B-003, B-032, B-033
+- **Complexidade:** M
+- **Exclusões:** publicar release; atualização automática sem revisão.
+- **Pré-requisitos:** 0A.
+- **Risco e rollback:** CI vermelho por falha antiga; registrar, não esconder.
+- **Cenários de teste:** contagem local contra CI, vulnerabilidade simulada e permissões.
+- **Resultado demonstrável:** execução do CI no fork, ligada ao commit.
+
+### 3B — Build, instalador e distribuição
+- **Objetivo:** Pacote Windows verificável e reversível.
+- **Itens:** B-008, B-029, B-030, B-031
+- **Complexidade:** L
+- **Exclusões:** assinatura sem certificado; publicação automática; nova marca.
+- **Pré-requisitos:** 3A.
+- **Risco e rollback:** atualização danifica perfil; instalador anterior e cópia do perfil.
+- **Cenários de teste:** instalar, atualizar, voltar e remover em VM; áudio, temas e módulos Qt.
+- **Resultado demonstrável:** portátil e instalador com SHA-256 e SBOM.
+
+## Fase 4
+
+### 4A — Pesquisa, filtros, comentários e tabela
+- **Objetivo:** Achar e entender o alerta sem sair da tela.
+- **Itens:** B-034, B-036, B-037, B-043, B-046
+- **Complexidade:** L
+- **Exclusões:** histórico; banco novo; workspaces.
+- **Pré-requisitos:** 2A.
+- **Risco e rollback:** filtro esconde alerta; limpar filtros e indicador sempre visível.
+- **Cenários de teste:** 5 mil linhas, filtros combinados, seleção durante atualização, dois temas.
+- **Resultado demonstrável:** busca com contagem de ocultos e comentário do monitor.
+
+### 4B — Produtividade e detalhes
+- **Objetivo:** Menos passos repetidos.
+- **Itens:** B-038, B-041, B-042, B-007, B-039, B-040, B-044, B-045
+- **Complexidade:** L
+- **Exclusões:** estado compartilhado; ACK ou downtime pelo snooze.
+- **Pré-requisitos:** 4A.
+- **Risco e rollback:** preferências incompatíveis; manter chaves atuais e padrão.
+- **Cenários de teste:** persistência, agravamento em snooze, conflito de atalhos e foco.
+- **Resultado demonstrável:** filtro salvo reaplicado e detalhe aberto sem perder a seleção.
+
+### 4C — Visões opcionais
+- **Objetivo:** Inventário, árvore e métricas quando a fonte oferecer.
+- **Itens:** B-035, B-061, B-090
+- **Complexidade:** L
+- **Exclusões:** coleta própria de métricas; catálogo de sistemas.
+- **Pré-requisitos:** 2A; 4B para métricas no detalhe.
+- **Risco e rollback:** carga no monitor; visões desligadas por padrão.
+- **Cenários de teste:** fonte sem suporte, inventário grande e séries com lacunas.
+- **Resultado demonstrável:** árvore por monitor e host, com desconhecido visível.
+
+## Fase 5
+
+### 5A — Eventos, persistência e timeline
+- **Objetivo:** Guardar o que foi observado, com identidade e cobertura.
+- **Itens:** B-048, B-049, B-050, B-051
+- **Complexidade:** L
+- **Exclusões:** dashboard; correlação; uso compartilhado.
+- **Pré-requisitos:** 1A; 2A.
+- **Risco e rollback:** banco corrompido ou coleta lenta; desligar o histórico e restaurar cópia.
+- **Cenários de teste:** replay, reinício, migração, disco cheio e fonte fora do ar.
+- **Resultado demonstrável:** timeline de um alerta após reiniciar, sem duplicar.
+
+### 5B — Recorrência
+- **Objetivo:** Mostrar o que mais reincide.
+- **Itens:** B-055
+- **Complexidade:** S
+- **Exclusões:** previsão; causa raiz.
+- **Pré-requisitos:** 5A.
+- **Risco e rollback:** contagem enganosa; cobertura sempre visível.
+- **Cenários de teste:** reaparições, revisões e período parcial.
+- **Resultado demonstrável:** ranking que confere com os eventos.
+
+### 5C — Prioridade, SLA, tempos e relatórios
+- **Objetivo:** Medir a resposta e fechar o turno com dados.
+- **Itens:** B-052, B-053, B-054, B-057, B-058, B-059
+- **Complexidade:** L
+- **Exclusões:** SLA contratual oficial; envio automático.
+- **Pré-requisitos:** 5A.
+- **Risco e rollback:** número mal interpretado; fórmula e cobertura junto do valor.
+- **Cenários de teste:** calendário, fuso, casos abertos, lacunas e exportação segura.
+- **Resultado demonstrável:** relatório de turno com totais conferidos.
+
+### 5D — Agregações e dashboard
+- **Objetivo:** Visão resumida e opcional.
+- **Itens:** B-060, B-056
+- **Complexidade:** L
+- **Exclusões:** gráfico decorativo; substituir a tabela.
+- **Pré-requisitos:** 5B; 5C.
+- **Risco e rollback:** lentidão; janela separada e desligável.
+- **Cenários de teste:** histórico grande, filtros e lacunas.
+- **Resultado demonstrável:** dashboard que confere com as fixtures.
+
+## Fase 6
+
+### 6A — Conectores principais
+- **Objetivo:** Zabbix e Dynatrace com contrato claro.
+- **Itens:** B-012, B-063, B-064, B-065
+- **Complexidade:** L
+- **Exclusões:** conectores novos.
+- **Pré-requisitos:** 1A; 1D; 2B; 2E.
+- **Risco e rollback:** nomes ou severidade mudam; manter semântica anterior por opção.
+- **Cenários de teste:** fixtures por versão, paginação, token inválido e permissão mínima.
+- **Resultado demonstrável:** contrato de capacidades preenchido por conector.
+
+### 6B — Eventos, webhooks e entregas
+- **Objetivo:** Entregar e receber eventos sem perda nem duplicação.
+- **Itens:** B-009, B-010, B-066, B-067, B-068, B-069, B-070, B-071
+- **Complexidade:** L
+- **Exclusões:** porta externa automática; comando por webhook.
+- **Pré-requisitos:** 1B; 1C; 2B; 5A; 5C só para B-067.
+- **Risco e rollback:** rajada ou atraso; canal desligável e fila inspecionável.
+- **Cenários de teste:** destino fora, replay, assinatura inválida, 429 e reinício.
+- **Resultado demonstrável:** evento entregue uma vez após queda do destino.
+
+### 6C — ITSM e canais
+- **Objetivo:** Chamado e aviso no lugar onde a equipe trabalha.
+- **Itens:** B-072, B-075, B-073, B-074, B-076, B-077
+- **Complexidade:** L
+- **Exclusões:** fechar alerta por ticket; criação sem confirmação.
+- **Pré-requisitos:** 2D; 6B; conta e licença autorizadas.
+- **Risco e rollback:** chamado duplicado; desligar a integração mantém os vínculos.
+- **Cenários de teste:** API simulada, permissão negada, 429 e resposta perdida.
+- **Resultado demonstrável:** chamado criado uma vez, com vínculo preservado.
+
+### 6D — Autenticação corporativa
+- **Objetivo:** SSO e certificado de cliente por conector.
+- **Itens:** B-078, B-079
+- **Complexidade:** L
+- **Exclusões:** autenticação multiusuário do produto.
+- **Pré-requisitos:** 1B; 1C; demanda confirmada.
+- **Risco e rollback:** perda de acesso; método anterior preservado.
+- **Cenários de teste:** provedor simulado, expiração, cancelamento e certificados.
+- **Resultado demonstrável:** login e renovação com falhas legíveis.
+
+### 6E — Conectores experimentais
+- **Objetivo:** Decidir por evidência se vale adotar.
+- **Itens:** B-080, B-081, B-082
+- **Complexidade:** L
+- **Exclusões:** implementar conector; copiar código antigo.
+- **Pré-requisitos:** contrato por conector (B-132); demanda.
+- **Risco e rollback:** nenhum no estudo.
+- **Cenários de teste:** fixture pública ou cedida.
+- **Resultado demonstrável:** parecer: adotar, adiar ou descartar.
+
+## Fase 7
+
+### 7A — Normalização, catálogo e tags
+- **Objetivo:** Dar nome comum aos mesmos sistemas.
+- **Itens:** B-091, B-093, B-088
+- **Complexidade:** L
+- **Exclusões:** CMDB obrigatória; correlação automática.
+- **Pré-requisitos:** 5A.
+- **Risco e rollback:** cadastro errado; tags e catálogo não alteram o monitor.
+- **Cenários de teste:** apelido repetido, colisão de tag e ambientes distintos.
+- **Resultado demonstrável:** um sistema ligado a dois monitores.
+
+### 7B — Deduplicação e correlação
+- **Objetivo:** Agrupar por regra explicável e reversível.
+- **Itens:** B-083, B-084, B-086
+- **Complexidade:** L
+- **Exclusões:** IA; causa raiz; encerrar alerta na fonte.
+- **Pré-requisitos:** 6B; 7A.
+- **Risco e rollback:** associação errada; desfazer ou desligar o agrupamento.
+- **Cenários de teste:** replay, ordem trocada, rajada e produção contra homologação.
+- **Resultado demonstrável:** incidente com motivo e originais.
+
+### 7C — Contexto, topologia e impacto
+- **Objetivo:** Relacionar mudanças, dependências e processos.
+- **Itens:** B-095, B-087, B-092, B-094, B-096, B-097, B-098
+- **Complexidade:** L
+- **Exclusões:** declarar causa; alterar a CMDB.
+- **Pré-requisitos:** 7B; fonte autorizada.
+- **Risco e rollback:** inibição indevida; regra com prazo e anulação.
+- **Cenários de teste:** ciclo, nó ausente, janela no limite e fonte velha.
+- **Resultado demonstrável:** GMUD ou deploy indicado como coincidência, com evidência.
+
+### 7D — Causa provável e semelhantes
+- **Objetivo:** Sugerir hipóteses com evidência.
+- **Itens:** B-085, B-089
+- **Complexidade:** L
+- **Exclusões:** ação automática; certeza.
+- **Pré-requisitos:** 7C; histórico suficiente de 5A.
+- **Risco e rollback:** confiança indevida; hipótese rotulada e corrigível.
+- **Cenários de teste:** causa conhecida, ambígua e ausente.
+- **Resultado demonstrável:** hipótese com sinais e alternativas.
+
+## Fase 8
+
+### 8A — Runbooks, simulação e aprovação
+- **Objetivo:** Preparar a ação com segurança, sem executar.
+- **Itens:** B-011, B-106, B-108, B-115, B-107
+- **Complexidade:** L
+- **Exclusões:** encadeamento; plataforma externa.
+- **Pré-requisitos:** 1C; 2D.
+- **Risco e rollback:** regras antigas rejeitadas; formato atual continua válido.
+- **Cenários de teste:** `dry_run`, parâmetro alterado, aprovação vencida e replay.
+- **Resultado demonstrável:** plano aprovado e simulado, sem nenhum efeito externo.
+
+### 8B — Execução governada e validação
+- **Objetivo:** Executar com limites e provar a recuperação.
+- **Itens:** B-110, B-111, B-112, B-113, B-062, B-109, B-114
+- **Complexidade:** L
+- **Exclusões:** autonomia por IA; repetir ação às cegas.
+- **Pré-requisitos:** 1B; 5A; 8A.
+- **Risco e rollback:** ação em cascata; desligamento geral e circuit breaker.
+- **Cenários de teste:** passo falho, disputa pelo alvo, crash e recuperação ausente.
+- **Resultado demonstrável:** execução com etapas, resultado e recuperação verificada.
+
+### 8C — Gestão local do incidente
+- **Objetivo:** Acompanhar, passar o turno e documentar.
+- **Itens:** B-102, B-103, B-099, B-104, B-105
+- **Complexidade:** L
+- **Exclusões:** estado compartilhado.
+- **Pré-requisitos:** 5A; 5C; 6B para comunicados.
+- **Risco e rollback:** parecer compartilhado; aviso de modo local.
+- **Cenários de teste:** reinício, versão do checklist e conteúdo sensível.
+- **Resultado demonstrável:** passagem de turno exportada com as pendências.
+
+### 8D — Plantão e escalonamento
+- **Objetivo:** Avisar a pessoa certa no prazo.
+- **Itens:** B-100, B-101
+- **Complexidade:** L
+- **Exclusões:** prometer colaboração confiável sem 10C.
+- **Pré-requisitos:** 6B; 7C.
+- **Risco e rollback:** aviso errado; destino reserva.
+- **Cenários de teste:** feriado, lacuna, fuso e destinatário fora.
+- **Resultado demonstrável:** simulação local; uso compartilhado só depois de 10C.
+
+## Fase 9
+
+### 9A — Governança, modelo e conhecimento locais
+- **Objetivo:** IA local com evidência e controle.
+- **Itens:** B-121, B-117, B-120
+- **Complexidade:** L
+- **Exclusões:** nuvem; agentes com escrita; ajuste de pesos.
+- **Pré-requisitos:** 1B; 1C; 8A.
+- **Risco e rollback:** vazamento ou conteúdo velho; desligar e apagar o índice.
+- **Cenários de teste:** acesso negado, documento removido, conflito e conteúdo hostil.
+- **Resultado demonstrável:** resposta com documento e versão, ou insuficiência declarada.
+
+### 9B — Assistente e sugestões
+- **Objetivo:** Ajudar no alerta, sem agir.
+- **Itens:** B-116, B-118
+- **Complexidade:** L
+- **Exclusões:** execução direta; envio externo.
+- **Pré-requisitos:** 4B; 8A; 9A.
+- **Risco e rollback:** confiança indevida; desligado por padrão.
+- **Cenários de teste:** modelo fora do ar, falta de evidência e injeção.
+- **Resultado demonstrável:** sugestão com fonte, risco e aprovação humana.
+
+### 9C — Provedores externos e agentes
+- **Objetivo:** Opções externas e agentes sob o núcleo.
+- **Itens:** B-120 (provedores externos), B-121 (agentes com escrita)
+- **Complexidade:** L
+- **Exclusões:** troca automática de local para nuvem; escrita sem aprovação.
+- **Pré-requisitos:** 9A; 8B; autorização corporativa.
+- **Risco e rollback:** envio de dados; opt-in revogável.
+- **Cenários de teste:** opt-in ausente, limite de consumo, laço e ferramenta negada.
+- **Resultado demonstrável:** nenhum dado sai sem opt-in; ação negada é auditada.
+
+### 9D — Análise preventiva
+- **Objetivo:** Indicar padrões para investigação.
+- **Itens:** B-119
+- **Complexidade:** L
+- **Exclusões:** previsão garantida; ação autônoma.
+- **Pré-requisitos:** 5B; histórico suficiente.
+- **Risco e rollback:** alarme falso; desligável.
+- **Cenários de teste:** avaliação em período separado.
+- **Resultado demonstrável:** sugestões com falsos positivos medidos.
+
+## Fase 10
+
+### 10A — Núcleo headless e API
+- **Objetivo:** Coletar e servir dados sem interface.
+- **Itens:** B-122, B-123
+- **Complexidade:** L
+- **Exclusões:** reescrever a interface; serviço em rede.
+- **Pré-requisitos:** 2C; 5A; 6B.
+- **Risco e rollback:** regressão no desktop; entrega gradual.
+- **Cenários de teste:** ambiente sem Qt gráfico e contrato da API.
+- **Resultado demonstrável:** coleta e API ativas sem interface; desktop igual.
+
+### 10B — Grafana, serviço e contêiner
+- **Objetivo:** Formas opcionais de execução.
+- **Itens:** B-124, B-125
+- **Complexidade:** L
+- **Exclusões:** tornar servidor obrigatório.
+- **Pré-requisitos:** 2D; 10A.
+- **Risco e rollback:** keyring em outra conta; voltar ao desktop.
+- **Cenários de teste:** reinício forçado, atualização e dado velho.
+- **Resultado demonstrável:** serviço reinicia sem repetir comando.
+
+### 10C — Centralização e multiusuário
+- **Objetivo:** Estado compartilhado com autoridade central.
+- **Itens:** B-126, B-127
+- **Complexidade:** L
+- **Exclusões:** SQLite em rede; publicação sem aprovação.
+- **Pré-requisitos:** 8C; 10A; demanda confirmada.
+- **Risco e rollback:** perda ou mistura de dados; cópia, restauração e modo local.
+- **Cenários de teste:** concorrência, isolamento, acesso negado e queda.
+- **Resultado demonstrável:** dois usuários no mesmo incidente, sem conflito perdido.
+
+## BR — Identidade e marca
+
+### BR-A — Liberação do nome
+- **Objetivo:** Saber se o nome pode ser adotado.
+- **Itens:** B-014
+- **Complexidade:** L
+- **Exclusões:** registro ou compra; adoção pública.
+- **Pré-requisitos:** autorização para a pesquisa e especialista.
+- **Risco e rollback:** nenhum no aplicativo.
+- **Cenários de teste:** não se aplica.
+- **Resultado demonstrável:** parecer e decisão do dono.
+
+### BR-B — Diretrizes e plano de migração
+- **Objetivo:** Planejar a troca sem executá-la.
+- **Itens:** B-128, B-129
+- **Complexidade:** L
+- **Exclusões:** logotipo em produção; trocar nomes.
+- **Pré-requisitos:** BR-A; 3B para o plano de migração.
+- **Risco e rollback:** nenhum, pois é só plano.
+- **Cenários de teste:** revisão do inventário e da acessibilidade.
+- **Resultado demonstrável:** inventário, apelidos, migração e retorno descritos.
+
+### BR-C — Migração técnica e publicação
+- **Objetivo:** Trocar o nome sem quebrar perfis.
+- **Itens:** B-130; B-129 (execução)
+- **Complexidade:** M
+- **Exclusões:** sugerir endosso do oficial; apagar créditos.
+- **Pré-requisitos:** BR-A com parecer favorável; BR-B; 3B; autorização expressa.
+- **Risco e rollback:** perda de perfil ou links; cópia e versão anterior.
+- **Cenários de teste:** perfil antigo, retorno, keyring, MCP e links.
+- **Resultado demonstrável:** perfil abre nas duas versões.
+
+## Itens transversais
+- **B-047** (preservar os recursos atuais) entra na regressão de todo pacote.
+- **B-132** (contrato por conector) é preenchido conforme cada conector é tocado e é exigido antes de 6E.

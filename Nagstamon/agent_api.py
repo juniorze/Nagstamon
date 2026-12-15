@@ -25,6 +25,9 @@ Local API for AI agents (Claude Code, Codex, Antigravity...) via nagstamon_mcp.p
   so only processes of the same user who can read the config folder get in
 - reuses the already authenticated monitor sessions of the running Nagstamon - the MCP side
   never sees any credential
+- the setting agent_api_access decides if agents may only read or act on the monitors too
+- every action needs a new X-Request-Id, so a repeated request is never executed twice
+- requests of websites are refused (Origin, Host and Content-Type are checked)
 - every action is appended as JSON line to <configdir>/agent_actions.log
 
 No GUI imports here: this module must stay importable without Qt.
@@ -33,16 +36,20 @@ No GUI imports here: this module must stay importable without Qt.
 import hmac
 import json
 import os
+import re
 import secrets
 import sys
 import threading
 import time
+from collections import deque
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
+from Nagstamon.log_sanitizer import sanitize
+from Nagstamon.objects import Result
 
 API_FILE = 'agent_api.json'
 ACTIONS_LOG = 'agent_actions.log'
@@ -53,7 +60,47 @@ SEVERITY_ORDER = ['DISASTER', 'CRITICAL', 'DOWN', 'UNREACHABLE', 'HIGH', 'AVERAG
 
 ACTIONS = ('acknowledge', 'downtime', 'recheck')
 MAX_DOWNTIME_HOURS = 8760
+# a monitor whose clock differs less than that is in the same time zone
+SAME_LOCAL_TIME = timedelta(minutes=15)
 MAX_BODY_BYTES = 64 * 1024
+MAX_NAME = 1000
+MAX_COMMENT = 1000
+REQUEST_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
+# requests per minute
+MAX_READS = 300
+MAX_ACTIONS = 60
+
+# what an agent may do
+ACCESS = ('read', 'actions')
+
+
+def valid_access(access):
+    """
+    everything unknown only allows to read
+    """
+    return access if access in ACCESS else 'read'
+
+
+class RateLimiter:
+    """
+    allow only a number of events per key within the last seconds
+    """
+
+    def __init__(self, limit, seconds, clock=time.monotonic):
+        self.limit, self.seconds, self.clock = limit, seconds, clock
+        self.events = {}
+        self.lock = threading.Lock()
+
+    def allow(self, key=''):
+        with self.lock:
+            now = self.clock()
+            events = self.events.setdefault(key, deque())
+            while events and now - events[0] >= self.seconds:
+                events.popleft()
+            if len(events) >= self.limit:
+                return False
+            events.append(now)
+            return True
 
 
 def severity_rank(state):
@@ -61,6 +108,17 @@ def severity_rank(state):
         return SEVERITY_ORDER.index(state)
     except ValueError:
         return len(SEVERITY_ORDER)
+
+
+def source_state(server):
+    """
+    anything but OK means that the problems of this server are not up to date
+    """
+    return getattr(server, 'source_state', 'OK')
+
+
+def format_time(moment):
+    return moment.astimezone().strftime('%Y-%m-%dT%H:%M:%S%z') if moment else None
 
 
 def item_to_dict(server_name, item):
@@ -78,6 +136,8 @@ def item_to_dict(server_name, item):
             'attempt': item.attempt,
             'acknowledged': bool(item.acknowledged),
             'scheduled_downtime': bool(item.scheduled_downtime),
+            # became critical while the automatic downtime keeps the monitor silent
+            'escalated': bool(getattr(item, 'escalated', False)),
             'flapping': bool(item.flapping)}
 
 
@@ -88,7 +148,7 @@ def snapshot(servers):
     result = {'generated_at': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
               'servers': [],
               'problems': []}
-    for name, server in servers.items():
+    for name, server in list(servers.items()):
         if not getattr(server, 'enabled', True):
             continue
         problems = []
@@ -100,6 +160,8 @@ def snapshot(servers):
             counts[problem['status']] = counts.get(problem['status'], 0) + 1
         result['servers'].append({'name': name,
                                   'type': getattr(server, 'TYPE', ''),
+                                  'state': source_state(server),
+                                  'last_success': format_time(getattr(server, 'last_success', None)),
                                   'error': str(getattr(server, 'status_description', '') or ''),
                                   'counts': counts})
         result['problems'].extend(problems)
@@ -108,19 +170,106 @@ def snapshot(servers):
 
 
 class ActionError(Exception):
-    pass
+    """
+    the action was not executed - sent tells if the monitor got a command at all
+    """
+    def __init__(self, message, sent=False):
+        super().__init__(message)
+        self.sent = sent
+
+
+# failures of the connection which happen before anything could be sent
+NOT_SENT = ('NewConnectionError', 'NameResolutionError', 'ConnectTimeout', 'SSLError')
+UNKNOWN_MESSAGE = 'the monitor did not confirm the command, check its state there before trying again'
+
+
+def action_outcome(server, response):
+    """
+    'confirmed' or 'unknown', anything certainly not executed raises an ActionError
+    """
+    if response is None:
+        return 'unknown'
+    if server.action_confirmed(response):
+        return 'confirmed'
+    code, error = response.status_code, sanitize(str(response.error)).strip()
+    if code == -1:
+        if any(text in error for text in NOT_SENT):
+            raise ActionError(f'the monitor could not be reached: {error}')
+        return 'unknown'
+    if code == 0 and error:
+        # the connector already knew that this is not possible
+        raise ActionError(error)
+    refusal = server.action_refused(response) or (f'HTTP status code {code}' if 400 <= code < 500 else '')
+    if refusal:
+        raise ActionError(f'the monitor did not confirm the command: {sanitize(refusal)}', sent=True)
+    return 'unknown'
+
+
+def validate_request(request):
+    """
+    refuse everything which has not the expected type instead of guessing what was meant
+    """
+    for key, limit in (('action', MAX_NAME), ('server', MAX_NAME), ('host', MAX_NAME), ('service', MAX_NAME),
+                       ('comment', MAX_COMMENT)):
+        value = request.get(key)
+        if value is not None and (not isinstance(value, str) or len(value) > limit):
+            raise ActionError(f'{key} must be a text of at most {limit} characters')
+    for key in ('sticky', 'notify', 'persistent', 'fixed'):
+        if key in request and not isinstance(request[key], bool):
+            raise ActionError(f'{key} must be true or false')
+    for key in ('hours', 'minutes'):
+        if isinstance(request.get(key), (bool, float)):
+            raise ActionError('hours and minutes must be integers')
+    if request.get('comment'):
+        request = dict(request, comment=re.sub(r'[\x00-\x1f]', ' ', request['comment']))
+    return request
+
+
+# set when Nagstamon is closed - no new command is sent then, running ones may finish
+shutting_down = threading.Event()
+_running_actions = 0
+_running_lock = threading.Condition()
+
+
+def begin_shutdown(deadline):
+    """
+    refuse new commands and wait until deadline (time.monotonic()) for running ones
+    """
+    shutting_down.set()
+    with _running_lock:
+        _running_lock.wait_for(lambda: _running_actions == 0, max(deadline - time.monotonic(), 0))
 
 
 def run_action(servers, request, defaults, *, downtime_deadline=None, clock=datetime.now):
     """
     execute one action on a monitor - request comes from the agent, defaults from conf
     """
+    global _running_actions
+    if shutting_down.is_set():
+        raise ActionError('Nagstamon is closing, no command is sent any more')
+    with _running_lock:
+        _running_actions += 1
+    try:
+        return execute_action(servers, request, defaults, downtime_deadline=downtime_deadline, clock=clock)
+    finally:
+        with _running_lock:
+            _running_actions -= 1
+            _running_lock.notify_all()
+
+
+def execute_action(servers, request, defaults, *, downtime_deadline=None, clock=datetime.now):
+    request = validate_request(request)
     action = request.get('action')
     if action not in ACTIONS:
         raise ActionError(f'unknown action, use one of {", ".join(ACTIONS)}')
     server = servers.get(request.get('server', ''))
     if server is None or not getattr(server, 'enabled', True):
         raise ActionError('unknown or disabled server')
+    if action.capitalize() not in server.MENU_ACTIONS:
+        raise ActionError(f'{action} is not supported by monitors of the type {server.TYPE}')
+    state = source_state(server)
+    if state != 'OK':
+        raise ActionError(f'state of this server is uncertain ({state}), no action possible until it answers again')
     host = str(request.get('host', ''))
     service = str(request.get('service', '') or '')
     if host not in server.hosts:
@@ -130,17 +279,18 @@ def run_action(servers, request, defaults, *, downtime_deadline=None, clock=date
 
     author = server.username or 'nagstamon'
     if action == 'recheck':
-        server.set_recheck({'host': host, 'service': service})
+        send, info = server.set_recheck, {'host': host, 'service': service}
     elif action == 'acknowledge':
-        server.set_acknowledge({'host': host,
-                                'service': service,
-                                'author': author,
-                                'comment': str(request.get('comment') or defaults['acknowledge_comment']),
-                                'sticky': bool(request.get('sticky', defaults['acknowledge_sticky'])),
-                                'notify': bool(request.get('notify', defaults['acknowledge_notify'])),
-                                'persistent': bool(request.get('persistent', defaults['acknowledge_persistent'])),
-                                'acknowledge_all_services': False,
-                                'all_services': []})
+        send = server.set_acknowledge
+        info = {'host': host,
+                'service': service,
+                'author': author,
+                'comment': str(request.get('comment') or defaults['acknowledge_comment']),
+                'sticky': bool(request.get('sticky', defaults['acknowledge_sticky'])),
+                'notify': bool(request.get('notify', defaults['acknowledge_notify'])),
+                'persistent': bool(request.get('persistent', defaults['acknowledge_persistent'])),
+                'acknowledge_all_services': False,
+                'all_services': []}
     else:
         if downtime_deadline is None:
             try:
@@ -155,28 +305,43 @@ def run_action(servers, request, defaults, *, downtime_deadline=None, clock=date
         if downtime_deadline is not None:
             if not date_format:
                 raise ActionError('could not determine the monitor downtime date format')
-            seconds = int(downtime_deadline.timestamp()) - int(clock().timestamp())
+            now = clock().replace(microsecond=0)
+            seconds = int(downtime_deadline.timestamp()) - int(now.timestamp())
             if seconds <= 0:
                 raise ActionError('automatic downtime window has ended')
-            # Preserve the deadline even when the CGI reports a different local time zone.
-            end = (datetime.strptime(start.strip(), date_format) + timedelta(seconds=seconds)).strftime(date_format)
+            monitor_now = datetime.strptime(start.strip(), date_format)
+            if abs(monitor_now - now) < SAME_LOCAL_TIME:
+                # the wall clock counts, even if it is changed to or from daylight saving time meanwhile
+                end = (downtime_deadline + (monitor_now - now)).strftime(date_format)
+            else:
+                # Preserve the deadline even when the CGI reports a different local time zone.
+                end = (monitor_now + timedelta(seconds=seconds)).strftime(date_format)
             hours, minutes = divmod((seconds + 59) // 60, 60)
         elif date_format:
             end = downtime_end_time(start, hours, minutes, date_format)
-        response = server.set_downtime({'host': host,
-                             'service': service,
-                             'author': author,
-                             'comment': str(request.get('comment') or defaults['downtime_comment']),
-                             'fixed': bool(request.get('fixed', defaults['downtime_fixed'])),
-                             'start_time': start,
-                             'end_time': end,
-                             'hours': hours,
-                             'minutes': minutes})
-        if downtime_deadline is not None and (
-                response is None or response.error or not 200 <= response.status_code < 300 or
-                'successfully submitted to Nagios' not in response.result):
-            raise ActionError('Nagios did not confirm submission of the downtime command')
-    return {'ok': True, 'action': action, 'server': server.get_name(), 'host': host, 'service': service}
+        send = server.set_downtime
+        info = {'host': host,
+                'service': service,
+                'author': author,
+                'comment': str(request.get('comment') or defaults['downtime_comment']),
+                'fixed': bool(request.get('fixed', defaults['downtime_fixed'])),
+                'start_time': start,
+                'end_time': end,
+                'hours': hours,
+                'minutes': minutes}
+    try:
+        response = send(info)
+    except Exception as error:
+        # some connectors wrap the answer of the monitor into an exception
+        response = getattr(error, 'result', None)
+        if not isinstance(response, Result):
+            raise
+    outcome = action_outcome(server, response)
+    result = {'ok': outcome == 'confirmed', 'outcome': outcome, 'action': action, 'server': server.get_name(),
+              'host': host, 'service': service}
+    if outcome == 'unknown':
+        result['message'] = UNKNOWN_MESSAGE
+    return result
 
 
 def conf_defaults(conf):
@@ -193,30 +358,44 @@ def conf_defaults(conf):
 _log_lock = threading.Lock()
 
 
-def append_action_log(config_dir, request, result=None, error=None, source='mcp', *, pending=False):
+def append_action_log(config_dir, request, result=None, error=None, source='mcp', *, pending=False,
+                      outcome=None, sent=None):
     """
     append a submission attempt or outcome to the shared action audit log
+    ok is only true or false if it is certain, see outcome: confirmed, failed, unknown or cancelled
     """
+    if not pending:
+        outcome = outcome or ('failed' if error else (result or {}).get('outcome', 'confirmed'))
     entry = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
              'source': source,
              'request': {k: request.get(k) for k in ('action', 'server', 'host', 'service', 'hours',
                                                       'minutes', 'window_end', 'comment') if k in request},
-             'ok': None if pending else error is None}
+             'ok': {'confirmed': True, 'failed': False}.get(outcome)}
+    if outcome:
+        entry['outcome'] = outcome
+    if sent is not None:
+        entry['sent'] = sent
     if error:
         entry['error'] = error
     with _log_lock:
         with open(Path(config_dir) / ACTIONS_LOG, 'a', encoding='utf-8') as log:
-            log.write(json.dumps(entry, ensure_ascii=False) + '\n')
+            log.write(json.dumps(sanitize(entry), ensure_ascii=False) + '\n')
 
 
 class AgentApi:
-    def __init__(self, servers, config_dir, defaults, version=''):
+    def __init__(self, servers, config_dir, defaults, version='', access='actions'):
         self.servers = servers
         self.config_dir = Path(config_dir)
         self.defaults = defaults
         self.version = version
+        self.access = access
         self.token = secrets.token_urlsafe(32)
         self.httpd = None
+        self.read_limit = RateLimiter(MAX_READS, 60)
+        self.action_limit = RateLimiter(MAX_ACTIONS, 60)
+        # ids of actions already accepted, only valid together with the token
+        self.request_ids = set()
+        self.request_ids_lock = threading.Lock()
 
     @property
     def port(self):
@@ -230,6 +409,9 @@ class AgentApi:
         api = self
 
         class Handler(BaseHTTPRequestHandler):
+            # seconds, for clients which do not send what they announce
+            timeout = 30
+
             def log_message(self, *args):
                 pass
 
@@ -242,52 +424,101 @@ class AgentApi:
                 self.wfile.write(body)
 
             def authorized(self):
+                # browsers send an Origin, and a website pointing to 127.0.0.1 is revealed by its Host
+                if 'Origin' in self.headers or \
+                        self.headers.get('Host') not in (f'127.0.0.1:{api.port}', f'localhost:{api.port}'):
+                    self.reply(403, {'error': 'only local programs may use this API'})
+                    return False
                 header = self.headers.get('Authorization', '')
-                if header.startswith('Bearer ') and hmac.compare_digest(header[7:], api.token):
+                if header.startswith('Bearer ') and \
+                        hmac.compare_digest(header[7:].encode('utf-8', 'replace'), api.token.encode()):
                     return True
                 self.reply(401, {'error': 'unauthorized'})
                 return False
 
+            def read_body(self):
+                length = self.headers.get('Content-Length', '0')
+                if not length.isdecimal():
+                    raise ActionError('invalid length')
+                body = self.rfile.read(min(int(length), MAX_BODY_BYTES))
+                if int(length) > MAX_BODY_BYTES:
+                    # throw away some more, so a client slightly above the limit gets the answer
+                    self.rfile.read(min(int(length) - MAX_BODY_BYTES, MAX_BODY_BYTES))
+                    raise ActionError('request too large')
+                return body
+
             def do_GET(self):
                 if not self.authorized():
+                    return
+                if not api.read_limit.allow():
+                    self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 url = urlparse(self.path)
                 if url.path == '/v1/status':
                     self.reply(200, snapshot(api.servers))
                 elif url.path == '/v1/problems':
                     query = parse_qs(url.query)
-                    data = snapshot(api.servers)['problems']
+                    current = snapshot(api.servers)
+                    data = current['problems']
+                    uncertain = [{key: s[key] for key in ('name', 'state', 'last_success')}
+                                 for s in current['servers'] if s['state'] != 'OK']
                     if 'server' in query:
                         data = [p for p in data if p['server'] == query['server'][0]]
+                        uncertain = [s for s in uncertain if s['name'] == query['server'][0]]
                     if 'min_severity' in query:
                         limit = severity_rank(query['min_severity'][0].upper())
                         data = [p for p in data if severity_rank(p['status']) <= limit]
-                    self.reply(200, {'problems': data})
+                    self.reply(200, {'problems': data, 'uncertain_servers': uncertain})
                 else:
                     self.reply(404, {'error': 'not found'})
 
             def do_POST(self):
+                # read first, otherwise the connection might be reset before the client got the answer
+                try:
+                    body, body_error = self.read_body(), None
+                except ActionError as error:
+                    body, body_error = b'', error
                 if not self.authorized():
                     return
                 if urlparse(self.path).path != '/v1/action':
                     self.reply(404, {'error': 'not found'})
                     return
+                if self.headers.get_content_type() != 'application/json':
+                    self.reply(415, {'error': 'Content-Type must be application/json'})
+                    return
+                request = {}
                 try:
-                    length = int(self.headers.get('Content-Length', 0))
-                    if length > MAX_BODY_BYTES:
-                        raise ActionError('request too large')
-                    request = json.loads(self.rfile.read(length) or b'{}')
-                    if not isinstance(request, dict):
+                    if body_error:
+                        raise body_error
+                    if not api.action_limit.allow():
+                        self.reply(429, {'error': 'too many actions, try again later'})
+                        return
+                    data = json.loads(body or b'{}')
+                    if not isinstance(data, dict):
                         raise ActionError('request must be a JSON object')
+                    request = data
+                    if valid_access(api.access) != 'actions':
+                        self.refuse(403, request, 'access is read only - the user can change that in '
+                                                  'Settings, Integrations')
+                        return
+                    request_id = self.headers.get('X-Request-Id', '')
+                    if not REQUEST_ID.fullmatch(request_id):
+                        raise ActionError('X-Request-Id is missing or invalid, restart the MCP client')
+                    if not api.is_new(request_id):
+                        self.refuse(409, request, 'this request was already accepted')
+                        return
                     result = run_action(api.servers, request, api.defaults)
                     api.log_action(request, result=result)
                     self.reply(200, result)
                 except (ActionError, ValueError) as error:
-                    api.log_action(locals().get('request', {}), error=str(error))
-                    self.reply(400, {'error': str(error)})
+                    self.refuse(400, request, str(error))
                 except Exception as error:
-                    api.log_action(locals().get('request', {}), error=repr(error))
+                    api.log_action(request, error=repr(error))
                     self.reply(500, {'error': 'action failed, see agent_actions.log'})
+
+            def refuse(self, code, request, error):
+                api.log_action(request, error=error)
+                self.reply(code, {'error': error})
 
         self.httpd = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.httpd.daemon_threads = True
@@ -302,10 +533,18 @@ class AgentApi:
                 'pid': os.getpid(),
                 'version': self.version}
         temporary = self.api_file.with_suffix('.tmp')
-        temporary.write_text(json.dumps(data), encoding='utf-8')
-        if os.name != 'nt':
-            os.chmod(temporary, 0o600)
+        # private from the beginning - on Windows the user profile already cares for that
+        temporary.unlink(missing_ok=True)
+        with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as file:
+            file.write(json.dumps(data))
         os.replace(temporary, self.api_file)
+
+    def is_new(self, request_id):
+        with self.request_ids_lock:
+            if request_id in self.request_ids:
+                return False
+            self.request_ids.add(request_id)
+            return True
 
     def log_action(self, request, result=None, error=None):
         append_action_log(self.config_dir, request, result=result, error=error, source='mcp')
@@ -331,10 +570,12 @@ def start_agent_api():
     start the API for the running Nagstamon - called from nagstamon.py and from settings
     """
     global current
+    from Nagstamon.config import AppInfo, conf
     if current is None:
-        from Nagstamon.config import AppInfo, conf
         from Nagstamon.servers import servers
-        current = AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION).start()
+        current = AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION,
+                           access=conf.agent_api_access).start()
+    current.access = conf.agent_api_access
     return current
 
 

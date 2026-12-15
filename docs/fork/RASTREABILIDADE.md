@@ -1,0 +1,278 @@
+# Rastreabilidade
+
+Liga cada ID de origem do catálogo do dono (2026-12-13) ao item canônico do [BACKLOG.md](BACKLOG.md). Os IDs de origem são chaves de rastreio, não recursos únicos. Planejamento apenas: nada aqui foi implementado, validado ou autorizado por esta consolidação.
+
+Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
+
+## Matriz de cobertura
+
+### F — Achados de forks e PRs
+| Origem | Item canônico | Fase | Estado | Observação |
+|---|---|---|---|---|
+| F01 | B-015 Sanitização central de logs | 1A | IMPLEMENTADO |  |
+| F02 | B-016 TLS consistente em todos os caminhos | 1B | IMPLEMENTADO |  |
+| F03 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
+| F04 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO | saúde do backend (T11) no mesmo item |
+| F05 | B-063 Token de API do Zabbix | 6A | PARCIAL | modo `bearer` já existe |
+| F06 | B-034 Comentários e histórico do monitor | 4A | PROPOSTO |  |
+| F07 | B-122 Execução headless | 10A | PROPOSTO |  |
+| F08 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | F22 é o mesmo encerramento |
+| F09 | B-029 Build Windows independente | 3B | PARCIAL |  |
+| F10 | B-078 SSO, OIDC e auxiliar de autenticação | 6D | PARCIAL | T25 acrescenta o contrato de autenticação |
+| F11 | B-032 Política de dependências | 3A | PROPOSTO |  |
+| F12 | B-124 Grafana | 10B | PROPOSTO |  |
+| F13 | B-033 Promoção entre branches | 3A | PROPOSTO |  |
+| F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
+| F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
+| F16 | B-036 Filtros por duração, tentativas e grupos | 4A | PARCIAL | filtros por regex já existem |
+| F17 | B-069 Atualização orientada a evento | 6B | PROPOSTO |  |
+| F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | severidade já lida do evento; falta conferir |
+| F19 | B-050 Revisão de conteúdo do alerta | 5A | PROPOSTO |  |
+| F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | PARCIAL | correções oficiais já na base; falta conferir o foco |
+| F21 | B-044 Mensagens longas legíveis | 4B | A VERIFICAR |  |
+| F22 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | consolidado com F08 |
+| F23 | B-017 Segredos em repouso e gravação no keyring | 1C | IMPLEMENTADO | consolidado com T02 |
+| F24 | B-065 Paginação do Zabbix | 6A | PARCIAL | lotes de 200 já existem; lista inicial sem limite |
+| F25 | B-031 Instalador Windows rápido e seguro | 3B | PARCIAL | encerramento único já na base; falta medir a compressão |
+| F26 | B-026 Inicialização e reconfiguração sem condição de corrida | 2C | IMPLEMENTADO |  |
+| F27 | B-080 Viabilidade: SolarWinds Orion | 6E | A VERIFICAR |  |
+| F28 | B-081 Viabilidade: MikroTik The Dude | 6E | A VERIFICAR |  |
+
+### B — Benchmark
+| Origem | Item canônico | Fase | Estado | Observação |
+|---|---|---|---|---|
+| B01 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO | T26 detalha o motor |
+| B02 | B-084 Deduplicação por ciclo de vida | 7B | PROPOSTO |  |
+| B03 | B-085 Hipóteses de causa raiz | 7D | PROPOSTO |  |
+| B04 | B-086 Detecção de tempestade de alertas | 7B | PROPOSTO |  |
+| B05 | B-087 Inibição por dependência | 7C | PROPOSTO |  |
+| B06 | B-088 Detecção própria de flapping | 7A | PROPOSTO |  |
+| B07 | B-089 Incidentes semelhantes | 7D | PROPOSTO |  |
+| B08 | B-037 Pesquisa global | 4A | PROPOSTO |  |
+| B09 | B-038 Filtros favoritos | 4B | PROPOSTO |  |
+| B10 | B-039 Workspaces locais | 4B | PROPOSTO |  |
+| B11 | B-040 Fixar alertas | 4B | PROPOSTO |  |
+| B12 | B-041 Snooze local | 4B | PROPOSTO |  |
+| B13 | B-099 Responsável pelo incidente | 8C | PROPOSTO |  |
+| B14 | B-052 Prioridade operacional P1–P5 | 5C | PROPOSTO |  |
+| B15 | B-053 Contagem regressiva de SLA | 5C | PROPOSTO |  |
+| B16 | B-042 Painel de detalhes do alerta | 4B | PROPOSTO |  |
+| B17 | B-090 Árvore de serviços | 4C | PROPOSTO | nível de sistema depende de B-091 |
+| B18 | B-061 Comparação de métricas sob demanda | 4C | PROPOSTO |  |
+| B19 | B-045 Atalhos configuráveis | 4B | PROPOSTO |  |
+| B20 | B-049 Histórico local persistente | 5A | PARCIAL | T20 detalha o armazenamento |
+| B21 | B-051 Timeline do incidente | 5A | PROPOSTO |  |
+| B22 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
+| B23 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
+| B24 | B-055 Ranking de recorrência | 5B | PROPOSTO |  |
+| B25 | B-056 Heatmap de ocorrências | 5D | PROPOSTO |  |
+| B26 | B-057 Relatório de turno | 5C | PROPOSTO |  |
+| B27 | B-058 Exportação CSV, JSON e PDF | 5C | PROPOSTO |  |
+| B28 | B-059 Disponibilidade por serviço | 5C | PROPOSTO |  |
+| B29 | B-062 Indicadores de automação | 8B | PROPOSTO | depende do histórico de execução |
+| B30 | B-072 Jira | 6C | PROPOSTO |  |
+| B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
+| B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
+| B33 | B-100 Escalonamento N1, N2 e N3 | 8D | PROPOSTO |  |
+| B34 | B-101 Plantão | 8D | PROPOSTO |  |
+| B35 | B-102 Passagem de turno | 8C | PROPOSTO |  |
+| B36 | B-103 Checklist por tipo de incidente | 8C | PROPOSTO |  |
+| B37 | B-104 Pós-incidente | 8C | PROPOSTO |  |
+| B38 | B-105 Comunicado de indisponibilidade | 8C | PROPOSTO |  |
+| B39 | B-127 Status page | 10C | PROPOSTO |  |
+| B40 | B-091 Catálogo de sistemas | 7A | PROPOSTO |  |
+| B41 | B-092 Consulta à CMDB | 7C | PROPOSTO |  |
+| B42 | B-093 Tags locais e nativas | 7A | PROPOSTO |  |
+| B43 | B-094 Mapa de dependências | 7C | PROPOSTO |  |
+| B44 | B-095 Correlação com GMUD | 7C | PROPOSTO |  |
+| B45 | B-096 Correlação com deploys | 7C | PROPOSTO |  |
+| B46 | B-097 Impacto de negócio | 7C | PROPOSTO |  |
+| B47 | B-098 Contatos por serviço | 7C | PROPOSTO |  |
+| B48 | B-106 Biblioteca de runbooks | 8A | PROPOSTO |  |
+| B49 | B-107 Editor visual de regras | 8A | PROPOSTO |  |
+| B50 | B-108 Aprovação vinculada à ação | 8A | PROPOSTO |  |
+| B51 | B-109 Encadeamento de passos | 8B | PROPOSTO |  |
+| B52 | B-110 Histórico de execução | 8B | PARCIAL | `automation.log` já existe |
+| B53 | B-111 Validação após automação | 8B | PROPOSTO |  |
+| B54 | B-112 Circuit breaker | 8B | PROPOSTO |  |
+| B55 | B-113 Concorrência e travas | 8B | PARCIAL |  |
+| B56 | B-114 Rundeck e AWX | 8B | PROPOSTO |  |
+| B57 | B-116 Assistente de IA no desktop | 9B | PROPOSTO |  |
+| B58 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO | T31 detalha a curadoria |
+| B59 | B-118 Sugestão de tratativa | 9B | PROPOSTO |  |
+| B60 | B-119 Análise preventiva | 9D | PROPOSTO |  |
+| B61 | B-075 Microsoft Teams | 6C | PROPOSTO |  |
+| B62 | B-076 Slack | 6C | PROPOSTO |  |
+| B63 | B-077 E-mail | 6C | PROPOSTO |  |
+| B64 | B-067 Renotificação de não atendidos | 6B | PROPOSTO |  |
+| B65 | B-068 Agrupamento de notificações | 6B | PROPOSTO |  |
+| B66 | B-066 Fila persistente de notificações | 6B | PROPOSTO |  |
+| B67 | B-027 Heartbeat do aplicativo e dos conectores | 2D | PROPOSTO |  |
+| B68 | B-028 Watchdog de progresso | 2D | PROPOSTO |  |
+| B69 | B-070 Webhook de entrada | 6B | PROPOSTO |  |
+| B70 | B-071 API genérica de alertas | 6B | PROPOSTO |  |
+
+### T — Complementos técnicos
+| Origem | Item canônico | Fase | Estado | Observação |
+|---|---|---|---|---|
+| T01 | B-131 Baseline verificável | 0A | VALIDADO |  |
+| T02 | B-017 Segredos em repouso e gravação no keyring | 1C | IMPLEMENTADO |  |
+| T03 | B-018 Autorização por capacidade na API local e no MCP | 1C | IMPLEMENTADO |  |
+| T04 | B-019 Segurança das ações pelo Telegram | 1C | IMPLEMENTADO |  |
+| T05 | B-020 Execução segura de scripts e ações | 1C | IMPLEMENTADO |  |
+| T06 | B-001 Conferir o código contra os requisitos de segurança | 1C | IMPLEMENTADO |  |
+| T07 | B-005 Downtime automático e escalada para CRITICAL | 1D | IMPLEMENTADO |  |
+| T08 | B-021 Segurança do downtime por GMUD | 1D | IMPLEMENTADO |  |
+| T09 | B-022 Ações idempotentes com reconciliação | 2D | PARCIAL | resultado das ações em B-002 |
+| T10 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
+| T11 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO |  |
+| T12 | B-006 Compatibilidade com versões dos monitores | 2E | A VERIFICAR |  |
+| T13 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | separadores de nome já tratados |
+| T14 | B-012 Dynatrace: ciclo de vida e ações | 6A | A VERIFICAR |  |
+| T15 | B-008 Empacotamento Qt e som no executável | 3B | A VERIFICAR |  |
+| T16 | B-003 CI executar os testes do fork | 3A | A VERIFICAR |  |
+| T17 | B-030 Distribuição rastreável e rollback | 3B | PROPOSTO |  |
+| T18 | B-046 Padrão de UX incremental | 4A | PROPOSTO |  |
+| T19 | B-048 Modelo canônico mínimo de eventos | 5A | PROPOSTO |  |
+| T20 | B-049 Histórico local persistente | 5A | PARCIAL |  |
+| T21 | B-060 Dashboard operacional opcional | 5D | PROPOSTO |  |
+| T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | PROPOSTO |  |
+| T23 | B-010 Webhook de transições | 6B | PROPOSTO |  |
+| T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
+| T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
+| T26 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO |  |
+| T27 | B-011 `dry_run` nas regras de automação | 8A | PROPOSTO |  |
+| T28 | B-115 Diagnóstico somente leitura | 8A | PROPOSTO |  |
+| T29 | B-120 Modelos locais e provedores externos | 9A | PROPOSTO | entregue em duas partes |
+| T30 | B-121 Governança de agentes | 9A | PARCIAL | entregue em duas partes |
+| T31 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO |  |
+| T32 | B-123 API REST versionada | 10A | PARCIAL |  |
+| T33 | B-125 Serviço Windows e contêiner | 10B | PROPOSTO |  |
+| T34 | B-126 Operação centralizada e multiusuário | 10C | PROPOSTO |  |
+| T35 | B-047 Preservação dos recursos atuais | Transversal | JÁ EXISTENTE | recursos confirmados por leitura; regressão não executada |
+| T36 | B-132 Contrato e governança por conector | Transversal | PARCIAL |  |
+
+### BR — Marca
+| Origem | Item canônico | Fase | Estado | Observação |
+|---|---|---|---|---|
+| BR01 | [D12](DECISOES.md) | BR | Decisão registrada | decisão D12 e MARCA.md; registro documental, sem item de backlog |
+| BR02 | B-014 Liberação jurídica da marca | BR-A | BLOQUEADO | nome escolhido não é marca liberada |
+| BR03 | B-128 Plano visual e verbal da marca | BR-B | BLOQUEADO |  |
+| BR04 | B-129 Migração técnica do nome | BR-B | BLOQUEADO | plano em BR-B e execução em BR-C |
+| BR05 | B-130 Repositório e comunicação da marca | BR-C | BLOQUEADO |  |
+
+### Itens sem origem no catálogo
+Vêm do roadmap anterior ou da inspeção do código: B-002 (Resultado confiável das ações), B-004 (Canal de segurança do fork), B-007 (Variáveis no tooltip de ações), B-013 (Telegram com bot real). B-133 (Limites de resposta e redirecionamentos) veio da conferência do B-001.
+
+## Auditoria de cobertura (2026-12-14)
+Cada ID foi comparado com o item canônico por significado, prioridade e critério de aceite.
+
+### Contagem por tipo e estado
+Uma origem conta uma vez no seu tipo, pelo estado do item canônico principal. Como há sobreposição, a soma das origens não é número de funcionalidades.
+
+| Tipo de origem | IDs | PROPOSTO | A VERIFICAR | PARCIAL | JÁ EXISTENTE | BLOQUEADO |
+|---|---|---|---|---|---|---|
+| Forks e PRs | 28 | 9 | 7 | 12 | 0 | 0 |
+| Benchmark | 70 | 67 | 0 | 3 | 0 | 0 |
+| Complementos técnicos | 36 | 14 | 8 | 13 | 1 | 0 |
+| Marca | 5 (BR01 é decisão) | 0 | 0 | 0 | 0 | 4 |
+| **Itens canônicos** | **132** | **90** | **15** | **22** | **1** | **4** |
+
+Contagem no momento da auditoria. Depois dela, B-131 (T01) passou de PARCIAL para VALIDADO, e B-015 (F01), B-016 (F02) e B-024 (F04, T11), de A VERIFICAR para IMPLEMENTADO. No pacote 1C, B-001 (T06), B-017 (T02, F23), B-018 (T03), B-019 (T04) e B-020 (T05) passaram para IMPLEMENTADO. No pacote 1D, B-005 (T07), B-021 (T08) e B-002 também. No pacote 2B, B-023 (F03, T10) e B-133. No pacote 2C, B-025 (F08, F22) e B-026 (F26).
+
+### Sobreposições resolvidas
+- **B-017** reúne T02, F23.
+- **B-023** reúne F03, T10.
+- **B-024** reúne F04, T11.
+- **B-025** reúne F08, F22.
+- **B-049** reúne B20, T20.
+- **B-054** reúne B22, B23.
+- **B-064** reúne F18, T13.
+- **B-078** reúne F10, T25.
+- **B-079** reúne F14, T25.
+- **B-083** reúne B01, T26.
+- **B-117** reúne B58, T31.
+- **T25** foi dividido entre B-078 e B-079.
+
+### Ajustes feitos pela auditoria
+- **Prioridade:** B-008, B-009 e B-010 subiram de P2 para P1, como na origem (T15, T22 e T23). B-006 e B-082 registram a faixa original.
+- **Critérios:** 36 itens receberam detalhe, limite ou nota de sequência no campo *Auditoria de cobertura*.
+- **Dependências:** a ordem entre B-023 e B-024 foi invertida, porque o estado da fonte define o que a coleta pode concluir. B-034 e B-090 deixaram de depender de fases posteriores. B-022 passou para 2D.
+
+### Divergências e lacunas
+- **Estado atual × catálogo:** F05, F16, F18, F20, F24, F25, T13 e T35 descrevem capacidades que já existem no todo ou em parte. O backlog registra só o que falta conferir ou completar.
+- **Plano anterior (*Master Engineering Plan*):** o documento original não está no repositório nem foi fornecido. A cobertura foi conferida pelos itens T01 a T36, que declaram consolidá-lo. Comparação direta: A VERIFICAR.
+- **Forks:** só o estado público foi consultado; o código não foi analisado.
+- **Execução:** nenhuma evidência de teste foi gerada nesta auditoria. Nenhum item está VALIDADO.
+
+## Referências de estudo
+Consulta em 2026-12-14. Foram conferidos o estado dos PRs e issues e a resposta dos links. **O diff dos forks e o conteúdo das páginas não foram analisados.** Antes de usar qualquer referência, conferir licença, autoria, versão, segurança e compatibilidade com o código atual.
+
+### RF — Forks, PRs e projeto oficial
+| Ref. | Assunto | Estado | Link |
+|---|---|---|---|
+| RF01 | Sanitização de logs, Simkimdm | PR aberto | <https://github.com/HenriWahl/Nagstamon/pull/1266> |
+| RF02 | Robustez de polling/threads e engenharia, dferraes | Fork com envio em 2026-12 | <https://github.com/HenriWahl/Nagstamon/compare/master...dferraes:master> |
+| RF03 | Token Zabbix, elkas88 | Fork com envio em 2025-10 | <https://github.com/HenriWahl/Nagstamon/compare/master...elkas88:master> |
+| RF04 | Auth helper/OIDC | PR aberto | <https://github.com/HenriWahl/Nagstamon/pull/1196> |
+| RF05 | Certificado de cliente | PR aberto | <https://github.com/HenriWahl/Nagstamon/pull/1022> |
+| RF06 | Headless e exemplo Grafana, friesoft | PR aberto | <https://github.com/HenriWahl/Nagstamon/pull/1060> |
+| RF07 | Build Windows, netmax79 | Fork com envio em 2026-07 | <https://github.com/HenriWahl/Nagstamon/compare/master...netmax79:master> |
+| RF08 | Comentários, chaoscreater | Fork sem envio desde 2019 | <https://github.com/chaoscreater/Nagstamon---modded> |
+| RF09 | Hosts UP | Fork sem envio desde 2016 | <https://github.com/AdamSadovsky/Nagstamon> |
+| RF10 | Filtros avançados | Fork sem envio desde 2019 | <https://github.com/sidharrell/Nagstamon> |
+| RF11 | Refresh orientado a WebSocket | Fork sem envio desde 2014 | <https://github.com/mizunokazumi/Nagstamon> |
+| RF12 | Mudança de texto/saúde do monitor | Fork sem envio desde 2023 | <https://github.com/aleskxyz/Nagstamon/tree/status_update> |
+| RF13 | Seleção e flicker | PRs #1226, #1222 e #1218 com merge; já na base do fork | <https://github.com/codemedic/Nagstamon><br><https://github.com/HenriWahl/Nagstamon/pull/1226><br><https://github.com/HenriWahl/Nagstamon/pull/1222><br><https://github.com/HenriWahl/Nagstamon/pull/1218> |
+| RF14 | Wrap de mensagens em tela cheia | Fork sem envio desde 2015 | <https://github.com/schurzi/Nagstamon> |
+| RF15 | Prazo global no encerramento | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1259> |
+| RF16 | Evitar regravação de senhas | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1258> |
+| RF17 | Paginação Zabbix | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1110> |
+| RF18 | Severidade do problema Zabbix | Fork sem envio desde 2020 | <https://github.com/momiji/Nagstamon> |
+| RF19 | Instalador Windows lento | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1194> |
+| RF20 | Startup/ownership de layout | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1223> |
+| RF21 | SolarWinds Orion experimental | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/796> |
+| RF22 | MikroTik The Dude experimental | Fork sem envio desde 2014 | <https://github.com/gquadro/Nagstamon> |
+| RF23 | Problemas históricos Nagios/Zabbix | Issues abertas | <https://github.com/HenriWahl/Nagstamon/issues/1230><br><https://github.com/HenriWahl/Nagstamon/issues/1213><br><https://github.com/HenriWahl/Nagstamon/issues/1174> |
+| RF24 | Startup sem monitor acessível | Issues abertas | <https://github.com/HenriWahl/Nagstamon/issues/1127><br><https://github.com/HenriWahl/Nagstamon/issues/1103> |
+| RF25 | Separadores de nomes Zabbix | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1177> |
+| RF26 | Dependências Qt ausentes | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1170> |
+| RF27 | TLS Livestatus | PR fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1221> |
+| RF28 | Filtro IcingaDBWeb/host groups | #1269 aberto; #1231 fechado sem merge | <https://github.com/HenriWahl/Nagstamon/pull/1269><br><https://github.com/HenriWahl/Nagstamon/pull/1231> |
+| RF29 | Checkmk, autenticação e falso vazio | Fork com envio em 2026-07 | <https://github.com/HenriWahl/Nagstamon/compare/master...maximilian1001:master> |
+| RF30 | Conectores antigos Monitos | PRs fechados sem merge; fork sem envio desde 2018 | <https://github.com/studost/Nagstamon><br><https://github.com/HenriWahl/Nagstamon/pull/520><br><https://github.com/HenriWahl/Nagstamon/pull/553> |
+| RF31 | Alertmanager e sessões/identidade | Fork com envio em 2026-02 | <https://github.com/HenriWahl/Nagstamon/compare/master...stearz:master> |
+| RF32 | Redirecionamento Entra/Alertmanager | Fork com envio em 2026-06 | <https://github.com/lunachocken/Nagstamon-entra-alertmanager-fix> |
+| RF33 | Contribuições do proprietário | PRs abertos | <https://github.com/HenriWahl/Nagstamon/pull/1273><br><https://github.com/HenriWahl/Nagstamon/pull/1274><br><https://github.com/HenriWahl/Nagstamon/pull/1275> |
+
+Vários forks não declaram uma licença reconhecida pelo GitHub; a licença precisa ser conferida no próprio arquivo.
+
+### RM — Mercado e documentação técnica
+| Ref. | Fonte e conceitos | Link | Acesso |
+|---|---|---|---|
+| RM01 | Alerta: deduplicação, correlação, tags, ambientes | <https://docs.alerta.io/gettingstarted/tutorial-4-alerts.html> | responde |
+| RM02 | Alerta: API, ciclo de vida, heartbeats | <https://docs.alerta.io/server.html> | responde |
+| RM03 | Alertmanager: agrupamento, roteamento, inhibition, silences | <https://prometheus.io/docs/alerting/latest/alertmanager/><br><https://prometheus.io/docs/alerting/latest/configuration/> | responde |
+| RM04 | Keep AIOps: consolidação, filtros, enriquecimento, workflows e incidentes | <https://github.com/keephq/keep><br><https://www.keephq.dev/> | responde |
+| RM05 | PRTG: hierarquia de dispositivos, favoritos e visão de sensores | <https://www.paessler.com/manuals/prtg-multiboard/devices><br><https://www.paessler.com/manuals/prtg-multiboard/compare-sensors> | responde |
+| RM06 | PagerDuty: ciclo de vida, escalonamento, prioridades, analytics | <https://support.pagerduty.com/> | responde |
+| RM07 | BigPanda: correlação, contexto, topologia e RCA | <https://docs.bigpanda.io/> | responde |
+| RM08 | Thruk: filtros, processos de negócio, relatórios | <https://www.thruk.org/> | responde |
+| RM09 | ilert: plantão, políticas de escalonamento, canais | <https://docs.ilert.com/><br><https://docs.ilert.com/on-call-management-and-escalations/on-call-schedules><br><https://docs.ilert.com/on-call-management-and-escalations/escalation-policies> | responde |
+| RM10 | SIGNL4: alertas, responsabilidade e resposta | <https://www.signl4.com/> | responde |
+| RM11 | incident.io: catálogo, incidentes, passagem e pós-incidente | <https://incident.io/><br><https://docs.incident.io/> | responde |
+| RM12 | Rundeck: jobs parametrizados, workflows e atividade | <https://docs.rundeck.com/docs/manual/jobs/index.html><br><https://docs.rundeck.com/docs/manual/08-activity.html> | responde |
+| RM13 | AWX: automação e controle de execução | <https://ansible.readthedocs.io/projects/awx/> | responde |
+| RM14 | Jira Cloud: REST/webhooks | <https://developer.atlassian.com/cloud/jira/platform/rest/v3/intro><br><https://developer.atlassian.com/cloud/jira/platform/webhooks/> | responde |
+| RM15 | ServiceNow: APIs e ITSM | <https://developer.servicenow.com/> | responde |
+| RM16 | Teams: Workflows/webhooks, cartões e políticas | <https://learn.microsoft.com/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook><br><https://learn.microsoft.com/connectors/teams/> | responde |
+| RM17 | Slack: API e mensagens | <https://api.slack.com/> | responde |
+| RM18 | Datadog: monitoramento e notificações | <https://docs.datadoghq.com/monitors/> | responde |
+| RM19 | Grafana: JSON/Infinity | <https://grafana.com/docs/learning-paths/infinity-json/> | responde |
+| RM20 | Zabbix: API e compatibilidade por versão | <https://www.zabbix.com/documentation/current/en/manual/api> | responde |
+| RM21 | Dynatrace: APIs e observabilidade | <https://docs.dynatrace.com/> | responde |
+| RM22 | Nagios XI: documentação | <https://www.nagios.com/documentation/> | respondeu 404; A VERIFICAR |
+| RM23 | MCP: especificação | <https://modelcontextprotocol.io/> | responde |
+| RM24 | Ollama: execução local | <https://docs.ollama.com/> | respondeu 403; A VERIFICAR |
+| RM25 | Kestra e n8n: workflows e integrações | <https://kestra.io/docs><br><https://docs.n8n.io/> | responde |
+| RM26 | Segurança, OWASP e cadeia de suprimentos | <https://owasp.org/><br><https://osv.dev/><br><https://github.com/pypa/pip-audit><br><https://cyclonedx.org/> | responde |

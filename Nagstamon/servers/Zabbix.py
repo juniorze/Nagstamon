@@ -310,7 +310,7 @@ class ZabbixServer(GenericServer):
                         self.new_hosts[host['name']].services[service['triggerid']].hostid = host['hostid']
                 service_obj.scheduled_downtime = scheduled_downtime
         except ZabbixError as e:
-            return Result(result=e.result, error=e.result.error)
+            return Result(result='ERROR', error=e.result.error, status_code=e.result.status_code)
         except Exception:
             self.isChecking = False
             result, error = self.error(sys.exc_info())
@@ -340,6 +340,14 @@ class ZabbixServer(GenericServer):
     def set_recheck(self, info_dict):
         pass
 
+    def action_confirmed(self, response):
+        return not response.error and isinstance(response.result, dict) and 'result' in response.result
+
+    def action_refused(self, response):
+        # the API answers with HTTP 200 even if it refuses something
+        error = response.result.get('error') if isinstance(response.result, dict) else None
+        return str(error.get('data') or error.get('message') or 'rejected') if isinstance(error, dict) else ''
+
     def _set_acknowledge(self, host, service, author, comment, sticky, notify, persistent, all_services=None):
         if conf.debug_mode is True:
             self.debug(server=self.get_name(), debug=f'Set Acknowledge Host: {host} Service: {service} Sticky: {sticky} persistent: {persistent} All services: {all_services}')
@@ -363,7 +371,9 @@ class ZabbixServer(GenericServer):
                         unclosable_events.add(eventid)
 
         # If events pending of acknowledge, execute ack
-        if len(eventids) > 0:
+        if not eventids:
+            return Result(result='ERROR', error='this problem has no event which could be acknowledged')
+        else:
             # actions is a bitmask with values:
             # 1 - close problem
             # 2 - acknowledge event
@@ -393,7 +403,7 @@ class ZabbixServer(GenericServer):
                                                'action': closable_actions
                                            }),
                 )
-                self.api_request(
+                data = self.api_request(
                     self.generate_cgi_data('event.acknowledge',
                                            {
                                                'eventids': list(unclosable_events),
@@ -405,7 +415,7 @@ class ZabbixServer(GenericServer):
                 if sticky:
                     actions |= 1
                 try:
-                    self.api_request(
+                    data = self.api_request(
                         self.generate_cgi_data('event.acknowledge',
                                                {
                                                    'eventids': list(eventids),
@@ -415,10 +425,10 @@ class ZabbixServer(GenericServer):
                     )
                 except RuntimeError as e:
                     if "Incorrect user name or password or account is temporarily blocked" in str(e):
-                        self.error(str(e))
-                        return
+                        return Result(result='ERROR', error=str(e))
                     else:
                         raise e
+            return Result(result=data, status_code=200)
 
     def _set_downtime(self, hostname, service, author, comment, fixed, start_time, end_time, hours, minutes):
         # Check if there is an associated Application tag with this trigger/item
@@ -428,8 +438,7 @@ class ZabbixServer(GenericServer):
                 triggerid = self.hosts[hostname].services[host_service].triggerid
                 break
         if self.hosts[hostname].hostid is None:
-            self.error("Host ID is None for " + hostname)
-            return
+            return Result(result='ERROR', error='host id is unknown for ' + hostname)
         hostids = [self.hosts[hostname].hostid]
 
         if fixed == 1:
@@ -454,12 +463,14 @@ class ZabbixServer(GenericServer):
             body['description'] = f"{body['description']}(Nagstamon): {comment}"
             body['name'] = f'{hostname}: {service}'
         try:
-            self.api_request(
+            data = self.api_request(
                 self.generate_cgi_data('maintenance.create', body)
             )
+            return Result(result=data, status_code=200)
         except ValueError as e:
             if "already exists" in str(e).lower():
                 self.debug(server=self.get_name(), debug=f"Maintanence with name {body['name']} already exists")
+                return Result(result='ERROR', error=f"a maintenance with the name {body['name']} already exists")
             else:
                 raise e
 

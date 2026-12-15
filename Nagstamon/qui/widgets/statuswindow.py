@@ -19,10 +19,10 @@ from os import sep
 from pathlib import Path
 from subprocess import Popen
 import sys
+from time import monotonic
 from sys import stdout
 from time import (sleep,
                   time)
-from traceback import print_exc
 
 from Nagstamon.config import (AppInfo,
                               conf,
@@ -32,8 +32,10 @@ from Nagstamon.config import (AppInfo,
                               OS_NON_LINUX,
                               OS_WINDOWS,
                               RESOURCES, debug_queue)
+from Nagstamon.custom_actions import event_command
 from Nagstamon.helpers import (STATES,
                                STATES_SOUND)
+from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.qui.constants import DUMMY_COLUMN, WINDOW_FLAGS
 from Nagstamon.qui.globals import (dbus_connection,
                                    statuswindow_properties)
@@ -62,7 +64,10 @@ from Nagstamon.qui.widgets.server_vbox import ServerVBox
 from Nagstamon.qui.widgets.statusbar import StatusBar
 from Nagstamon.qui.widgets.toparea import TopArea
 from Nagstamon.qui.widgets.treeview import (stop_worker_thread,
+                                             stop_worker_threads,
+                                             WORKER_THREAD_WAIT_TIMEOUT,
                                             treeviews)
+from Nagstamon.shutdown import stop_services
 from Nagstamon.servers import (get_enabled_servers,
                                get_status_count,
                                servers)
@@ -301,15 +306,6 @@ class StatusWindow(QWidget):
 
         self.create_server_vboxes()
 
-        # connect status window server vboxes to systray
-        for server_vbox in self.servers_vbox.children():
-            if 'server' in server_vbox.__dict__.keys():
-                # tell systray after table was refreshed
-                server_vbox.table.worker.new_status.connect(self.injected_systrayicon.show_state)
-                # show error icon in systray
-                server_vbox.table.worker.show_error.connect(self.injected_systrayicon.set_error)
-                server_vbox.table.worker.hide_error.connect(self.injected_systrayicon.reset_error)
-
         self.servers_scrollarea_widget.setLayout(self.servers_vbox)
         self.servers_scrollarea.setWidget(self.servers_scrollarea_widget)
         self.servers_scrollarea.setWidgetResizable(True)
@@ -356,19 +352,21 @@ class StatusWindow(QWidget):
         """
         delete volatile widgets and initialize them again
         """
+        pairs = []
         # stop both workers
         if hasattr(self, 'worker'):
-            self.worker.running = False
-            self.worker.finish.emit()
+            pairs.append((self.worker, self.worker_thread))
         if hasattr(self, 'worker_notification'):
-            self.worker_notification.running = False
-            self.worker_notification.finish.emit()
-        # remove all server vboxes
+            pairs.append((self.worker_notification, self.worker_notification_thread))
+        # remove all server vboxes - stuck workers are left behind instead of freezing the window
         if hasattr(self, 'servers_vbox'):
             for vbox in self.servers_vbox.children():
                 if hasattr(vbox, 'table') and hasattr(vbox.table, 'worker'):
-                    vbox.table.worker.finish.emit()
+                    pairs.append((vbox.table.worker, vbox.table.worker_thread))
+                    if vbox.table in treeviews:
+                        treeviews.remove(vbox.table)
                 vbox.deleteLater()
+        stop_worker_threads(pairs)
         # initialize all volatile widgets
         self.initialize()
 
@@ -643,6 +641,11 @@ class StatusWindow(QWidget):
             server_vbox.table.worker.new_status.connect(self.statusbar.summarize_states)
             server_vbox.table.worker.new_status.connect(self.raise_window_on_all_desktops)
 
+            # tell systray after table was refreshed - also for monitors added or edited later
+            server_vbox.table.worker.new_status.connect(self.injected_systrayicon.show_state)
+            server_vbox.table.worker.show_error.connect(self.injected_systrayicon.set_error)
+            server_vbox.table.worker.hide_error.connect(self.injected_systrayicon.reset_error)
+
             # if problems go themselves there is no need to notify user anymore
             server_vbox.table.worker.problems_vanished.connect(self.worker_notification.stop)
 
@@ -702,12 +705,26 @@ class StatusWindow(QWidget):
         """
         delete VBox for server with given name - called by signal from settings dialog
         """
+        self.remove_server_vbox(name)
+
+    def remove_server_vbox(self, name):
+        """
+        remove at once - a worker which is stuck in a request is left behind and ends on its own
+        """
         for vbox in self.servers_vbox.children():
-            if vbox.server.name == name:
-                # stop thread by falsificate running flag
-                vbox.table.worker.running = False
-                vbox.table.worker.finish.emit()
+            if getattr(vbox, 'server', None) is not None and vbox.server.name == name:
+                vbox.server.enabled = False
+                vbox.table.finish_worker_thread()
+                self.servers_vbox.removeItem(vbox)
+                vbox.delete()
                 break
+        # nothing of the removed monitor should be left in counts, errors and notifications
+        if statuswindow_properties.notifying_server == name:
+            self.worker_notification.stop()
+        self.statusbar.reset_error()
+        self.statusbar.summarize_states()
+        self.injected_systrayicon.reset_error()
+        self.injected_systrayicon.show_state()
 
     @Slot()
     def show_window_after_checking_for_clicking(self):
@@ -809,6 +826,7 @@ class StatusWindow(QWidget):
             for vbox in self.servers_vbox.children():
                 if vbox.server.all_ok and \
                         vbox.server.status == '' and \
+                        vbox.server.source_state != 'UNKNOWN' and \
                         not vbox.server.refresh_authentication and \
                         not vbox.server.tls_error:
                     statuswindow_properties.status_ok = True
@@ -836,7 +854,8 @@ class StatusWindow(QWidget):
                     if not vbox.server.all_ok:
                         vbox.show_all()
                     # show at least server vbox header to notify about connection or other errors
-                    elif vbox.server.status != '' or vbox.server.refresh_authentication or vbox.server.tls_error:
+                    elif vbox.server.status != '' or vbox.server.refresh_authentication or vbox.server.tls_error or \
+                            vbox.server.source_state == 'UNKNOWN':
                         vbox.show_only_header()
                     elif vbox.server.all_ok and vbox.server.status == '':
                         vbox.hide_all()
@@ -1371,7 +1390,7 @@ class StatusWindow(QWidget):
 
             # manipulate server thread counter so get_status loop will refresh when next looking
             # at thread counter
-            server.thread_counter = conf.update_interval_seconds + 1
+            server.request_poll()
 
     @Slot(dict)
     def desktop_notification(self, current_status_count):
@@ -1444,15 +1463,7 @@ class StatusWindow(QWidget):
     @Slot(str)
     def remove_previous_server_vbox(self, previous_server_name):
         # remove old server vbox from the status window if still running
-        for vbox in self.servers_vbox.children():
-            if vbox.server.name == previous_server_name:
-                # disable server
-                vbox.server.enabled = False
-                # stop thread by falsificate running flag
-                vbox.table.worker.running = False
-                vbox.table.worker.finish.emit()
-                # nothing more to do
-                break
+        self.remove_server_vbox(previous_server_name)
 
     @Slot()
     def decrease_shown_timestamp(self):
@@ -1477,27 +1488,32 @@ class StatusWindow(QWidget):
         if self.workers_shut_down:
             return
         self.workers_shut_down = True
+        # one time limit for everything, however many monitors are stuck
+        deadline = monotonic() + WORKER_THREAD_WAIT_TIMEOUT
 
-        # stop statuswindow workers - the running flag has to be cleared first, otherwise
-        # the workers just schedule themselves again
+        pairs = []
         if hasattr(self, 'worker'):
-            self.worker.running = False
-            self.worker.finish.emit()
+            pairs.append((self.worker, self.worker_thread))
         if hasattr(self, 'worker_notification'):
-            self.worker_notification.running = False
-            self.worker_notification.finish.emit()
-
-        # tell all treeview threads to stop - iterating over the registry instead of the
-        # layout because sort_server_vboxes() may have dropped ServerVBoxes which still
-        # own a running worker thread
+            pairs.append((self.worker_notification, self.worker_notification_thread))
+        # iterating over the registry instead of the layout because sort_server_vboxes() may
+        # have dropped ServerVBoxes which still own a running worker thread
         for treeview in list(treeviews):
             try:
-                treeview.worker.running = False
-                treeview.worker.finish.emit()
+                pairs.append((treeview.worker, treeview.worker_thread))
             except RuntimeError:
                 # underlying C++ object might be gone already
-                if treeview in treeviews:
-                    treeviews.remove(treeview)
+                pass
+        treeviews.clear()
+        # all of them are told first, then waited for together
+        for worker, worker_thread in pairs:
+            worker.running = False
+            worker_thread.quit()
+
+        # services in other threads - commands may finish and be logged, nothing new starts
+        stop_services(deadline)
+
+        stop_worker_threads(pairs, max(deadline - monotonic(), 0))
 
     @Slot()
     def exit(self):
@@ -1615,6 +1631,10 @@ class StatusWindow(QWidget):
             # notification action would only delay the quit
             if not self.running:
                 return
+            # the monitor may have been deleted meanwhile
+            notifying = servers.get(server_name)
+            if notifying is None:
+                return
             if conf.notification:
                 # only if not notifying yet or the current state is worse than the prior AND
                 # only when the current state is configured to be honking about
@@ -1671,46 +1691,39 @@ class StatusWindow(QWidget):
                 if conf.notification_actions is True and conf.notification_custom_action is True:
                     # temporarily used to collect executed events
                     events_list = []
-                    events_string = ''
 
                     # if no single notifications should be used (default) put all events into one string, separated by separator
                     if conf.notification_custom_action_single is False:
                         for server in get_enabled_servers():
                             # list comprehension only considers events which are new, ergo True
                             events_list += [k for k, v in
-                                            server.events_notification.items() if v is True]
-
-                        # create string for no-single-event-notification of events separated by separator
-                        events_string = conf.notification_custom_action_separator.join(events_list)
+                                            list(server.events_notification.items()) if v is True]
 
                         # clear already notified events setting them to False
                         for server in get_enabled_servers():
                             for event in [k for k, v in
-                                          server.events_notification.items() if v is True]:
+                                          list(server.events_notification.items()) if v is True]:
                                 server.events_notification[event] = False
                     else:
                         for server in get_enabled_servers():
-                            for event in [k for k, v in server.events_notification.items() if v is True]:
-                                custom_action_string = conf.notification_custom_action_string.replace('$EVENT$',
-                                                                                                      '$EVENTS$')
-                                custom_action_string = custom_action_string.replace('$EVENTS$', event)
+                            for event in [k for k, v in list(server.events_notification.items()) if v is True]:
+                                custom_action_string = event_command(conf.notification_custom_action_string, [event], '')
                                 # execute action
                                 self.execute_action(server_name, custom_action_string)
                                 # clear already notified events setting them to False
                                 server.events_notification[event] = False
 
                     # if events got filled display them now
-                    if events_string != '':
-                        # in case a single action per event has to be executed
-                        custom_action_string = conf.notification_custom_action_string.replace('$EVENT$', '$EVENTS$')
+                    if events_list:
                         # insert real event(s)
-                        custom_action_string = custom_action_string.replace('$EVENTS$', events_string)
+                        custom_action_string = event_command(conf.notification_custom_action_string, events_list,
+                                                             conf.notification_custom_action_separator)
                         # execute action
                         self.execute_action(server_name, custom_action_string)
                 else:
                     # set all events to False to ignore them in the future
-                    for event in servers[server_name].events_notification:
-                        servers[server_name].events_notification[event] = False
+                    for event in list(notifying.events_notification):
+                        notifying.events_notification[event] = False
 
                 # repeated sound
                 # only let one enabled server play sound to avoid a larger cacophony
@@ -1749,5 +1762,6 @@ class StatusWindow(QWidget):
             execute custom action
             """
             if conf.debug_mode:
-                servers[server_name].debug(debug='NOTIFICATION: ' + custom_action_string)
+                servers[server_name].debug(debug='NOTIFICATION: ' + custom_action_string) \
+                    if server_name in servers else None
             Popen(custom_action_string, shell=True)

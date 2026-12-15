@@ -18,7 +18,6 @@
 from os import (environ,
                 sep)
 from sys import stdout
-from traceback import print_exc
 
 from Nagstamon.config import (AppInfo,
                               conf,
@@ -26,6 +25,7 @@ from Nagstamon.config import (AppInfo,
                               OS,
                               OS_MACOS,
                               RESOURCES, OS_NON_LINUX)
+from Nagstamon.log_sanitizer import print_exc, sanitize
 from Nagstamon.qui.globals import (resource_files,
                                    statuswindow_properties)
 from Nagstamon.qui.qt import (QCursor,
@@ -40,7 +40,9 @@ from Nagstamon.qui.qt import (QCursor,
                               Signal,
                               Slot)
 from Nagstamon.qui.widgets.icon import QIconWithFilename
-from Nagstamon.servers import get_worst_status
+from Nagstamon.servers import (get_errors,
+                               get_unasked,
+                               get_worst_status)
 
 
 class SystemTrayIcon(QSystemTrayIcon):
@@ -60,7 +62,7 @@ class SystemTrayIcon(QSystemTrayIcon):
     def __init__(self):
         # debug environment variables
         if conf.debug_mode:
-            for environment_key, environment_value in environ.items():
+            for environment_key, environment_value in sanitize(dict(environ)).items():
                 debug_queue.append(f'DEBUG: Environment variable: {environment_key}={environment_value}')
 
         # initialize systray icon
@@ -74,9 +76,9 @@ class SystemTrayIcon(QSystemTrayIcon):
         self.icons['EMPTY'] = QIconWithFilename(f'{RESOURCES}{sep}nagstamon_systrayicon_empty.svg')
         # little workaround to match statuswindow.worker_notification.worst_notification_status
         self.icons['UP'] = self.icons['OK']
-        # default icon is OK
+        # default icon is OK, but only if there is nothing to ask
         if conf.icon_in_systray:
-            self.setIcon(self.icons['OK'])
+            self.setIcon(self.icons['UNKNOWN' if get_unasked() else 'OK'])
 
         # store icon for flashing
         self.current_icon = None
@@ -222,6 +224,8 @@ class SystemTrayIcon(QSystemTrayIcon):
         """
         if not self.error_shown:
             worst_status = get_worst_status()
+            if worst_status == 'UP' and get_unasked():
+                worst_status = 'UNKNOWN'
             self.setIcon(self.icons[worst_status])
             # set current icon for flashing
             self.current_icon = self.icons[worst_status]
@@ -273,4 +277,5 @@ class SystemTrayIcon(QSystemTrayIcon):
 
     @Slot()
     def reset_error(self):
-        self.error_shown = False
+        # other servers might still have an error
+        self.error_shown = get_errors()

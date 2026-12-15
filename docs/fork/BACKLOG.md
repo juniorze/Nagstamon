@@ -1,0 +1,2048 @@
+# Backlog
+
+Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
+
+**Escopo:** 133 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133. Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+
+## Regras
+- O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
+- `B-012` (com hífen) é item deste backlog. `B12` (sem hífen) é ID de origem do benchmark e só aparece em *Origem* e na matriz.
+- Um item novo usa o modelo abaixo. Complexidade é preliminar e relativa: S, M ou L.
+- As dependências são **hipóteses** de planejamento, a confirmar ao detalhar cada fase. Dependência não satisfeita impede o item, não o pacote inteiro.
+- A fase indicada em cada item é o pacote de entrega descrito em [PACOTES.md](PACOTES.md).
+- A evidência vem de leitura do código em `417bd3e1`. Nenhum teste foi executado para a consolidação; o resultado posterior está em [BASELINE.md](BASELINE.md).
+- Referências de estudo não autorizam copiar código nem garantem API, licença ou compatibilidade.
+- IMPLEMENTADO exige evidência no código; VALIDADO exige também registro de validação.
+
+```
+### B-nnn — Título
+Fase · Prioridade · Complexidade · Estado
+- **Problema:**
+- **Comportamento esperado:**
+- **Limites:**
+- **UX mínima:**
+- **Valor:**
+- **Dependências:** (IDs)
+- **Risco de regressão:**
+- **Aceite:**
+- **Testes futuros:**
+- **Evidência:**
+- **Origem:**
+```
+
+## Fase 0A — Baseline verificável
+
+### B-131 — Baseline verificável
+Fase 0A · P0 · S · VALIDADO
+- **Problema:** o inventário atual foi feito só por leitura.
+- **Comportamento esperado:** registrar versões, suíte de testes, falhas preexistentes e comandos oficiais.
+- **Limites:** sem corrigir nada; exige autorização própria.
+- **UX mínima:** nenhuma.
+- **Valor:** separa regressão de falha antiga.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** nenhum.
+- **Aceite:** resultado ligado a um commit, com contagem, falhas e pulos.
+- **Testes futuros:** comandos do `FORK.md`, em perfil descartável.
+- **Evidência:** [inventário](ARQUITETURA.md#capacidades-confirmadas) de 2026-12-13 e [baseline](BASELINE.md) de 2026-12-14.
+- **Origem:** T01
+
+## Fase 1A — Sanitização de logs
+
+### B-015 — Sanitização central de logs
+Fase 1A · P0 · M · IMPLEMENTADO
+- **Problema:** logs de diagnóstico podem conter dados de autenticação se o mascaramento não cobrir todos os formatos.
+- **Comportamento esperado:** um único ponto mascara credenciais em estruturas aninhadas, JSON, URLs, cabeçalhos, cookies, proxies, exceções e respostas de login; conteúdo que não puder ser sanitizado é omitido.
+- **Limites:** age só no registro; os dados enviados ao monitor não mudam.
+- **UX mínima:** nenhuma.
+- **Valor:** permite compartilhar logs para suporte.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; log pobre demais atrapalha o diagnóstico.
+- **Aceite:** nenhum segredo fictício aparece no log, inclusive com JSON inválido; o payload original permanece idêntico.
+- **Testes futuros:** fixtures por formato e por conector, com segredos fictícios.
+- **Evidência:** `Nagstamon/log_sanitizer.py`, ligado à `debug_queue`, aos rastros de exceção, ao `automation.log`, ao `agent_actions.log` e ao log do *Zabbix (problem based)*. Testes em `tests/test_log_sanitizer.py` e prova com o aplicativo em modo debug, servidor local e segredos fictícios. Falta o uso com monitores reais.
+- **Limites conhecidos:** segredo em texto livre, sem nome ou formato reconhecível, não é detectado; valor sem aspas é mascarado até o primeiro espaço. Erros do Qt e de threads não tratadas vão só ao console. Arquivos de log antigos não são limpos.
+- **Auditoria de cobertura:** revisar caminhos genéricos, Zabbix, API local, MCP, Telegram e automação.
+- **Origem:** F01 · Estudo: RF01
+
+## Fase 1B — TLS
+
+### B-016 — TLS consistente em todos os caminhos
+Fase 1B · P0 · M · IMPLEMENTADO
+- **Problema:** a política TLS configurada precisa valer para toda requisição, autenticada ou não.
+- **Comportamento esperado:** validação ligada por padrão, CA personalizada respeitada e exceção só por escolha explícita, com aviso.
+- **Limites:** sem recuo automático para conexão não verificada; a opção atual de ignorar certificado continua existindo.
+- **UX mínima:** aviso junto da opção existente no diálogo do servidor.
+- **Valor:** protege credenciais e dados em trânsito.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; ambientes com certificado inválido passam a ver o erro.
+- **Aceite:** todos os métodos e tipos de sessão seguem a mesma política; certificado inválido é recusado sem a exceção explícita.
+- **Testes futuros:** servidor local com certificado válido, inválido e CA própria, em GET, POST, método explícito e multipart.
+- **Evidência:** `GenericServer.tls_verify()` é a única política, usada por Nagios, Zabbix, Zabbix (problem based) e Dynatrace. Testes em `tests/test_tls.py`, com CA e servidores HTTPS locais: certificado válido, desconhecido, expirado, de outro endereço e exceção explícita. Falta o uso com monitores reais.
+- **Limites conhecidos:** o login web (Qt WebEngine) não aceita CA personalizada e recusa o certificado. Zabbix (problem based) continua sem proxy próprio.
+- **Origem:** F02 · Estudo: RF27
+
+## Fase 1C — Acesso, segredos e scripts
+
+### B-001 — Conferir o código contra os requisitos de segurança
+Fase 1C · P0 · M · IMPLEMENTADO
+- **Problema:** os requisitos estavam escritos, mas o código não tinha sido conferido item a item.
+- **Comportamento esperado:** cada requisito classificado como atendido, parcial ou não atendido, com evidência; cada lacuna vira um item próprio.
+- **Limites:** fora do escopo: corrigir durante a conferência; publicar detalhes exploráveis.
+- **UX mínima:** nenhuma.
+- **Valor:** define o que bloqueia as fases seguintes.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** nenhum, pois é só leitura.
+- **Aceite:** todos os requisitos de [SEGURANCA.md](SEGURANCA.md) classificados; detalhes sensíveis entregues ao dono fora do repositório.
+- **Testes futuros:** não se aplica.
+- **Evidência:** classificação em [SEGURANCA.md](SEGURANCA.md#conferência-do-código-2026-12-14), com as lacunas ligadas aos seus itens. A lacuna sem item virou B-133.
+- **Complemento do catálogo:** inclui auditoria de CVEs (pip-audit ou OSV), licenças e varredura de segredos, com versão, fonte, mitigação e risco residual. Nenhum segredo é impresso no relatório.
+- **Origem:** T06 · Estudo: RM26
+
+### B-017 — Segredos em repouso e gravação no keyring
+Fase 1C · P0 · M · IMPLEMENTADO
+- **Problema:** senhas são regravadas a cada salvamento, e falta uma política única para arquivos locais, rotação e remoção.
+- **Comportamento esperado:** grava só o que mudou; migra uma vez; permissões restritas nos arquivos locais; remoção e rotação refletidas no keyring.
+- **Limites:** sem cache persistente de segredos; não ignorar revogação feita fora do aplicativo. F23 é P1 e vira P0 se houver exposição.
+- **UX mínima:** aviso quando o keyring não está disponível e há recuo para ofuscação.
+- **Valor:** menos exposição e salvamento mais rápido.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** alto; erro pode fazer o usuário perder senhas salvas.
+- **Aceite:** salvar sem mudança não grava no keyring; nenhum segredo em claro no perfil; perfil antigo continua abrindo.
+- **Testes futuros:** keyring simulado com gravação, falha, rotação, remoção e migração.
+- **Evidência:** `config.py` consulta o keyring e só grava o que mudou; remove as entradas de monitores apagados ou alterados; se o keyring recusa uma senha, só ela vai ofuscada para o perfil, e a interface avisa. Testes em `tests/test_keyring.py`, com keyring simulado. Falta o uso com o cofre real do Windows.
+- **Limites conhecidos:** as entradas são por usuário e endereço, então dois perfis com o mesmo monitor compartilham a senha. Permissões restritas nos arquivos são aplicadas no Linux e no macOS (teste não executado no Windows); no Windows valem as da pasta do usuário. Desligar o keyring não apaga o que já está nele.
+- **Auditoria de cobertura:** inclui segredos em exportações e no arquivo de acesso da API local, sem ler nem exibir valores durante a revisão.
+- **Origem:** T02, F23 · Estudo: RF16
+
+### B-018 — Autorização por capacidade na API local e no MCP
+Fase 1C · P0 · M · IMPLEMENTADO
+- **Problema:** um único token concede leitura e escrita.
+- **Comportamento esperado:** escopos separados, com autorização no núcleo, limites de frequência e de entrada, validação de origem e proteção contra replay.
+- **Limites:** escuta só em loopback; cliente MCP por stdio não é confiável por definição.
+- **UX mínima:** escolher "somente leitura" ou "leitura e ações" em *Integrations*.
+- **Valor:** um agente pode consultar sem poder alterar o monitor.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; clientes já configurados precisam continuar funcionando.
+- **Aceite:** operação sem escopo é negada e auditada; token inválido, replay e excesso são recusados.
+- **Testes futuros:** matriz de escopo por operação, com servidor simulado.
+- **Evidência:** `agent_api_access` (`read` ou `actions`) é verificado em `agent_api.py` a cada ação; valor desconhecido só permite leitura. Cada ação exige um `X-Request-Id` novo. `Origin`, `Host` e `Content-Type` são conferidos, e há limite por minuto (300 leituras, 60 ações). Testes em `tests/test_access.py`.
+- **Compatibilidade:** o padrão é leitura e ações, como antes. Um cliente MCP aberto antes da atualização precisa ser reiniciado para enviar ações. O escopo vale para todos os clientes, porque o token é único.
+- **Auditoria de cobertura:** inclui CSRF quando aplicável e negação por estado incerto da fonte.
+- **Origem:** T03 · Estudo: RM23, RM26
+
+### B-019 — Segurança das ações pelo Telegram
+Fase 1C · P0 · M · IMPLEMENTADO
+- **Problema:** a autorização é por chat; num grupo, o autor da ação não fica identificado.
+- **Comportamento esperado:** registrar o autor quando disponível, vincular a confirmação à ação e ao prazo, e limitar a frequência.
+- **Limites:** não substitui a política de escopos do núcleo.
+- **UX mínima:** opção de usuários permitidos em *Integrations*.
+- **Valor:** ação rastreável a uma pessoa.
+- **Dependências:** B-018.
+- **Risco de regressão:** baixo.
+- **Aceite:** chat, usuário ou código inválido não executa; clique repetido não duplica o comando.
+- **Testes futuros:** transporte simulado com repetição, expiração e autor não permitido.
+- **Evidência:** `telegram_user_ids` limita quem envia comandos; só quem pediu confirma; o registro leva chat e usuário; há limite de 20 comandos por minuto e por chat. Testes em `tests/test_access.py`, com transporte simulado. Falta o uso com um bot real (B-013).
+- **Compatibilidade:** sem usuários cadastrados, todos dos chats permitidos continuam podendo comandar.
+- **Origem:** T04 · Estudo: RM26
+
+### B-020 — Execução segura de scripts e ações
+Fase 1C · P0 · L · IMPLEMENTADO
+- **Problema:** dados vindos de alertas são entradas não confiáveis e podem chegar a comandos locais.
+- **Comportamento esperado:** esquema validado, argumentos estruturados, executáveis permitidos, ambiente mínimo, limites de tempo e saída, e auditoria.
+- **Limites:** preservar as automações e ações já aprovadas pelo usuário, com migração assistida.
+- **UX mínima:** aviso ao salvar uma ação que não atende à política.
+- **Valor:** alertas não viram vetor de execução.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** alto; ações personalizadas existentes podem depender do comportamento atual.
+- **Aceite:** entrada malformada é recusada sem efeito colateral; regras válidas continuam rodando.
+- **Testes futuros:** conjunto de entradas hostis fictícias em scripts inofensivos.
+- **Evidência:** `custom_actions.py` limpa o texto do alerta antes de colocá-lo num comando. `automation.py` valida os tipos das regras, limita saída e fila, encerra também os programas abertos pelo script e aceita `allowed_paths` e `minimal_environment`. Testes em `tests/test_custom_actions.py`, `tests/test_automation.py` e `tests/test_access_gui.py`.
+- **Compatibilidade:** ações existentes continuam rodando no shell, com o modelo escrito pelo usuário. Nos valores vindos do alerta, os caracteres especiais do shell viram `_`. `allowed_paths` e `minimal_environment` são opcionais e vêm desligados. Campo desconhecido numa regra só gera aviso em `automation.log`; valor inválido desativa a regra.
+- **Auditoria de cobertura:** inclui lista de caminhos autorizados e aprovação prévia.
+- **Origem:** T05 · Estudo: RM26
+
+### B-004 — Canal de segurança do fork
+Fase 1C · P1 · S · PARCIAL
+- **Situação:** o dono escolheu o relato privado do GitHub (D16), e o `SECURITY.md` foi escrito. Falta o dono ativar o recurso no repositório, publicar o arquivo e testar o envio.
+- **Problema:** o `SECURITY.md` herdado indica o contato e as versões do projeto oficial, que não responde pelo código do fork.
+- **Comportamento esperado:** canal privado próprio, versões suportadas e orientação de quando avisar o oficial.
+- **Limites:** fora do escopo: prometer prazo de resposta.
+- **UX mínima:** nenhuma.
+- **Valor:** falhas do fork chegam a quem pode corrigi-las, sem exposição pública.
+- **Dependências:** o dono escolher o canal.
+- **Risco de regressão:** nenhum.
+- **Aceite:** `SECURITY.md` com canal testado e crédito ao contato oficial.
+- **Testes futuros:** envio de mensagem de teste pelo canal.
+- **Evidência:** [`SECURITY.md`](../../SECURITY.md).
+- **Origem:** roadmap anterior ou inspeção de 2026-12-13
+
+## Fase 1D — Downtime, GMUD e resultado das ações
+
+### B-002 — Resultado confiável das ações
+Fase 1D · P0 · M · IMPLEMENTADO
+- **Problema:** API, MCP e Telegram podem informar sucesso para ação que o conector não oferece ou que o monitor não confirmou.
+- **Comportamento esperado:** conectores declaram as ações suportadas; ação não suportada é recusada; o resultado é confirmado, falhou, desconhecido ou cancelado.
+- **Limites:** fora do escopo: dar a todos os conectores as mesmas ações; repetir ações automaticamente.
+- **UX mínima:** a mensagem de retorno diferencia os quatro resultados.
+- **Valor:** o analista não presume um downtime ou reconhecimento que não existe.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; altera a resposta usada por API, MCP e Telegram.
+- **Aceite:** recheck no Zabbix e qualquer ação no Zabbix ProblemBased são recusados com mensagem clara; resposta de erro do monitor nunca vira sucesso; a auditoria registra o resultado real.
+- **Testes futuros:** conectores simulados com ação suportada, não suportada, erro HTTP e resposta sem confirmação.
+- **Evidência:** `run_action()` recusa o que não está em `MENU_ACTIONS` e devolve `outcome`; cada conector diz como reconhece confirmação e recusa (`action_confirmed`, `action_refused`). A auditoria registra `outcome` (confirmed, failed, unknown ou cancelled), e `ok` só é verdadeiro com confirmação. Testes em `tests/test_action_results.py`, com monitores simulados.
+- **Limites conhecidos:** ações feitas pela janela não mostram o resultado, como antes. No reconhecimento de vários serviços de uma vez, só disponível na janela, vale a resposta do primeiro comando.
+- **Complemento do catálogo:** a repetição segura e a reconciliação de resposta perdida ficam em B-022.
+- **Origem:** roadmap anterior ou inspeção de 2026-12-13
+
+### B-005 — Downtime automático e escalada para CRITICAL
+Fase 1D · P0 · M · IMPLEMENTADO
+- **Problema:** o downtime iniciado por `WARNING` continua valendo se o serviço passar a `CRITICAL`, e o Nagios suprime a notificação. O comportamento está no guia do usuário, mas o risco não foi avaliado.
+- **Comportamento esperado:** decisão registrada sobre como tratar a escalada.
+- **Limites:** fora do escopo: mudar o comportamento antes da decisão do dono.
+- **UX mínima:** se aprovado, sinalizar na tabela o crítico que está em downtime automático.
+- **Valor:** evita que um incidente real passe despercebido à noite.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** alto; envolve comandos enviados ao monitor.
+- **Aceite:** decisão em [DECISOES.md](DECISOES.md), com fuso, horário de verão e falha de envio considerados.
+- **Testes futuros:** transição `WARNING` → `CRITICAL` simulada dentro da janela.
+- **Evidência:** decisão D17. `AutomaticDowntime.is_escalation()` reconhece o crítico coberto pela regra noturna; ele ignora o filtro de manutenção, aparece marcado na tabela e gera notificação e alerta no Telegram. Nenhum comando novo vai ao monitor. Testes em `tests/test_action_results.py`.
+- **Limites conhecidos:** só funciona com o aplicativo aberto. Os demais filtros e os estados escolhidos em *Notifications* continuam valendo.
+- **Complemento do catálogo:** distinguir supressão na fonte de snooze local (B-041); simular manutenção legítima, falha de comunicação e fim da janela. Nada muda no monitor sem decisão auditada.
+- **Origem:** T07
+
+### B-021 — Segurança do downtime por GMUD
+Fase 1D · P0 · M · IMPLEMENTADO
+- **Problema:** fuso, horário de verão, sobreposição e falha parcial podem ampliar ou perder a janela.
+- **Comportamento esperado:** janela, escopo e término previsíveis, com falha parcial reconciliada.
+- **Limites:** manter os três cadastros, as palavras-chave e os estados atuais.
+- **UX mínima:** prévia dos serviços atingidos antes de ativar.
+- **Valor:** mudança coberta sem silenciar o que está fora dela.
+- **Dependências:** B-002.
+- **Risco de regressão:** alto; envia comandos ao monitor.
+- **Aceite:** nada fora do escopo é atingido; término respeitado na virada de horário; tempo esgotado não gera segunda escrita.
+- **Testes futuros:** relógio simulado, sobreposição, duplicata e resposta perdida.
+- **Evidência:** falha antes do envio é repetida nas coletas seguintes, até 3 tentativas por janela, mesmo após reiniciar; comando enviado nunca é repetido. O término segue o relógio local na virada de horário de verão. A aba *GMUD* lista os alertas atuais atingidos e pede confirmação acima de 7 dias. Testes em `tests/test_action_results.py` e `tests/test_access_gui.py`.
+- **Limites conhecidos:** a prévia só conhece os alertas abertos, não todos os serviços do monitor. Se o Nagios estiver em outro fuso, a virada de horário dele não é conhecida.
+- **Auditoria de cobertura:** inclui autorização e limites de duração por cadastro.
+- **Origem:** T08 · Estudo: RF33
+
+## Fase 2A — Estado da fonte e snapshots
+
+### B-024 — Saúde da fonte e proteção contra falso OK
+Fase 2A · P0 · L · IMPLEMENTADO
+- **Problema:** falha, filtro ou resposta vazia podem parecer ausência de problemas.
+- **Comportamento esperado:** separar saúde da fonte, autenticação, atualidade e estado técnico; manter o último snapshot válido; distinguir vazio válido de erro.
+- **Limites:** não inventar saúde do backend quando a API não a fornece.
+- **UX mínima:** horário da última coleta válida e indicação ERROR, STALE, AUTH ERROR ou UNKNOWN.
+- **Valor:** o analista confia no verde.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** alto; afeta contadores, cores e notificações.
+- **Aceite:** falha não remove incidente nem gera resolução; ações ficam bloqueadas em estado incerto, conforme a política.
+- **Testes futuros:** sequências de coleta boa, falha, vazio válido, filtro e recuperação.
+- **Evidência:** `GenericServer.source_state` informa OK, STALE, AUTH ERROR, ERROR ou UNKNOWN, e `last_success` guarda o horário da última coleta válida. Uma coleta com falha não altera alertas, contadores, eventos nem automação. Testes em `tests/test_source_state.py`: falha, recuperação e vazio válido nos quatro conectores, com servidor HTTP local. Falta o uso com monitores reais.
+- **Política de ações:** API local, MCP, Telegram e downtime automático recusam ações enquanto o estado não for OK. Ações manuais na janela continuam liberadas, com o aviso visível.
+- **Limites conhecidos:** vazio causado por falta de permissão no monitor não é detectável. Atraso do próprio monitor não é medido. Coleta que nunca termina depende de B-023. Linha ilegível na página do Nagios é ignorada, como antes.
+- **Auditoria de cobertura:** T11 tem prioridade P1 na origem; a saúde do backend pode ser entregue depois da proteção contra falso OK.
+- **Origem:** F04, T11 · Estudo: RF29, RF12, RM02
+
+## Fase 2B — Polling e isolamento
+
+### B-133 — Limites de resposta e redirecionamentos
+Fase 2B · P1 · S · IMPLEMENTADO
+- **Problema:** as conexões com os monitores têm tempo limite, mas não limite de tamanho da resposta nem política própria de redirecionamento.
+- **Comportamento esperado:** limite de tamanho com erro claro; redirecionamento para outro servidor tratado de forma explícita.
+- **Limites:** preservar logins que dependem de redirecionamento.
+- **UX mínima:** erro identificável na linha de status do monitor.
+- **Valor:** uma resposta anormal não afeta os outros monitores.
+- **Dependências:** B-023.
+- **Risco de regressão:** médio; login único costuma redirecionar.
+- **Aceite:** resposta acima do limite e redirecionamento recusado aparecem como erro, sem perder os alertas já conhecidos.
+- **Testes futuros:** servidor local com resposta grande e redirecionamento.
+- **Evidência:** `Nagstamon/http_session.py`: resposta limitada a 64 MB (já descompactada) e a 120 s no total. Redirecionamento para outro servidor ou para conexão sem criptografia é recusado, conforme a D18. Testes em `tests/test_polling.py`.
+- **Origem:** B-001 (2026-12-14)
+
+### B-023 — Contrato de polling e isolamento de conectores
+Fase 2B · P0 · L · IMPLEMENTADO
+- **Problema:** falhas de rede, autenticação ou formato num conector não podem travar os demais.
+- **Comportamento esperado:** tempo limite explícito em toda requisição, cancelamento, backoff com jitter e teto, respeito a `Retry-After` e liberação de travas em qualquer falha.
+- **Limites:** repetição automática só para leitura.
+- **UX mínima:** erro por servidor, sem diálogo bloqueante.
+- **Valor:** um monitor fora do ar não derruba a visão dos outros.
+- **Dependências:** B-024.
+- **Risco de regressão:** alto; altera o ciclo central de coleta.
+- **Aceite:** os outros monitores seguem atualizando durante a falha, e a coleta volta sozinha.
+- **Testes futuros:** falhas de DNS, TLS e HTTP, 401, 403, 429, 5xx, JSON inválido, vazio válido e resposta parcial.
+- **Evidência:** uma thread por servidor; todo conector usa `MonitorSession`, com tempo limite. `schedule_poll()` espaça as coletas em falha, com variação aleatória e teto de 5 minutos. `Retry-After` é respeitado até 15 minutos. Erro inesperado não encerra mais a coleta, e falha ao processar preserva o último estado válido. Testes com servidores HTTP locais em `tests/test_polling.py`.
+- **Limites conhecidos:** uma coleta interrompida só para entre blocos ou requisições, não no meio de uma espera de rede (B-025). Página do Nagios cortada sem que o servidor web indique o tamanho não é detectada. DNS não foi simulado à parte: segue o caminho de falha de conexão.
+- **Auditoria de cobertura:** testes cobrem também resposta vazia válida e resposta parcial, com o último snapshot preservado.
+- **Origem:** F03, T10 · Estudo: RF02, RF24
+
+## Fase 2C — Inicialização e encerramento
+
+### B-025 — Encerramento com prazo global
+Fase 2C · P0 · M · IMPLEMENTADO
+- **Problema:** ao sair, a espera por conector pode se acumular.
+- **Comportamento esperado:** cancelar todos os workers antes de esperar, com prazo único para coleta, notificações, Telegram, API e automações.
+- **Limites:** nunca destruir à força uma thread ativa.
+- **UX mínima:** nenhuma.
+- **Valor:** sair é rápido mesmo com monitores lentos.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; risco de perder gravação em andamento.
+- **Aceite:** o tempo de saída não cresce com o número de monitores bloqueados; sockets fechados e estado salvo.
+- **Testes futuros:** 1, 5 e 20 servidores simulados sem resposta.
+- **Evidência:** `treeview.py` espera cada thread com limite e abandona as presas; o PR oficial #1259 foi fechado sem merge. Nos testes, o processo às vezes travava no `os._exit` ([baseline](BASELINE.md)); em 2026-12-14, travou em 2 de 3 rodadas da suíte no commit de partida. Agora `shutdown_workers()` avisa todas as threads antes de esperar, com um prazo único de 3 s para coleta, notificações, API, Telegram e scripts (`Nagstamon/shutdown.py`). Comandos em andamento podem terminar e ser registrados; nada novo começa. O processo termina com `quit_process()`, que no Windows usa `TerminateProcess`, como decidido na D19. Com 20 monitores presos, a saída caiu de 60 s para menos de 4,5 s. Testes em `tests/test_lifecycle.py`; nenhuma trava em três rodadas completas.
+- **Limites conhecidos:** um script ainda rodando no fim do prazo continua sozinho, sem o resultado no log, como antes. Um pedido de rede de um monitor preso não é interrompido; o processo termina sem esperar por ele.
+- **Origem:** F08, F22 · Estudo: RF02, RF15
+
+### B-026 — Inicialização e reconfiguração sem condição de corrida
+Fase 2C · P0 · M · IMPLEMENTADO
+- **Problema:** há relatos no projeto oficial de crash ao iniciar com monitor inacessível.
+- **Comportamento esperado:** abrir, reconfigurar e remover servidores sem crash nem bloqueio da interface.
+- **Limites:** não redesenhar a janela.
+- **UX mínima:** nenhuma.
+- **Valor:** o aplicativo abre mesmo com a rede fora.
+- **Dependências:** B-023.
+- **Risco de regressão:** médio.
+- **Aceite:** funciona com 0, 1 e vários monitores, acessíveis ou não, e ao remover o último.
+- **Testes futuros:** inicialização em perfil descartável com servidores simulados.
+- **Evidência:** a correção oficial #1257 está na base; #1223 foi fechado sem merge; issues #1127 e #1103 seguem abertas. No fork:
+  - editar, remover ou mudar o modo de exibição não espera mais por monitor preso;
+  - o monitor editado volta a atualizar o ícone da bandeja;
+  - remover o último monitor limpa erro e contagens;
+  - notificação de monitor removido e comando da janela que falha não derrubam mais o aplicativo (`0xC0000409`);
+  - duas coletas do mesmo monitor não se misturam (`poll_lock`);
+  - a página de login web não acelera mais a coleta.
+  Testes com 0, 1 e 20 monitores, acessíveis ou presos, em `tests/test_lifecycle.py`.
+- **Limites conhecidos:** outras exceções em sinais da janela ainda podem encerrar o aplicativo; só os comandos da tabela foram protegidos. Abrir com o monitor fora do ar foi testado com monitor simulado.
+- **Origem:** F26 · Estudo: RF20, RF24
+
+## Fase 2D — Saúde do processo e idempotência
+
+### B-022 — Ações idempotentes com reconciliação
+Fase 2D · P0 · L · PARCIAL
+- **Problema:** uma resposta perdida não permite saber se a ação ocorreu, e repetir pode duplicá-la.
+- **Comportamento esperado:** ID por ação, alvo e snapshot conferidos antes, execução em série por alvo e consulta ao monitor antes de repetir.
+- **Limites:** nenhuma repetição automática de escrita.
+- **UX mínima:** resultado "desconhecido" com opção de verificar.
+- **Valor:** evita downtime e comentário duplicados.
+- **Dependências:** B-002, B-024.
+- **Risco de regressão:** alto; alcança todos os canais de ação.
+- **Aceite:** repetição e resposta perdida não geram segunda escrita sem confirmação.
+- **Testes futuros:** conector simulado que executa e não responde.
+- **Evidência:** só o downtime automático registra a tentativa antes do envio.
+- **Origem:** T09 · Estudo: RM12
+
+### B-027 — Heartbeat do aplicativo e dos conectores
+Fase 2D · P1 · M · PROPOSTO
+- **Problema:** não há sinal externo de que o aplicativo está vivo e coletando.
+- **Comportamento esperado:** estado com última tentativa, último sucesso, erro e atualidade; exportação opcional para monitor externo.
+- **Limites:** desligado por padrão; sem dados de cliente.
+- **UX mínima:** resumo em *Settings* ou no detalhe do servidor.
+- **Valor:** descobre-se a parada do próprio vigia.
+- **Dependências:** B-024.
+- **Risco de regressão:** baixo.
+- **Aceite:** o monitor externo distingue processo vivo de coleta saudável.
+- **Testes futuros:** parada simulada da coleta e do processo.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B67 · Estudo: RM02
+
+### B-028 — Watchdog de progresso
+Fase 2D · P1 · M · PROPOSTO
+- **Problema:** uma coleta travada pode passar despercebida.
+- **Comportamento esperado:** detectar falta de progresso e recuperar com limite e backoff.
+- **Limites:** sem reinício infinito; nunca repetir ação que altera estado.
+- **UX mínima:** aviso no servidor afetado.
+- **Valor:** recuperação sem intervenção.
+- **Dependências:** B-023, B-027.
+- **Risco de regressão:** médio.
+- **Aceite:** travamento simulado é sinalizado e recuperado ou declarado desconhecido, com registro.
+- **Testes futuros:** worker travado, recuperado e reincidente.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B68 · Estudo: RM02
+
+## Fase 2E — Compatibilidade crítica
+
+### B-006 — Compatibilidade com versões dos monitores
+Fase 2E · P1 · L · A VERIFICAR
+- **Problema:** issues do projeto oficial podem afetar o fork: Nagios 4.5.12 com CSRF (#1230), Zabbix 7.4 (#1213), Zabbix sem Super Admin (#1174) e crash com servidor inacessível na inicialização (#1127, #1103).
+- **Comportamento esperado:** cada issue confirmada ou descartada no fork; as confirmadas viram itens próprios.
+- **Limites:** fora do escopo: testar em monitor de produção.
+- **UX mínima:** nenhuma.
+- **Valor:** o fork continua funcionando após atualizações dos monitores.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo na verificação; a avaliar em cada correção.
+- **Aceite:** matriz de versões suportadas com evidência.
+- **Testes futuros:** respostas gravadas e sanitizadas, ou laboratório próprio.
+- **Evidência:** roadmap anterior, seção *Ideias*.
+- **Complemento do catálogo:** inclui Nagios XI, usuário sem Super Admin, permissões mínimas e mapa de capacidades por versão. Correções podem ser entregues nas fases 2 ou 6A.
+- **Auditoria de cobertura:** prioridade de origem P0/P1. Vira P0 se uma falha de ação ou de coleta for confirmada em versão atual do monitor.
+- **Origem:** T12 · Estudo: RF23, RF24, RM20, RM22
+
+### B-013 — Telegram com bot real
+Fase 2E · P1 · S · A VERIFICAR
+- **Problema:** o Telegram só foi testado com transporte simulado.
+- **Comportamento esperado:** alertas, comandos e confirmações funcionam com um bot real.
+- **Limites:** fora do escopo: executar ações em monitor de produção durante o teste.
+- **UX mínima:** nenhuma.
+- **Valor:** recurso já divulgado passa a ter validação.
+- **Dependências:** o dono fornecer um bot de teste pela interface.
+- **Risco de regressão:** nenhum.
+- **Aceite:** `/status`, `/problemas`, teste de envio, cancelamento e chat não permitido conferidos e registrados.
+- **Testes futuros:** roteiro manual com perfil descartável.
+- **Evidência:** `tests/test_telegram_bot.py`.
+- **Origem:** roadmap anterior ou inspeção de 2026-12-13
+
+## Fase 3A — Testes, CI e cadeia de suprimentos
+
+### B-003 — CI executar os testes do fork
+Fase 3A · P1 · M · A VERIFICAR
+- **Problema:** o workflow usa `unittest`, que não coleta testes no estilo `pytest`. Ele também publica imagens no registro do projeto oficial, o que pode falhar no fork.
+- **Comportamento esperado:** o CI do fork roda a mesma suíte usada localmente, com permissões mínimas.
+- **Limites:** fora do escopo: publicar pacotes ou releases.
+- **UX mínima:** nenhuma.
+- **Valor:** regressões aparecem antes do merge.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo; não altera o aplicativo.
+- **Aceite:** a contagem de testes do CI confere com a local, descontados os pulos documentados por plataforma.
+- **Testes futuros:** execução do workflow em branch.
+- **Evidência:** `.github/workflows/build-release-latest.yml`. Nenhuma execução apareceu na consulta de 2026-12-13.
+- **Complemento do catálogo:** inclui lint existente, `pip check`, varredura de CVEs e revisão das actions, com fixtures determinísticas. Falha crítica derruba o pipeline; pulos são documentados; testes não mudam para esconder erro.
+- **Origem:** T16
+
+### B-032 — Política de dependências
+Fase 3A · P1 · M · PROPOSTO
+- **Problema:** a maioria das dependências não tem versão fixada nem varredura de CVE.
+- **Comportamento esperado:** um único bot, grupos pequenos, licença e CVE conferidos, revisão humana.
+- **Limites:** passar no build não basta para aceitar atualização.
+- **UX mínima:** nenhuma.
+- **Valor:** menos risco na cadeia de suprimentos.
+- **Dependências:** B-003.
+- **Risco de regressão:** médio; Qt e Windows são sensíveis.
+- **Aceite:** relatório reproduzível de vulnerabilidades; atualização com falha crítica é barrada.
+- **Testes futuros:** atualização simulada com versão vulnerável.
+- **Evidência:** só os pacotes PyQt6 estão fixados em `build/requirements/windows.txt`.
+- **Origem:** F11 · Estudo: RF02, RM26
+
+### B-033 — Promoção entre branches
+Fase 3A · P2 · S · PROPOSTO
+- **Problema:** a branch padrão recebe desenvolvimento e publicação ao mesmo tempo.
+- **Comportamento esperado:** fluxo documentado de promoção, com proteção e permissões mínimas.
+- **Limites:** código não confiável nunca roda em workflow privilegiado.
+- **UX mínima:** nenhuma.
+- **Valor:** versão pública mais estável.
+- **Dependências:** B-003.
+- **Risco de regressão:** baixo.
+- **Aceite:** promoção exige revisão e CI; nada é promovido sozinho.
+- **Testes futuros:** PR de teste aprovado e recusado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** F13 · Estudo: RF02
+
+## Fase 3B — Build, instalador e distribuição
+
+### B-008 — Empacotamento Qt e som no executável
+Fase 3B · P1 · S · A VERIFICAR
+- **Problema:** pelo código-fonte aparece aviso de QtMultimedia; não se sabe se o som toca no exe.
+- **Comportamento esperado:** notificação sonora funciona no exe, ou a limitação fica documentada.
+- **Limites:** fora do escopo: trocar a biblioteca de áudio.
+- **UX mínima:** nenhuma.
+- **Valor:** alerta sonoro confiável.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo.
+- **Aceite:** resultado registrado para código-fonte e exe.
+- **Testes futuros:** smoke manual no Windows 11.
+- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Complemento do catálogo:** escopo ampliado para o empacotamento Qt: validar QtMultimedia, WebEngine e SVG. Instalação incompleta falha com diagnóstico claro, não com crash. Áudio e temas entram no smoke.
+- **Origem:** T15 · Estudo: RF26
+
+### B-029 — Build Windows independente
+Fase 3B · P1 · M · PARCIAL
+- **Problema:** os workflows herdados dependem da infraestrutura do projeto oficial.
+- **Comportamento esperado:** pipeline próprio gera portátil e instalador x64, sem segredos do oficial.
+- **Limites:** gerar build não é publicar release.
+- **UX mínima:** nenhuma.
+- **Valor:** qualquer pessoa obtém um pacote verificável.
+- **Dependências:** B-003.
+- **Risco de regressão:** baixo para o aplicativo.
+- **Aceite:** artefatos ligados ao commit, com smoke test e checksum.
+- **Testes futuros:** execução em branch e abertura do pacote em VM limpa.
+- **Evidência:** o build local existe em `build/build.py`; o do CI não foi executado no fork.
+- **Origem:** F09 · Estudo: RF07
+
+### B-030 — Distribuição rastreável e rollback
+Fase 3B · P1 · M · PROPOSTO
+- **Problema:** não há release do fork com origem, integridade e retorno definidos.
+- **Comportamento esperado:** versionamento, changelog, SHA-256, SBOM, canais estável e experimental, e rollback.
+- **Limites:** nenhuma publicação automática; assinatura digital só avaliada, sem presumir certificado.
+- **UX mínima:** nenhuma.
+- **Valor:** usuário sabe o que instala e consegue voltar.
+- **Dependências:** B-029, B-032.
+- **Risco de regressão:** médio na atualização de perfis.
+- **Aceite:** atualizar e voltar preserva o perfil; artefato rastreável ao commit.
+- **Testes futuros:** instalação, atualização e retorno em VM.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T17 · Estudo: RF19, RM26
+
+### B-031 — Instalador Windows rápido e seguro
+Fase 3B · P1 · S · PARCIAL
+- **Problema:** compressão alta pode deixar a instalação lenta, e o encerramento do aplicativo precisa atingir só o processo certo.
+- **Comportamento esperado:** encerrar uma vez e só quando necessário; compressão escolhida por medição.
+- **Limites:** não encerrar processos de outro produto.
+- **UX mínima:** nenhuma.
+- **Valor:** instalação previsível.
+- **Dependências:** B-029.
+- **Risco de regressão:** baixo.
+- **Aceite:** tempos medidos de instalação, atualização e remoção; configuração preservada.
+- **Testes futuros:** VM com o aplicativo aberto e fechado.
+- **Evidência:** o encerramento já ocorre uma vez em `build/windows/nagstamon.iss`, não por arquivo; a compressão é `lzma2/ultra64`.
+- **Origem:** F25 · Estudo: RF19
+
+## Fase 4A — Pesquisa, filtros, comentários e tabela
+
+### B-034 — Comentários e histórico do monitor
+Fase 4A · P1 · L · PROPOSTO
+- **Problema:** para ler comentários, o analista precisa abrir o monitor.
+- **Comportamento esperado:** coluna opcional com o último comentário e painel com autor, data, link e cópia sanitizada.
+- **Limites:** só leitura; notas locais ficam separadas; autor desconhecido não é inventado.
+- **UX mínima:** coluna na aba *Columns* e seção no detalhe.
+- **Valor:** contexto sem trocar de tela.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; mais consultas ao monitor.
+- **Aceite:** distingue "sem comentário" de "indisponível"; carregar não trava a tabela.
+- **Testes futuros:** conectores simulados com, sem e sem suporte a comentários.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** ordenar por data, mostrar link da origem ou do chamado. A coluna usa o snapshot atual; o painel completo entra quando B-042 existir.
+- **Origem:** F06 · Estudo: RF08
+
+### B-036 — Filtros por duração, tentativas e grupos
+Fase 4A · P1 · M · PARCIAL
+- **Problema:** duração e tentativa só são filtradas por regex, sem comparação numérica.
+- **Comportamento esperado:** comparar com operador e unidade, incluir e excluir, e combinar com grupos.
+- **Limites:** filtra só a visão local; regex validada e limitada.
+- **UX mínima:** campos na tela de filtros atual.
+- **Valor:** menos ruído com regras compreensíveis.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio; filtros existentes precisam manter o resultado.
+- **Aceite:** combinações corretas; estado sem suporte é distinto de vazio.
+- **Testes futuros:** tabela de casos por operador, unidade e conector.
+- **Evidência:** regex de duração, tentativa e grupos existem em `config.py` (`re_duration_*`, `re_attempt_*`, `re_groups_*`).
+- **Origem:** F16 · Estudo: RF10, RF28
+
+### B-037 — Pesquisa global
+Fase 4A · P1 · M · PROPOSTO
+- **Problema:** não há busca na tabela de alertas.
+- **Comportamento esperado:** buscar em host, serviço, mensagem, origem, ambiente, tags e responsável, quando existirem.
+- **Limites:** não altera filtros salvos.
+- **UX mínima:** campo na barra superior, com limpar e aviso de filtro ativo.
+- **Valor:** localizar um alerta em segundos.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo.
+- **Aceite:** resposta fluida com 5 mil linhas; quantidade oculta sempre visível.
+- **Testes futuros:** conjunto grande, termos acentuados e combinação com filtros.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** com debounce; funciona sobre os dados já carregados, sem banco novo.
+- **Origem:** B08 · Estudo: RM04, RM05, RM08
+
+### B-043 — Estabilidade de seleção e foco na atualização
+Fase 4A · P1 · M · PARCIAL
+- **Problema:** atualizar a tabela pode deslocar seleção ou foco.
+- **Comportamento esperado:** preservar seleção e foco por identidade.
+- **Limites:** sem mudar o visual.
+- **UX mínima:** nenhuma.
+- **Valor:** evita agir na linha errada.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio.
+- **Aceite:** atualizar com menu aberto ou linha selecionada nunca troca o alvo.
+- **Testes futuros:** atualização simulada com inserção, remoção e reordenação.
+- **Evidência:** os PRs oficiais #1218, #1222 e #1226 já estão na base; o foco por identidade não foi conferido.
+- **Auditoria de cobertura:** inclui cintilação, hover, margens e deslocamento de texto, com teste visual no Windows.
+- **Origem:** F20 · Estudo: RF13
+
+### B-046 — Padrão de UX incremental
+Fase 4A · P1 · S · PROPOSTO
+- **Problema:** recursos novos podem fragmentar a interface.
+- **Comportamento esperado:** critérios comuns para atualidade, filtros ativos, retorno de ações, teclado e confirmação.
+- **Limites:** sem reescrita nem telas vazias.
+- **UX mínima:** reutiliza janelas, menus, colunas e temas.
+- **Valor:** aprendizado preservado.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo.
+- **Aceite:** cada entrega com tela traz comparação com a base, sem regressão de bandeja e barra compacta.
+- **Testes futuros:** roteiro visual nos temas NOC e clássico.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T18 · Estudo: RM05
+
+## Fase 4B — Produtividade e detalhes
+
+### B-038 — Filtros favoritos
+Fase 4B · P1 · M · PROPOSTO
+- **Problema:** combinações de filtro precisam ser refeitas.
+- **Comportamento esperado:** salvar, editar, remover e reaplicar filtros nomeados por perfil.
+- **Limites:** sem compartilhamento entre usuários.
+- **UX mínima:** lista junto da pesquisa.
+- **Valor:** troca rápida de foco.
+- **Dependências:** B-036, B-037.
+- **Risco de regressão:** baixo.
+- **Aceite:** reabrir restaura as regras; filtro inválido é informado e ignorado.
+- **Testes futuros:** persistência, edição e valor corrompido.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B09 · Estudo: RM05, RM08
+
+### B-041 — Snooze local
+Fase 4B · P1 · M · PROPOSTO
+- **Problema:** só existe silenciar por ACK ou downtime no monitor.
+- **Comportamento esperado:** ocultar ou silenciar localmente por prazo, com motivo e escopo.
+- **Limites:** não envia ACK nem downtime; crítico nunca é silenciado sem aviso.
+- **UX mínima:** menu de contexto e indicador de itens em snooze.
+- **Valor:** foco sem alterar o monitor.
+- **Dependências:** B-024.
+- **Risco de regressão:** médio; pode esconder problema.
+- **Aceite:** expiração e agravamento trazem o alerta de volta; tudo auditado.
+- **Testes futuros:** relógio simulado, agravamento e reinício.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B12 · Estudo: RM03
+
+### B-042 — Painel de detalhes do alerta
+Fase 4B · P1 · M · PROPOSTO
+- **Problema:** a mensagem completa e os metadados não cabem na tabela.
+- **Comportamento esperado:** painel ou diálogo com mensagem, metadados, ações existentes, link nativo e estado da fonte.
+- **Limites:** começa só com dados já carregados.
+- **UX mínima:** painel lateral opcional.
+- **Valor:** entender sem abrir o navegador.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** médio no foco da janela.
+- **Aceite:** abrir não fecha a tabela, não muda o foco nem espera a rede.
+- **Testes futuros:** atualização da lista com o painel aberto.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B16 · Estudo: RM05
+
+### B-007 — Variáveis no tooltip de ações
+Fase 4B · P2 · S · PROPOSTO
+- **Problema:** `$STATUS$` e `$DURATION$` funcionam, mas não aparecem no tooltip.
+- **Comportamento esperado:** o tooltip lista todas as variáveis aceitas.
+- **Limites:** fora do escopo: criar variáveis.
+- **UX mínima:** nenhuma.
+- **Valor:** o recurso pode ser descoberto na própria tela.
+- **Dependências:** nenhuma; o PR oficial #1274 já inclui.
+- **Risco de regressão:** baixo.
+- **Aceite:** tooltip e variáveis aceitas conferem.
+- **Testes futuros:** comparação automática entre as duas listas.
+- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Origem:** roadmap anterior ou inspeção de 2026-12-13
+
+### B-039 — Workspaces locais
+Fase 4B · P2 · M · PROPOSTO
+- **Problema:** um só arranjo serve a todas as situações.
+- **Comportamento esperado:** conjuntos de conectores visíveis, filtros, colunas e layout.
+- **Limites:** trocar de visão não desconecta monitor.
+- **UX mínima:** seletor na barra superior.
+- **Valor:** adapta a tela à função do turno.
+- **Dependências:** B-038.
+- **Risco de regressão:** médio; convive com as chaves atuais.
+- **Aceite:** credenciais isoladas; perfil antigo vira o workspace padrão.
+- **Testes futuros:** migração, troca e remoção.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B10 · Estudo: RM05
+
+### B-040 — Fixar alertas
+Fase 4B · P2 · S · PROPOSTO
+- **Problema:** um alerta acompanhado se perde na ordenação.
+- **Comportamento esperado:** fixar no topo, com marca visível.
+- **Limites:** não muda a severidade nem a prioridade.
+- **UX mínima:** item no menu de contexto.
+- **Valor:** acompanhamento contínuo.
+- **Dependências:** B-043.
+- **Risco de regressão:** baixo.
+- **Aceite:** persiste pela identidade; alerta resolvido não vira fantasma.
+- **Testes futuros:** resolução, retorno e reinício.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B11 · Estudo: RM05
+
+### B-044 — Mensagens longas legíveis
+Fase 4B · P2 · S · A VERIFICAR
+- **Problema:** mensagens extensas são cortadas na linha.
+- **Comportamento esperado:** quebra, expansão ou tooltip, com densidade configurável.
+- **Limites:** altura padrão da linha mantida.
+- **UX mínima:** opção em *Display*.
+- **Valor:** leitura completa em tela cheia.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** baixo.
+- **Aceite:** texto integral acessível sem travar a rolagem, nos dois temas.
+- **Testes futuros:** mensagens de 10 mil caracteres e sem espaços.
+- **Evidência:** existe opção de tooltips; a cobertura não foi conferida.
+- **Origem:** F21 · Estudo: RF14
+
+### B-045 — Atalhos configuráveis
+Fase 4B · P2 · M · PROPOSTO
+- **Problema:** quase toda operação exige mouse.
+- **Comportamento esperado:** atalhos para pesquisa, navegação, atualização e ações.
+- **Limites:** ação que altera estado sempre pede confirmação.
+- **UX mínima:** lista editável em *Settings*.
+- **Valor:** rapidez e acessibilidade.
+- **Dependências:** B-037.
+- **Risco de regressão:** médio; conflito com atalhos do sistema.
+- **Aceite:** conflitos detectados; atalho respeita o foco e o alvo selecionado.
+- **Testes futuros:** teclado em tabela, pesquisa e diálogos.
+- **Evidência:** só há tratamento fixo de teclas em `treeview.py`, como `Ctrl+C`.
+- **Origem:** B19
+
+## Fase 4C — Visões opcionais
+
+### B-035 — Visão de itens saudáveis
+Fase 4C · P2 · M · PROPOSTO
+- **Problema:** não é possível ver o inventário que está UP ou OK.
+- **Comportamento esperado:** visão e contadores separados, quando a API fornece o estado.
+- **Limites:** não deduzir UP pela falta de alerta; não misturar com problemas.
+- **UX mínima:** alternância opcional.
+- **Valor:** confirma cobertura do monitoramento.
+- **Dependências:** B-024.
+- **Risco de regressão:** médio na carga do monitor.
+- **Aceite:** fonte parcial é informada; consulta paginada.
+- **Testes futuros:** inventário grande simulado e fonte sem suporte.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** F15 · Estudo: RF09, RM05
+
+### B-061 — Comparação de métricas sob demanda
+Fase 4C · P2 · L · PROPOSTO
+- **Problema:** para ver a tendência, é preciso abrir o monitor.
+- **Comportamento esperado:** séries obtidas da API do monitor, com unidade e intervalo compatíveis.
+- **Limites:** não coletar nem armazenar métricas.
+- **UX mínima:** gráfico no detalhe.
+- **Valor:** diagnóstico mais rápido.
+- **Dependências:** B-042.
+- **Risco de regressão:** médio; carga no monitor.
+- **Aceite:** fonte, unidade, fuso e lacunas visíveis; falta de API informada.
+- **Testes futuros:** séries com buracos e unidades diferentes.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B18 · Estudo: RM05
+
+### B-090 — Árvore de serviços
+Fase 4C · P2 · L · PROPOSTO
+- **Problema:** a tabela não mostra hierarquia.
+- **Comportamento esperado:** ambiente, sistema, host e serviço, com agregação explícita.
+- **Limites:** visão alternativa; a compacta continua.
+- **UX mínima:** aba ou alternância.
+- **Valor:** entende o alcance rapidamente.
+- **Dependências:** B-024.
+- **Risco de regressão:** médio.
+- **Aceite:** desconhecido nunca vira saudável; sem mapeamento fica visível.
+- **Testes futuros:** árvores com estado misto e desconhecido.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** primeira versão por monitor, ambiente e host. O nível de sistema entra quando B-091 existir.
+- **Origem:** B17 · Estudo: RM05, RM08
+
+## Fase 5A — Eventos, persistência e timeline
+
+### B-048 — Modelo canônico mínimo de eventos
+Fase 5A · P1 · L · PROPOSTO
+- **Problema:** a identidade atual mistura monitor, host, serviço e estado, sem ciclo de vida.
+- **Comportamento esperado:** IDs por instância, recurso e alerta; estado nativo e normalizado; horários, revisão, integridade e proveniência.
+- **Limites:** só o necessário para o histórico; conectores atuais continuam iguais.
+- **UX mínima:** nenhuma.
+- **Valor:** base para histórico e correlação.
+- **Dependências:** B-024.
+- **Risco de regressão:** alto; afeta várias camadas.
+- **Aceite:** evento fora de ordem, repetido ou parcial não corrompe o ciclo.
+- **Testes futuros:** sequências geradas com replay e falha.
+- **Evidência:** diretrizes em [ARQUITETURA.md](ARQUITETURA.md#modelo-canônico-de-evento-planejado).
+- **Auditoria de cobertura:** versão mínima primeiro: identidade e atualidade. Campos extras entram quando um item precisar.
+- **Origem:** T19 · Estudo: RM01, RM02
+
+### B-049 — Histórico local persistente
+Fase 5A · P1 · L · PARCIAL
+- **Problema:** só as ocorrências recentes são guardadas, sem conteúdo nem resolução.
+- **Comportamento esperado:** eventos e transições em SQLite, com migração, retenção, limites, cópia e restauração.
+- **Limites:** sem segredos nem payload desnecessário; sem uso em pasta de rede.
+- **UX mínima:** retenção e tamanho em *Settings*.
+- **Valor:** permite investigar o passado.
+- **Dependências:** B-048.
+- **Risco de regressão:** alto; não pode atrasar a coleta.
+- **Aceite:** reiniciar preserva e não duplica; fonte fora do ar não gera resolução; banco corrompido é recuperável.
+- **Testes futuros:** banco vazio, corrompido, antigo, cheio e consulta paginada.
+- **Evidência:** `alert_occurrences.py` já usa SQLite, com retenção de 720 h, só para contagem.
+- **Auditoria de cobertura:** inclui a pesquisa no histórico, paginada e com período. Também: o histórico não bloqueia a coleta.
+- **Origem:** B20, T20 · Estudo: RM01, RM02, RM04
+
+### B-050 — Revisão de conteúdo do alerta
+Fase 5A · P1 · M · PROPOSTO
+- **Problema:** mudança de mensagem no mesmo estado passa despercebida.
+- **Comportamento esperado:** registrar revisão sem criar ocorrência; notificação opcional.
+- **Limites:** mensagem dinâmica não pode gerar tempestade.
+- **UX mínima:** marca de "atualizado" e opção de notificação.
+- **Valor:** percebe agravamento dentro do mesmo estado.
+- **Dependências:** B-048.
+- **Risco de regressão:** médio; ruído.
+- **Aceite:** mesmo `CRITICAL` com outra mensagem gera revisão e mantém a contagem.
+- **Testes futuros:** mensagens com números variáveis e mudança real.
+- **Evidência:** a identidade em `objects.py` não inclui a mensagem.
+- **Origem:** F19 · Estudo: RF12
+
+### B-051 — Timeline do incidente
+Fase 5A · P1 · M · PROPOSTO
+- **Problema:** a sequência do incidente fica espalhada.
+- **Comportamento esperado:** criação, mudanças, ACK, downtime, tratativas, chamados, ações e resolução em ordem.
+- **Limites:** mudança não observada é sinalizada, não deduzida.
+- **UX mínima:** seção no detalhe do alerta.
+- **Valor:** passagem e análise mais rápidas.
+- **Dependências:** B-049, B-050.
+- **Risco de regressão:** baixo.
+- **Aceite:** distingue horário da fonte e da observação; mostra autor e resultado conhecidos.
+- **Testes futuros:** eventos fora de ordem e lacunas.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B21 · Estudo: RM04, RM06, RM11
+
+## Fase 5B — Recorrência
+
+### B-055 — Ranking de recorrência
+Fase 5B · P1 · S · PROPOSTO
+- **Problema:** não se vê o que mais reincide.
+- **Comportamento esperado:** ranking por host, serviço e sistema, por período e ambiente.
+- **Limites:** conta ocorrências, não coletas nem revisões.
+- **UX mínima:** lista com acesso aos eventos.
+- **Valor:** direciona correção definitiva.
+- **Dependências:** B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** total reproduzível a partir dos eventos.
+- **Testes futuros:** reaparições, revisões e período parcial.
+- **Evidência:** a contagem por alerta existe; o ranking não.
+- **Origem:** B24 · Estudo: RM04
+
+## Fase 5C — Prioridade, SLA, tempos e relatórios
+
+### B-052 — Prioridade operacional P1–P5
+Fase 5C · P1 · M · PROPOSTO
+- **Problema:** severidade técnica não expressa impacto no negócio.
+- **Comportamento esperado:** prioridade por impacto e urgência, com regra e ajuste manual justificado.
+- **Limites:** a severidade original não muda.
+- **UX mínima:** coluna opcional.
+- **Valor:** atende primeiro o que mais importa.
+- **Dependências:** B-048.
+- **Risco de regressão:** médio; confusão com severidade.
+- **Aceite:** `WARNING` pode superar `CRITICAL` por regra, com motivo visível.
+- **Testes futuros:** matriz de regras e ajuste manual.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B14 · Estudo: RM06
+
+### B-053 — Contagem regressiva de SLA
+Fase 5C · P1 · L · PROPOSTO
+- **Problema:** prazos são controlados fora da ferramenta.
+- **Comportamento esperado:** prazo de reconhecimento e de resolução por prioridade, com calendário, fuso e pausas.
+- **Limites:** downtime não exclui tempo sem regra explícita.
+- **UX mínima:** coluna e destaque perto do prazo.
+- **Valor:** evita violação por esquecimento.
+- **Dependências:** B-049, B-052.
+- **Risco de regressão:** médio; cálculo errado engana.
+- **Aceite:** prazo, pausa e violação corretos; dado incompleto é mostrado.
+- **Testes futuros:** feriado, virada de horário e lacuna.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B15 · Estudo: RM06, RM09
+
+### B-054 — MTTA e MTTR
+Fase 5C · P1 · M · PROPOSTO
+- **Problema:** não há medida do tempo de resposta.
+- **Comportamento esperado:** tempos até o primeiro ACK confirmado e até a recuperação, com fórmula, amostra e cobertura.
+- **Limites:** recuperação, resolução e fechamento são medidas distintas.
+- **UX mínima:** cartões no dashboard.
+- **Valor:** melhoria baseada em dados.
+- **Dependências:** B-049, B-051.
+- **Risco de regressão:** baixo.
+- **Aceite:** casos sem ACK ou abertos não viram zero; média e mediana visíveis.
+- **Testes futuros:** ciclos múltiplos, abertos e com lacunas.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B22, B23 · Estudo: RM06
+
+### B-057 — Relatório de turno
+Fase 5C · P1 · M · PROPOSTO
+- **Problema:** o resumo do turno é montado à mão.
+- **Comportamento esperado:** abertos, novos, reconhecidos, resolvidos, mudanças, pendências e automações do intervalo.
+- **Limites:** dados sensíveis minimizados.
+- **UX mínima:** ação no menu, com prévia.
+- **Valor:** menos trabalho na troca de turno.
+- **Dependências:** B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** totais conferem com filtros e cobertura.
+- **Testes futuros:** intervalo com lacuna e sem eventos.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B26 · Estudo: RM09, RM11
+
+### B-058 — Exportação CSV, JSON e PDF
+Fase 5C · P2 · M · PROPOSTO
+- **Problema:** só é possível copiar texto.
+- **Comportamento esperado:** exportar os dados permitidos, com filtros, fuso e data de geração.
+- **Limites:** sem segredos; PDF só se a dependência for aprovada.
+- **UX mínima:** botão nos relatórios.
+- **Valor:** compartilhar evidências.
+- **Dependências:** B-049.
+- **Risco de regressão:** médio; vazamento de dados.
+- **Aceite:** CSV protegido contra fórmulas; falha não deixa arquivo incompleto como válido.
+- **Testes futuros:** campos hostis fictícios, disco cheio e acentos.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B27 · Estudo: RM08, RM19
+
+### B-059 — Disponibilidade por serviço
+Fase 5C · P2 · M · PROPOSTO
+- **Problema:** não há indicador de disponibilidade.
+- **Comportamento esperado:** percentual por período, com fórmula, exclusões, lacunas e fonte.
+- **Limites:** não é SLA oficial quando a observação local é incompleta.
+- **UX mínima:** coluna em relatório.
+- **Valor:** conversa com donos de serviço.
+- **Dependências:** B-049.
+- **Risco de regressão:** médio; uso indevido do número.
+- **Aceite:** cobertura sempre exibida junto do valor.
+- **Testes futuros:** manutenção, lacuna e período sem dados.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B28 · Estudo: RM06, RM08
+
+## Fase 5D — Agregações e dashboard
+
+### B-060 — Dashboard operacional opcional
+Fase 5D · P1 · L · PROPOSTO
+- **Problema:** indicadores ficariam espalhados.
+- **Comportamento esperado:** ativos por severidade, prioridade e fonte, volume, recorrência, tempos e cobertura, com acesso ao detalhe.
+- **Limites:** sem gráfico decorativo nem redesenho.
+- **UX mínima:** janela separada e opcional.
+- **Valor:** visão do turno em uma tela.
+- **Dependências:** B-049, B-054, B-055.
+- **Risco de regressão:** médio no desempenho.
+- **Aceite:** números conferem com fixtures; lacunas explícitas.
+- **Testes futuros:** histórico grande e filtros.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T21 · Estudo: RM04, RM06, RM19
+
+### B-056 — Heatmap de ocorrências
+Fase 5D · P2 · S · PROPOSTO
+- **Problema:** padrões por dia e hora não aparecem.
+- **Comportamento esperado:** mapa por dia e hora, com fuso e métrica selecionáveis.
+- **Limites:** falta de coleta não é zero.
+- **UX mínima:** gráfico no dashboard.
+- **Valor:** ajuda a dimensionar turnos.
+- **Dependências:** B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** soma confere com o histórico; lacunas marcadas.
+- **Testes futuros:** fuso, virada de horário e lacunas.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B25 · Estudo: RM19
+
+## Fase 6A — Conectores principais
+
+### B-012 — Dynatrace: ciclo de vida e ações
+Fase 6A · P1 · M · A VERIFICAR
+- **Problema:** o conector só comenta no problema; o endpoint de fechamento não foi verificado.
+- **Comportamento esperado:** se a API oficial permitir, fechar com confirmação; se não, documentar o limite.
+- **Limites:** fora do escopo: escrever no Dynatrace sem confirmação.
+- **UX mínima:** nenhuma.
+- **Valor:** menos troca de ferramenta.
+- **Dependências:** B-002, B-023.
+- **Risco de regressão:** baixo.
+- **Aceite:** endpoint e escopo do token confirmados na documentação oficial.
+- **Testes futuros:** respostas simuladas da API.
+- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Complemento do catálogo:** escopo ampliado para todo o conector experimental: autenticação e escopos, ciclo de vida, horários, paginação e recheck. Ação indisponível fica explícita no contrato de capacidades. A parte de conformidade é P1; o fechamento continua P3.
+- **Origem:** T14 · Estudo: RM21
+
+### B-063 — Token de API do Zabbix
+Fase 6A · P1 · M · PARCIAL
+- **Problema:** o token é informado no campo de senha, sem validação clara.
+- **Comportamento esperado:** opção explícita de token por perfil, com validação por consulta autorizada.
+- **Limites:** não deduzir que é token pelo formato; pode ser antecipado se virar bloqueio.
+- **UX mínima:** rótulo e ajuda próprios no diálogo do servidor.
+- **Valor:** evita usar a senha pessoal.
+- **Dependências:** B-015.
+- **Risco de regressão:** médio na autenticação existente.
+- **Aceite:** token válido, inválido e sem permissão têm mensagens distintas; token nunca aparece em log.
+- **Testes futuros:** respostas simuladas por versão da API.
+- **Evidência:** o modo `bearer` existe em `servers/Zabbix.py`.
+- **Auditoria de cobertura:** pode ser antecipado para 2E se o acesso por token estiver bloqueado. Também: cobre versões suportadas, privilégio mínimo e tempo limite.
+- **Origem:** F05 · Estudo: RF03, RM20
+
+### B-064 — Semântica do Zabbix: severidade, nomes e IDs
+Fase 6A · P1 · M · PARCIAL
+- **Problema:** severidade, separadores de nome e vários problemas na mesma trigger podem ser mal representados.
+- **Comportamento esperado:** usar a severidade atual do problema, preservar IDs nativos e tratar nomes de forma previsível.
+- **Limites:** não mudar semântica fora do escopo.
+- **UX mínima:** nenhuma.
+- **Valor:** estado igual ao do Zabbix.
+- **Dependências:** B-006.
+- **Risco de regressão:** médio; nomes mudam filtros do usuário.
+- **Aceite:** severidade alterada aparece sem criar incidente novo.
+- **Testes futuros:** fixtures por versão, com " on " e " is " no nome.
+- **Evidência:** `lastEvent.severity` e os dois separadores já são tratados em `servers/Zabbix.py`; múltiplos problemas a verificar.
+- **Auditoria de cobertura:** não confundir vários problemas do mesmo trigger; inclui separadores de nome, ACK e estados, com casos por versão.
+- **Origem:** F18, T13 · Estudo: RF18, RF25, RM20
+
+### B-065 — Paginação do Zabbix
+Fase 6A · P1 · M · PARCIAL
+- **Problema:** a lista inicial de IDs não tem limite, e o ProblemBased consulta trigger por trigger.
+- **Comportamento esperado:** lotes configuráveis por endpoint, menos consultas redundantes e página incompleta tratada.
+- **Limites:** 200 é referência, não obrigação.
+- **UX mínima:** nenhuma.
+- **Valor:** menos carga em ambientes grandes.
+- **Dependências:** B-023.
+- **Risco de regressão:** médio.
+- **Aceite:** nenhuma perda ou duplicata; falha parcial não gera resolução.
+- **Testes futuros:** milhares de triggers simuladas, com falha no meio.
+- **Evidência:** detalhes já vêm em lotes de 200 em `servers/Zabbix.py`.
+- **Origem:** F24 · Estudo: RF17, RM20
+
+## Fase 6B — Eventos, webhooks e entregas
+
+### B-009 — Arquivos `status.json` e `events.jsonl`
+Fase 6B · P1 · M · PROPOSTO
+- **Problema:** ferramentas externas só consultam os alertas pela API ou pelo MCP.
+- **Comportamento esperado:** estado atualizado a cada coleta e uma linha por transição, com falha de coleta explícita.
+- **Limites:** fora do escopo: substituir a API; expor credenciais.
+- **UX mínima:** opção em *Integrations*, desligada por padrão.
+- **Valor:** integração simples, sem rede.
+- **Dependências:** B-001, B-048.
+- **Risco de regressão:** baixo.
+- **Aceite:** escrita atômica, limite de tamanho e retenção; coleta que falhou não aparece como OK.
+- **Testes futuros:** transições, falha de coleta, rotação e disco cheio simulados.
+- **Evidência:** roadmap anterior, *Integração com agentes de IA*, item 2.
+- **Complemento do catálogo:** inclui cursor, IDs e versão do esquema. Consumidores toleram reinício e replay, e falha de escrita não interrompe a coleta.
+- **Origem:** T22
+
+### B-010 — Webhook de transições
+Fase 6B · P1 · M · PROPOSTO
+- **Problema:** não há aviso ativo para sistemas externos a cada alerta.
+- **Comportamento esperado:** POST JSON em cada transição, com assinatura HMAC opcional.
+- **Limites:** fora do escopo: exigir plataforma externa; receber webhooks.
+- **UX mínima:** destino, filtros e teste em *Integrations*, desligado por padrão.
+- **Valor:** base para ITSM e automação externos.
+- **Dependências:** B-001, B-009, B-066, B-016.
+- **Risco de regressão:** médio; falha externa não pode atrasar a coleta.
+- **Aceite:** TLS validado, tempo máximo, novas tentativas limitadas, segredo no keyring e ID de evento para deduplicação.
+- **Testes futuros:** servidor local simulado com sucesso, lentidão, erro e repetição.
+- **Evidência:** roadmap anterior, *Integração com agentes de IA*, item 3.
+- **Complemento do catálogo:** inclui horário e ID contra replay, lista de destinos permitidos e envio pela fila B-066. n8n e Power Automate são consumidores opcionais. Emissão de evento não aceita comando.
+- **Origem:** T23 · Estudo: RM16, RM25
+
+### B-066 — Fila persistente de notificações
+Fase 6B · P1 · L · PROPOSTO
+- **Problema:** notificação externa se perde se o destino ou o aplicativo cair.
+- **Comportamento esperado:** fila local com backoff, idempotência, validade, limite e inspeção de falhas.
+- **Limites:** só notificações; nunca repetir escrita no monitor.
+- **UX mínima:** lista de entregas com falha.
+- **Valor:** aviso chega mesmo após queda.
+- **Dependências:** B-048.
+- **Risco de regressão:** médio; entrega atrasada pode confundir.
+- **Aceite:** reinício preserva pendências; vencidas não são enviadas.
+- **Testes futuros:** destino fora, lento e repetido.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B66 · Estudo: RM03, RM09
+
+### B-067 — Renotificação de não atendidos
+Fase 6B · P1 · M · PROPOSTO
+- **Problema:** um alerta ignorado é avisado uma vez só.
+- **Comportamento esperado:** repetir por prioridade e estado, com intervalo e teto, até ACK ou resolução.
+- **Limites:** não reabre incidente resolvido.
+- **UX mínima:** regras em *Notifications*.
+- **Valor:** menos alerta esquecido.
+- **Dependências:** B-052, B-066.
+- **Risco de regressão:** médio; ruído.
+- **Aceite:** para após ACK; respeita o teto.
+- **Testes futuros:** relógio simulado.
+- **Evidência:** há repetição de som em `config.py`, sem regra por prioridade.
+- **Auditoria de cobertura:** integra com escalonamento (B-100) quando existir, sem depender dele.
+- **Origem:** B64 · Estudo: RM03, RM18
+
+### B-068 — Agrupamento de notificações
+Fase 6B · P1 · M · PROPOSTO
+- **Problema:** uma rajada gera dezenas de avisos.
+- **Comportamento esperado:** agrupar por incidente, janela e destino, atualizando a mensagem onde o canal permitir.
+- **Limites:** originais e críticos continuam acessíveis.
+- **UX mínima:** janela de agrupamento em *Notifications*.
+- **Valor:** aviso legível.
+- **Dependências:** B-066.
+- **Risco de regressão:** médio; atraso do primeiro aviso.
+- **Aceite:** rajada vira um grupo, e nenhum crítico some.
+- **Testes futuros:** rajada mista e canal sem edição.
+- **Evidência:** o Telegram já junta alertas do mesmo ciclo, sem associação por ID.
+- **Origem:** B65 · Estudo: RM03, RM04
+
+### B-069 — Atualização orientada a evento
+Fase 6B · P2 · L · PROPOSTO
+- **Problema:** a mudança só aparece na próxima coleta.
+- **Comportamento esperado:** gatilho por evento onde houver endpoint autorizado, com polling de reserva.
+- **Limites:** não presumir WebSocket nos monitores.
+- **UX mínima:** indicador de conexão ao vivo.
+- **Valor:** alerta mais cedo.
+- **Dependências:** B-023.
+- **Risco de regressão:** médio.
+- **Aceite:** evento repetido não multiplica consultas; queda da conexão não esconde problemas.
+- **Testes futuros:** reconexão, rajada e perda de heartbeat.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** conexão cifrada (wss) e atualização manual sempre disponível.
+- **Origem:** F17 · Estudo: RF11
+
+### B-070 — Webhook de entrada
+Fase 6B · P2 · L · PROPOSTO
+- **Problema:** sistemas externos não conseguem avisar o aplicativo.
+- **Comportamento esperado:** entrada assinada, com esquema, horário, proteção contra replay, limite e fila.
+- **Limites:** loopback por padrão; nenhuma porta externa é aberta sozinha.
+- **UX mínima:** ativação em *Integrations*.
+- **Valor:** integra fontes sem polling.
+- **Dependências:** B-018, B-071.
+- **Risco de regressão:** alto; nova superfície de entrada.
+- **Aceite:** assinatura inválida, repetição e evento fora de ordem tratados.
+- **Testes futuros:** emissor local simulado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** fora de ordem não altera o estado mais recente.
+- **Origem:** B69 · Estudo: RM02, RM14
+
+### B-071 — API genérica de alertas
+Fase 6B · P2 · L · PROPOSTO
+- **Problema:** fonte sem conector dedicado fica de fora.
+- **Comportamento esperado:** contrato versionado com ID nativo, validação e isolamento por origem.
+- **Limites:** ACK e resolução só quando a fonte suportar.
+- **UX mínima:** nenhuma.
+- **Valor:** amplia fontes sem novo conector.
+- **Dependências:** B-018, B-048.
+- **Risco de regressão:** médio.
+- **Aceite:** fixture externa é ingerida e consultada; erro de esquema é claro.
+- **Testes futuros:** versões do contrato e origens em conflito.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B70 · Estudo: RM02, RM04
+
+## Fase 6C — ITSM e canais
+
+### B-072 — Jira
+Fase 6C · P1 · L · PROPOSTO
+- **Problema:** abrir chamado exige copiar dados.
+- **Comportamento esperado:** vincular ou criar manualmente, com campos mapeados, prévia e autorização.
+- **Limites:** Cloud primeiro; Data Center só como contrato; payload mínimo.
+- **UX mínima:** ação no menu e link no detalhe.
+- **Valor:** menos digitação e vínculo preservado.
+- **Dependências:** B-016, B-017, B-022.
+- **Risco de regressão:** médio; chamado duplicado.
+- **Aceite:** nada é criado sem confirmação; ID e link persistem; duplicata é detectada.
+- **Testes futuros:** API simulada com sucesso, permissão negada e resposta perdida.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** permissão por projeto; comentários e anexos fora da primeira entrega.
+- **Origem:** B30 · Estudo: RM14
+
+### B-075 — Microsoft Teams
+Fase 6C · P1 · M · PROPOSTO
+- **Problema:** equipes que usam Teams não recebem alertas.
+- **Comportamento esperado:** cartões com estado e link por mecanismo suportado pelo tenant.
+- **Limites:** não usar conector descontinuado; licença e dono do fluxo A VERIFICAR.
+- **UX mínima:** destino e teste em *Integrations*.
+- **Valor:** alerta no canal da equipe.
+- **Dependências:** B-066, B-016.
+- **Risco de regressão:** baixo.
+- **Aceite:** 429 e falha tratados; mensagem sanitizada.
+- **Testes futuros:** receptor local simulado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B61 · Estudo: RM16
+
+### B-073 — ServiceNow
+Fase 6C · P2 · L · PROPOSTO
+- **Problema:** incidentes corporativos ficam sem vínculo com o alerta.
+- **Comportamento esperado:** abrir ou vincular, ler andamento e comentários autorizados.
+- **Limites:** API, licença e campos dependem da instância; A VERIFICAR.
+- **UX mínima:** mesmo fluxo do Jira.
+- **Valor:** atende outro ITSM comum.
+- **Dependências:** B-016, B-017, B-022.
+- **Risco de regressão:** médio.
+- **Aceite:** permissão mínima; erro não cria duplicata.
+- **Testes futuros:** API simulada.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B31 · Estudo: RM15
+
+### B-074 — Sincronização com ITSM
+Fase 6C · P2 · L · PROPOSTO
+- **Problema:** chamado e alerta divergem com o tempo.
+- **Comportamento esperado:** sincronizar vínculo, estado e comentários permitidos, com autoridade por campo.
+- **Limites:** ticket fechado não fecha alerta no monitor sem política.
+- **UX mínima:** estado do chamado no detalhe.
+- **Valor:** informação única.
+- **Dependências:** B-072, B-070.
+- **Risco de regressão:** alto; laço de atualização.
+- **Aceite:** conflito e laço tratados; comentário interno não vira público.
+- **Testes futuros:** alterações simultâneas e eventos repetidos. ServiceNow entra quando B-073 existir.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B32 · Estudo: RM04, RM14, RM15
+
+### B-076 — Slack
+Fase 6C · P2 · M · PROPOSTO
+- **Problema:** equipes que usam Slack não recebem alertas.
+- **Comportamento esperado:** envio a canais permitidos, com atualização da mensagem.
+- **Limites:** sem payload bruto.
+- **UX mínima:** destino e teste em *Integrations*.
+- **Valor:** alerta no canal da equipe.
+- **Dependências:** B-066, B-016.
+- **Risco de regressão:** baixo.
+- **Aceite:** entrega idempotente; falha visível.
+- **Testes futuros:** API simulada.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B62 · Estudo: RM17
+
+### B-077 — E-mail
+Fase 6C · P2 · M · PROPOSTO
+- **Problema:** não há aviso por e-mail.
+- **Comportamento esperado:** SMTP com TLS ou serviço autorizado, modelos e destinatários permitidos.
+- **Limites:** conteúdo mínimo.
+- **UX mínima:** servidor, destinatários e teste em *Integrations*.
+- **Valor:** alcance fora do chat.
+- **Dependências:** B-066, B-016.
+- **Risco de regressão:** baixo.
+- **Aceite:** credencial protegida; falha temporária não duplica.
+- **Testes futuros:** SMTP local simulado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B63 · Estudo: RM03, RM09
+
+## Fase 6D — Autenticação corporativa
+
+### B-078 — SSO, OIDC e auxiliar de autenticação
+Fase 6D · P2 · L · PARCIAL
+- **Problema:** ambientes com provedor de identidade dependem do login web embutido.
+- **Comportamento esperado:** contrato de autenticação por conector, com PKCE, renovação, expiração e redirecionamento seguro.
+- **Limites:** auxiliar sem shell e separado da interface; conector sem suporte é informado.
+- **UX mínima:** método no diálogo do servidor.
+- **Valor:** uso em ambiente corporativo.
+- **Dependências:** B-016, B-017, B-020.
+- **Risco de regressão:** alto.
+- **Aceite:** login, renovação, cancelamento e falha tratados; página de login nunca é lida como resposta do monitor.
+- **Testes futuros:** provedor de identidade simulado.
+- **Evidência:** já existem `basic`, `digest`, `bearer`, `kerberos`, `ecp` e `web` em `servers/Generic.py`.
+- **Auditoria de cobertura:** avaliar OAuth2, OIDC e Entra, com escopo de sessão.
+- **Origem:** F10, T25 · Estudo: RF04, RF32
+
+### B-079 — Certificado de cliente (mTLS)
+Fase 6D · P2 · M · PROPOSTO
+- **Problema:** monitores que exigem certificado de cliente não são atendidos.
+- **Comportamento esperado:** certificado e CA por conector, com validade e rotação.
+- **Limites:** formatos e biblioteca definidos após auditoria.
+- **UX mínima:** campos no diálogo do servidor.
+- **Valor:** atende redes restritas.
+- **Dependências:** B-016, B-017.
+- **Risco de regressão:** médio.
+- **Aceite:** válido, inválido, expirado e ausente têm mensagens próprias; chave nunca exposta.
+- **Testes futuros:** servidor TLS local.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** avaliar PFX, P12 e PEM; senha do certificado em armazenamento seguro.
+- **Origem:** F14, T25 · Estudo: RF05
+
+## Fase 6E — Conectores experimentais
+
+### B-080 — Viabilidade: SolarWinds Orion
+Fase 6E · P3 · M · A VERIFICAR
+- **Problema:** há interesse histórico, sem prova de viabilidade atual.
+- **Comportamento esperado:** estudo de API, versão, licença e permissões, com contrato de capacidades.
+- **Limites:** leitura primeiro; sem aproveitar código antigo por presunção.
+- **UX mínima:** nenhuma.
+- **Valor:** decisão informada.
+- **Dependências:** B-132.
+- **Risco de regressão:** nenhum no estudo.
+- **Aceite:** parecer de adotar, adiar ou descartar, com evidência.
+- **Testes futuros:** fixture pública ou fornecida pelo dono.
+- **Evidência:** o PR oficial #796 foi fechado sem merge.
+- **Origem:** F27 · Estudo: RF21
+
+### B-081 — Viabilidade: MikroTik The Dude
+Fase 6E · P3 · S · A VERIFICAR
+- **Problema:** o conector antigo lê arquivos legados.
+- **Comportamento esperado:** confirmar se existe interface suportada.
+- **Limites:** sem scraping nem execução privilegiada.
+- **UX mínima:** nenhuma.
+- **Valor:** evita investir em base insegura.
+- **Dependências:** B-132.
+- **Risco de regressão:** nenhum no estudo.
+- **Aceite:** sem API segura, marcar BLOQUEADO ou DESCARTADO com justificativa.
+- **Testes futuros:** fixture, se houver interface.
+- **Evidência:** o fork de referência não recebe alterações desde 2014.
+- **Origem:** F28 · Estudo: RF22
+
+### B-082 — Viabilidade: outros conectores
+Fase 6E · P3 · L · A VERIFICAR
+- **Problema:** conectores removidos ou de outros forks podem voltar a ser pedidos.
+- **Comportamento esperado:** avaliar IcingaDBWeb, Alertmanager, Checkmk, Monitos e outros por demanda.
+- **Limites:** não reintroduzir legado automaticamente; recusar patch que reduza segurança.
+- **UX mínima:** nenhuma.
+- **Valor:** escopo controlado.
+- **Dependências:** B-132.
+- **Risco de regressão:** nenhum no estudo.
+- **Aceite:** parecer por conector, com demanda, licença, API e custo.
+- **Testes futuros:** fixtures por conector aprovado.
+- **Evidência:** tipos removidos listados em `REMOVED_SERVER_TYPES`, em `servers/__init__.py`.
+- **Auditoria de cobertura:** prioridade de origem P2/P3; sobe para P2 só com demanda confirmada.
+- **Origem:** T24 · Estudo: RF28, RF29, RF30, RF31, RF32
+
+## Fase 7A — Normalização, catálogo e tags
+
+### B-091 — Catálogo de sistemas
+Fase 7A · P1 · L · PROPOSTO
+- **Problema:** cada monitor usa nomes próprios.
+- **Comportamento esperado:** entidade com ID, apelidos, ambiente, criticidade e donos, ligada a vários monitores.
+- **Limites:** ambientes não se cruzam.
+- **UX mínima:** importação e edição simples.
+- **Valor:** base do contexto.
+- **Dependências:** B-048.
+- **Risco de regressão:** médio; cadastro desatualizado.
+- **Aceite:** conflito e item não mapeado ficam visíveis.
+- **Testes futuros:** importação válida, inválida e com apelido repetido.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B40 · Estudo: RM07, RM11
+
+### B-093 — Tags locais e nativas
+Fase 7A · P1 · M · PROPOSTO
+- **Problema:** não há classificação comum entre monitores.
+- **Comportamento esperado:** tags por origem, com prefixo, usadas em regras e filtros.
+- **Limites:** tag local não altera o monitor.
+- **UX mínima:** coluna e filtro.
+- **Valor:** organiza por equipe, cliente e aplicação.
+- **Dependências:** B-048.
+- **Risco de regressão:** baixo.
+- **Aceite:** nomes iguais de origens diferentes não colidem.
+- **Testes futuros:** colisão, remoção e filtro combinado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B42 · Estudo: RM01, RM04
+
+### B-088 — Detecção própria de flapping
+Fase 7A · P2 · M · PROPOSTO
+- **Problema:** só se mostra o flapping informado pelo monitor.
+- **Comportamento esperado:** calcular por transições observadas, com janela e limites.
+- **Limites:** lacuna de coleta não é transição.
+- **UX mínima:** indicador distinto do nativo.
+- **Valor:** identifica instabilidade em qualquer fonte.
+- **Dependências:** B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** alternância aciona, e estabilidade limpa.
+- **Testes futuros:** sequências alternadas, estáveis e com lacunas.
+- **Evidência:** o indicador nativo já é lido pelos conectores.
+- **Auditoria de cobertura:** separar o flapping calculado do informado pelo monitor.
+- **Origem:** B06 · Estudo: RM01
+
+## Fase 7B — Deduplicação e correlação
+
+### B-083 — Motor de incidentes e correlação
+Fase 7B · P1 · L · PROPOSTO
+- **Problema:** sinais do mesmo problema aparecem soltos entre monitores.
+- **Comportamento esperado:** agrupar por identidade mapeada, ambiente, janela e regras explicáveis, com ciclo de vida e união ou separação manual.
+- **Limites:** o monitor continua sendo a autoridade do estado técnico; produção não se mistura a homologação sem regra.
+- **UX mínima:** visão agrupada alternável.
+- **Valor:** um incidente no lugar de vários alertas.
+- **Dependências:** B-048, B-049, B-084, B-091.
+- **Risco de regressão:** alto; associação errada.
+- **Aceite:** mostra motivo e originais; agrupamento reversível; replay não altera o resultado.
+- **Testes futuros:** fixtures de vários monitores, fora de ordem e concorrentes.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** ciclo: novo, aberto, reconhecido, em tratamento, resolvido e fechado, conforme política. Configuração de regras versionada. Nunca encerra por lacuna de coleta.
+- **Origem:** B01, T26 · Estudo: RM01, RM04, RM07
+
+### B-084 — Deduplicação por ciclo de vida
+Fase 7B · P1 · M · PROPOSTO
+- **Problema:** repetição pode virar alerta novo.
+- **Comportamento esperado:** repetição atualiza a última observação e o contador; retorno após resolução é ocorrência nova.
+- **Limites:** texto sozinho não define identidade.
+- **UX mínima:** nenhuma.
+- **Valor:** contagem confiável.
+- **Dependências:** B-048.
+- **Risco de regressão:** médio.
+- **Aceite:** replay idempotente; serviços diferentes não se fundem.
+- **Testes futuros:** repetição, revisão e retorno.
+- **Evidência:** contagem atual por monitor, host, serviço e estado em `alert_occurrences.py`.
+- **Origem:** B02 · Estudo: RM01, RM03
+
+### B-086 — Detecção de tempestade de alertas
+Fase 7B · P1 · M · PROPOSTO
+- **Problema:** volume anormal esconde o que importa.
+- **Comportamento esperado:** detectar por ambiente e serviço, com limite e histerese, e consolidar o aviso.
+- **Limites:** crítico de prioridade P1 nunca some.
+- **UX mínima:** faixa de aviso e acesso aos originais.
+- **Valor:** foco durante a crise.
+- **Dependências:** B-068, B-083.
+- **Risco de regressão:** médio.
+- **Aceite:** entra e sai do estado sem oscilar.
+- **Testes futuros:** rajada, retorno e oscilação no limite.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B04 · Estudo: RM03, RM04
+
+## Fase 7C — Contexto, topologia e impacto
+
+### B-095 — Correlação com GMUD
+Fase 7C · P1 · M · PROPOSTO
+- **Problema:** não se vê que um alerta começou durante uma mudança.
+- **Comportamento esperado:** associar por horário, escopo e componente, incluindo mudanças recentes.
+- **Limites:** não é o downtime por GMUD; coincidência não é causa.
+- **UX mínima:** indicação no incidente.
+- **Valor:** acelera a decisão de reverter.
+- **Dependências:** B-083, B-091.
+- **Risco de regressão:** médio.
+- **Aceite:** mostra evidência e janela; crítico continua visível.
+- **Testes futuros:** dentro, fora e no limite da janela.
+- **Evidência:** os cadastros atuais de GMUD só controlam downtime.
+- **Origem:** B44 · Estudo: RM04, RM07
+
+### B-087 — Inibição por dependência
+Fase 7C · P2 · M · PROPOSTO
+- **Problema:** sintomas geram avisos junto com a causa.
+- **Comportamento esperado:** suprimir a notificação secundária por regra, com motivo, prazo e anulação.
+- **Limites:** não apaga evento nem cria downtime.
+- **UX mínima:** marca de inibido e motivo.
+- **Valor:** menos ruído.
+- **Dependências:** B-068, B-094.
+- **Risco de regressão:** alto; supressão indevida.
+- **Aceite:** agravamento ou fim da causa reavalia; modo desligado disponível.
+- **Testes futuros:** causa resolvida, expirada e regra incorreta.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B05 · Estudo: RM03
+
+### B-092 — Consulta à CMDB
+Fase 7C · P2 · L · PROPOSTO
+- **Problema:** dados de ativos já existem fora da ferramenta.
+- **Comportamento esperado:** leitura autorizada, com cache e atualidade.
+- **Limites:** só leitura; só os campos necessários.
+- **UX mínima:** dados no detalhe, com a idade.
+- **Valor:** contexto sem recadastro.
+- **Dependências:** B-016, B-091.
+- **Risco de regressão:** médio.
+- **Aceite:** falha da CMDB não afeta o monitoramento; dado velho é marcado.
+- **Testes futuros:** API simulada fora do ar e desatualizada.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B41 · Estudo: RM04, RM07, RM15
+
+### B-094 — Mapa de dependências
+Fase 7C · P2 · L · PROPOSTO
+- **Problema:** relações entre serviços não são conhecidas.
+- **Comportamento esperado:** grafo configurado ou importado, separando relação verificada de sugerida.
+- **Limites:** dependência não é causalidade.
+- **UX mínima:** visualização navegável.
+- **Valor:** mostra o que pode ser afetado.
+- **Dependências:** B-091.
+- **Risco de regressão:** médio.
+- **Aceite:** ciclos tratados; sintomas continuam visíveis.
+- **Testes futuros:** ciclo, nó ausente e importação parcial.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B43 · Estudo: RM07, RM08
+
+### B-096 — Correlação com deploys
+Fase 7C · P2 · M · PROPOSTO
+- **Problema:** alterações de versão não chegam ao NOC.
+- **Comportamento esperado:** receber serviço, versão, ambiente e horário do CI/CD autorizado.
+- **Limites:** deploy não é declarado causa.
+- **UX mínima:** indicação na timeline.
+- **Valor:** contexto de mudança.
+- **Dependências:** B-070, B-091.
+- **Risco de regressão:** baixo.
+- **Aceite:** evento idempotente, com origem.
+- **Testes futuros:** repetido, atrasado e de serviço não mapeado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B45 · Estudo: RM04, RM07
+
+### B-097 — Impacto de negócio
+Fase 7C · P2 · L · PROPOSTO
+- **Problema:** o alerta técnico não diz qual processo parou.
+- **Comportamento esperado:** relacionar incidente a processo, criticidade e dependência, com regra documentada.
+- **Limites:** estimativa não é perda real.
+- **UX mínima:** estado do processo no incidente.
+- **Valor:** comunicação com a gestão.
+- **Dependências:** B-091, B-094.
+- **Risco de regressão:** médio.
+- **Aceite:** distingue impactado, degradado e desconhecido, com evidência.
+- **Testes futuros:** regras de agregação e dados ausentes.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B46 · Estudo: RM07, RM08
+
+### B-098 — Contatos por serviço
+Fase 7C · P2 · S · PROPOSTO
+- **Problema:** descobrir quem acionar demora.
+- **Comportamento esperado:** canais autorizados conforme catálogo e plantão.
+- **Limites:** mínimo de dados pessoais; fora das exportações.
+- **UX mínima:** seção no detalhe.
+- **Valor:** acionamento rápido.
+- **Dependências:** B-091.
+- **Risco de regressão:** médio; privacidade.
+- **Aceite:** contato ausente ou vencido é sinalizado.
+- **Testes futuros:** vencido, ausente e exportação.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B47 · Estudo: RM09, RM11
+
+## Fase 7D — Causa provável e semelhantes
+
+### B-085 — Hipóteses de causa raiz
+Fase 7D · P2 · L · PROPOSTO
+- **Problema:** o analista deduz a causa sem apoio.
+- **Comportamento esperado:** hipóteses por regras determinísticas, com relações, tempo e evidências.
+- **Limites:** nunca age sozinha nem afirma certeza.
+- **UX mínima:** seção no incidente, com correção humana.
+- **Valor:** investigação mais curta.
+- **Dependências:** B-083, B-091, B-094.
+- **Risco de regressão:** médio; confiança indevida.
+- **Aceite:** mostra sinais, alternativas e falta de evidência.
+- **Testes futuros:** cenários com causa conhecida, ambígua e ausente.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** o analista pode corrigir a hipótese.
+- **Origem:** B03 · Estudo: RM04, RM07
+
+### B-089 — Incidentes semelhantes
+Fase 7D · P2 · M · PROPOSTO
+- **Problema:** soluções anteriores não são encontradas.
+- **Comportamento esperado:** buscar por serviço, tags, mensagem, causa e ações; RAG só depois, opcional.
+- **Limites:** semelhança não garante solução.
+- **UX mínima:** lista no incidente.
+- **Valor:** reaproveita conhecimento.
+- **Dependências:** B-049, B-083.
+- **Risco de regressão:** baixo.
+- **Aceite:** mostra origem, relevância e contexto.
+- **Testes futuros:** casos semelhantes, parecidos e sem relação.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B07 · Estudo: RM04, RM11
+
+## Fase 8A — Runbooks, simulação e aprovação
+
+### B-011 — `dry_run` nas regras de automação
+Fase 8A · P1 · S · PROPOSTO
+- **Problema:** não há como testar uma regra sem executar o script.
+- **Comportamento esperado:** com `dry_run`, registra o comando que seria executado e não o executa.
+- **Limites:** fora do escopo: simular o efeito do script.
+- **UX mínima:** nenhuma.
+- **Valor:** regras conferidas antes de agir.
+- **Dependências:** B-020.
+- **Risco de regressão:** baixo; regras sem a chave não mudam.
+- **Aceite:** nenhum processo iniciado; registro marcado como simulação no `automation.log`.
+- **Testes futuros:** regra com e sem `dry_run`.
+- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Complemento do catálogo:** a prévia mostra gatilho, parâmetros, alvo, ações e restrições, e também não envia notificação. Ela não garante sucesso na execução real.
+- **Origem:** T27
+
+### B-106 — Biblioteca de runbooks
+Fase 8A · P1 · L · PROPOSTO
+- **Problema:** procedimentos ficam dispersos.
+- **Comportamento esperado:** runbooks versionados, com parâmetros, permissões e gatilho, manuais ou automatizados.
+- **Limites:** importar ou abrir nunca executa.
+- **UX mínima:** busca e associação ao alerta.
+- **Valor:** resposta padronizada.
+- **Dependências:** B-020.
+- **Risco de regressão:** médio.
+- **Aceite:** versão e aprovação registradas; regras atuais reaproveitadas quando seguras.
+- **Testes futuros:** importação válida, inválida e nova versão.
+- **Evidência:** regras YAML e JSON existem em `automation.py`.
+- **Origem:** B48 · Estudo: RM04, RM12
+
+### B-108 — Aprovação vinculada à ação
+Fase 8A · P1 · M · PROPOSTO
+- **Problema:** confirmar na interface não garante o que será executado.
+- **Comportamento esperado:** aprovação presa a ação, alvo, parâmetros, versão, estado e validade, verificada na execução.
+- **Limites:** a verificação é do núcleo, não da interface nem da IA.
+- **UX mínima:** resumo exato do que será aprovado.
+- **Valor:** controle real sobre automação.
+- **Dependências:** B-018, B-022.
+- **Risco de regressão:** alto.
+- **Aceite:** parâmetro alterado, prazo vencido, replay e usuário sem permissão são negados.
+- **Testes futuros:** cada caso de negação.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B50 · Estudo: RM12
+
+### B-115 — Diagnóstico somente leitura
+Fase 8A · P1 · M · PROPOSTO
+- **Problema:** age-se antes de reunir evidência.
+- **Comportamento esperado:** coletar o mínimo necessário, com prazo e proveniência, antes do plano.
+- **Limites:** nenhuma escrita; capacidade não declarada é negada.
+- **UX mínima:** resultado no incidente.
+- **Valor:** decisão com evidência.
+- **Dependências:** B-018, B-106.
+- **Risco de regressão:** baixo.
+- **Aceite:** fluxo diagnóstico, plano, aprovação, execução, recheck, validação e auditoria demonstrado.
+- **Testes futuros:** diagnóstico com falha, parcial e negado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T28 · Estudo: RM12
+
+### B-107 — Editor visual de regras
+Fase 8A · P2 · L · PROPOSTO
+- **Problema:** regras só são editadas em arquivo.
+- **Comportamento esperado:** formulário com validação e prévia.
+- **Limites:** sem perder campos do arquivo; sem redesenho geral.
+- **UX mínima:** aba *Automation*.
+- **Valor:** uso sem conhecer YAML.
+- **Dependências:** B-011, B-106.
+- **Risco de regressão:** médio; perda de comentários do arquivo.
+- **Aceite:** abrir e salvar sem mudança mantém a regra equivalente; ciclo e ação desconhecida recusados.
+- **Testes futuros:** ida e volta com regras reais anonimizadas.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B49 · Estudo: RM04, RM25
+
+## Fase 8B — Execução governada e validação
+
+### B-110 — Histórico de execução
+Fase 8B · P1 · M · PARCIAL
+- **Problema:** o registro atual é um arquivo, sem vínculo com o incidente.
+- **Comportamento esperado:** ID, origem, autor, parâmetros sanitizados, etapas, horários, estado e saída limitada.
+- **Limites:** saída sensível protegida.
+- **UX mínima:** lista de execuções.
+- **Valor:** auditoria e diagnóstico.
+- **Dependências:** B-015, B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** falha, cancelamento e desconhecido persistem.
+- **Testes futuros:** reinício durante a execução.
+- **Evidência:** `automation.log` grava regra, comando, saída, duração e erro.
+- **Auditoria de cobertura:** cada execução fica ligada ao alerta ou incidente de origem.
+- **Origem:** B52 · Estudo: RM12
+
+### B-111 — Validação após automação
+Fase 8B · P1 · M · PROPOSTO
+- **Problema:** script terminado não prova recuperação.
+- **Comportamento esperado:** recheck ou nova consulta dentro de uma janela.
+- **Limites:** sem recheck onde o conector não suporta.
+- **UX mínima:** estado enviado, aceito, executado, verificado ou recuperado.
+- **Valor:** só encerra o que voltou.
+- **Dependências:** B-022, B-110.
+- **Risco de regressão:** médio.
+- **Aceite:** saída zero com monitor em `CRITICAL` não é resolução; prazo vencido pede ação humana.
+- **Testes futuros:** recuperação, falha e falta de resposta.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B53 · Estudo: RM12
+
+### B-112 — Circuit breaker
+Fase 8B · P1 · M · PROPOSTO
+- **Problema:** regra com defeito pode repetir falhas.
+- **Comportamento esperado:** interromper por regra e alvo após falhas, com espera e retomada controlada.
+- **Limites:** não afeta outros alvos.
+- **UX mínima:** estado e reinício autorizado.
+- **Valor:** limita o dano.
+- **Dependências:** B-110.
+- **Risco de regressão:** médio.
+- **Aceite:** novas execuções param; retomada auditada.
+- **Testes futuros:** falhas seguidas e recuperação parcial.
+- **Evidência:** hoje há só intervalo mínimo por regra e alvo em `automation.py`.
+- **Origem:** B54
+
+### B-113 — Concorrência e travas
+Fase 8B · P1 · M · PARCIAL
+- **Problema:** duas ações podem disputar o mesmo recurso.
+- **Comportamento esperado:** limites globais, por conector e por alvo, com trava segura e fila.
+- **Limites:** trava não sobrevive a crash sem prazo.
+- **UX mínima:** fila visível.
+- **Valor:** evita conflito.
+- **Dependências:** B-110.
+- **Risco de regressão:** médio; bloqueio indevido.
+- **Aceite:** ações simultâneas no mesmo alvo seguem a política.
+- **Testes futuros:** disputa, crash e prazo vencido.
+- **Evidência:** `automation.py` limita os workers no total, de 1 a 16; não por alvo.
+- **Origem:** B55 · Estudo: RM12
+
+### B-062 — Indicadores de automação
+Fase 8B · P2 · S · PROPOSTO
+- **Problema:** não se sabe se a automação ajuda.
+- **Comportamento esperado:** execuções, êxitos, falhas, canceladas, desconhecidas, recuperações e duração.
+- **Limites:** economia de tempo é estimativa, com premissas.
+- **UX mínima:** seção no dashboard.
+- **Valor:** decide o que manter.
+- **Dependências:** B-110, B-111.
+- **Risco de regressão:** baixo.
+- **Aceite:** código de saída zero não conta como incidente resolvido.
+- **Testes futuros:** histórico com todos os resultados.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** B29 aparece em 5–8 na origem. Fica em 8B porque depende do histórico de execução; isso evita ciclo com 5D.
+- **Origem:** B29 · Estudo: RM12
+
+### B-109 — Encadeamento de passos
+Fase 8B · P2 · L · PROPOSTO
+- **Problema:** cada regra roda um único script.
+- **Comportamento esperado:** passos com condição, prazo, dependência, variáveis tipadas e parada segura.
+- **Limites:** rollback só quando definido e permitido.
+- **UX mínima:** lista de passos no runbook.
+- **Valor:** tratativa completa.
+- **Dependências:** B-106, B-110.
+- **Risco de regressão:** alto.
+- **Aceite:** passo falho segue a política e não continua às cegas.
+- **Testes futuros:** falha no início, no meio e no rollback.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B51 · Estudo: RM12, RM25
+
+### B-114 — Rundeck e AWX
+Fase 8B · P2 · L · PROPOSTO
+- **Problema:** automação corporativa já vive em outras ferramentas.
+- **Comportamento esperado:** delegar jobs permitidos, com ID, parâmetros e retorno seguros.
+- **Limites:** opcional e desligado; licença e API A VERIFICAR.
+- **UX mínima:** destino no runbook.
+- **Valor:** reaproveita o que existe.
+- **Dependências:** B-016, B-108.
+- **Risco de regressão:** médio.
+- **Aceite:** envio, consulta, cancelamento e estado desconhecido tratados.
+- **Testes futuros:** API simulada.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B56 · Estudo: RM12, RM13
+
+## Fase 8C — Gestão local do incidente
+
+### B-102 — Passagem de turno
+Fase 8C · P1 · M · PROPOSTO
+- **Problema:** pendências se perdem na troca.
+- **Comportamento esperado:** pacote com pendência, responsável, última ação, próximo passo e prazo.
+- **Limites:** local primeiro, por exportação; confirmação de recebimento (P2) só no modo central.
+- **UX mínima:** assistente a partir do relatório de turno.
+- **Valor:** continuidade.
+- **Dependências:** B-057, B-099.
+- **Risco de regressão:** baixo.
+- **Aceite:** toda pendência aberta entra; histórico preservado.
+- **Testes futuros:** turno sem pendência e com muitas.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B35 · Estudo: RM10, RM11
+
+### B-103 — Checklist por tipo de incidente
+Fase 8C · P1 · M · PROPOSTO
+- **Problema:** etapas dependem da memória.
+- **Comportamento esperado:** etapas obrigatórias e opcionais, com evidência.
+- **Limites:** marcar não executa comando.
+- **UX mínima:** seção no incidente.
+- **Valor:** atendimento uniforme.
+- **Dependências:** B-049.
+- **Risco de regressão:** baixo.
+- **Aceite:** versão e estado persistem; conclusão exige as obrigatórias.
+- **Testes futuros:** mudança de versão no meio do uso.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B36 · Estudo: RM11, RM12
+
+### B-099 — Responsável pelo incidente
+Fase 8C · P2 · M · PROPOSTO
+- **Problema:** não se sabe quem está atuando.
+- **Comportamento esperado:** assumir e repassar, com registro.
+- **Limites:** no modo local, deixa claro que não é compartilhado.
+- **UX mínima:** coluna e menu de contexto.
+- **Valor:** evita trabalho duplicado.
+- **Dependências:** B-049.
+- **Risco de regressão:** médio; falsa impressão de sincronismo.
+- **Aceite:** mudança auditada; compartilhamento só com B-126.
+- **Testes futuros:** assumir, repassar e reiniciar.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B13 · Estudo: RM06, RM09, RM10
+
+### B-104 — Pós-incidente
+Fase 8C · P2 · M · PROPOSTO
+- **Problema:** o aprendizado não é registrado.
+- **Comportamento esperado:** modelo com causa, timeline, impacto, solução, ações e prazos.
+- **Limites:** hipótese separada de fato; revisão humana.
+- **UX mínima:** documento exportável.
+- **Valor:** evita reincidência.
+- **Dependências:** B-051.
+- **Risco de regressão:** baixo.
+- **Aceite:** vínculo e versão preservados.
+- **Testes futuros:** incidente com causa confirmada e sem causa.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B37 · Estudo: RM11
+
+### B-105 — Comunicado de indisponibilidade
+Fase 8C · P2 · M · PROPOSTO
+- **Problema:** cada comunicado é escrito do zero.
+- **Comportamento esperado:** modelos por público, com impacto, estado e próxima atualização.
+- **Limites:** revisão obrigatória; sem detalhes internos.
+- **UX mínima:** prévia antes do envio.
+- **Valor:** comunicação rápida e consistente.
+- **Dependências:** B-066.
+- **Risco de regressão:** médio; divulgação indevida.
+- **Aceite:** nada sai sem aprovação; envio auditado.
+- **Testes futuros:** modelos com campos ausentes e sensíveis.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B38 · Estudo: RM09, RM11
+
+## Fase 8D — Plantão e escalonamento
+
+### B-100 — Escalonamento N1, N2 e N3
+Fase 8D · P2 · L · PROPOSTO
+- **Problema:** escalar depende de lembrar o prazo.
+- **Comportamento esperado:** política por prazo, prioridade e confirmação.
+- **Limites:** notificar não é abrir chamado.
+- **UX mínima:** editor simples de política.
+- **Valor:** ninguém fica sem atender.
+- **Dependências:** B-067, B-101.
+- **Risco de regressão:** médio.
+- **Aceite:** não atendimento, feriado e destinatário indisponível tratados.
+- **Testes futuros:** relógio e calendário simulados.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** política local é simulação e aviso. Escalonamento compartilhado exige B-126.
+- **Origem:** B33 · Estudo: RM06, RM09
+
+### B-101 — Plantão
+Fase 8D · P2 · L · PROPOSTO
+- **Problema:** a escala fica fora da ferramenta.
+- **Comportamento esperado:** rotação, substituição, fuso, janelas e reserva, com importação opcional.
+- **Limites:** escala local não é autoridade compartilhada.
+- **UX mínima:** calendário simples.
+- **Valor:** aviso à pessoa certa.
+- **Dependências:** B-098.
+- **Risco de regressão:** médio.
+- **Aceite:** lacunas visíveis; virada de horário correta.
+- **Testes futuros:** substituição, lacuna e horário de verão.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** uso compartilhado exige B-126.
+- **Origem:** B34 · Estudo: RM09
+
+## Fase 9A — Governança, modelo e conhecimento locais
+
+### B-121 — Governança de agentes
+Fase 9A · P1 · L · PARCIAL
+- **Problema:** agentes leem conteúdo não confiável e podem propor ações.
+- **Comportamento esperado:** leitura por padrão, escrita governada pelo núcleo, autor identificado e limite de consumo e de laços.
+- **Limites:** marcação de ferramenta no MCP não é autorização. O reforço de base (B-018) é da fase 1.
+- **UX mínima:** registro do que cada agente fez.
+- **Valor:** uso seguro de IA.
+- **Dependências:** B-018, B-108.
+- **Risco de regressão:** alto.
+- **Aceite:** conteúdo hostil em log, documento ou alerta não dispara ação; ferramenta não permitida e replay negados.
+- **Testes futuros:** conjunto de conteúdos hostis fictícios.
+- **Evidência:** as cinco ferramentas têm esquema e marcação em `nagstamon_mcp.py`; ações vão para `agent_actions.log`.
+- **Auditoria de cobertura:** entrega em partes: governança e leitura em 9A, agentes com escrita em 9C.
+- **Origem:** T30 · Estudo: RM23
+
+### B-117 — Base de conhecimento local (RAG)
+Fase 9A · P2 · L · PROPOSTO
+- **Problema:** procedimentos não são consultáveis pelo contexto.
+- **Comportamento esperado:** documentos com versão, controle de acesso, origem, validade e curadoria; reindexação e remoção.
+- **Limites:** sem ajuste automático de pesos; nova tratativa exige revisão humana.
+- **UX mínima:** gestão de documentos.
+- **Valor:** conhecimento da equipe acessível.
+- **Dependências:** B-120, B-121.
+- **Risco de regressão:** alto; vazamento e conteúdo velho.
+- **Aceite:** cita documento e versão; sem evidência, declara insuficiência; remoção some do índice.
+- **Testes futuros:** conflito de versões, acesso negado e documento removido.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** curadoria inclui conflito entre versões, proteção de dados e avaliação das respostas.
+- **Origem:** B58, T31 · Estudo: RM24
+
+### B-120 — Modelos locais e provedores externos
+Fase 9A · P2 · M · PROPOSTO
+- **Problema:** depender de um provedor fere o uso local.
+- **Comportamento esperado:** adaptador para modelo local e provedores opcionais, com limites de contexto, custo e tempo.
+- **Limites:** nunca trocar de local para nuvem sozinho.
+- **UX mínima:** escolha e política de dados em *Settings*.
+- **Valor:** liberdade de escolha.
+- **Dependências:** B-016, B-017.
+- **Risco de regressão:** alto; envio indevido de dados.
+- **Aceite:** funciona offline com modelo local; falha não afeta o monitoramento; nuvem só com opt-in.
+- **Testes futuros:** adaptadores simulados.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** entrega em partes: modelo local em 9A e provedores externos em 9C.
+- **Origem:** T29 · Estudo: RM24
+
+## Fase 9B — Assistente e sugestões
+
+### B-116 — Assistente de IA no desktop
+Fase 9B · P2 · L · PROPOSTO
+- **Problema:** a IA hoje só existe em clientes externos.
+- **Comportamento esperado:** painel contextual com fontes citadas.
+- **Limites:** desligado por padrão; não executa fora do núcleo.
+- **UX mínima:** painel ou diálogo no alerta.
+- **Valor:** ajuda sem sair da tela.
+- **Dependências:** B-042, B-115, B-120, B-121.
+- **Risco de regressão:** alto; dados e confiança.
+- **Aceite:** resposta traz evidência; nada sai da máquina sem opt-in.
+- **Testes futuros:** modelo simulado, desligado e com falha.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B57 · Estudo: RM04, RM11, RM23
+
+### B-118 — Sugestão de tratativa
+Fase 9B · P2 · L · PROPOSTO
+- **Problema:** o analista precisa montar a resposta do zero.
+- **Comportamento esperado:** sugestão com justificativa, evidência, risco, pré-condições e validação.
+- **Limites:** diagnóstico separado de ação; aprovação humana sempre.
+- **UX mínima:** cartão com fontes.
+- **Valor:** resposta mais rápida.
+- **Dependências:** B-108, B-116, B-117.
+- **Risco de regressão:** alto.
+- **Aceite:** sem evidência, pede verificação; instrução hostil em alerta não muda o comportamento.
+- **Testes futuros:** casos com injeção e documentos conflitantes.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B59 · Estudo: RM04, RM11, RM23
+
+## Fase 9C — Provedores externos e agentes
+
+## Fase 9D — Análise preventiva
+
+### B-119 — Análise preventiva
+Fase 9D · P3 · L · PROPOSTO
+- **Problema:** a recorrência só é vista depois.
+- **Comportamento esperado:** indicar padrões para investigação.
+- **Limites:** sem promessa de previsão nem ação autônoma.
+- **UX mínima:** lista de sugestões.
+- **Valor:** antecipa correções.
+- **Dependências:** B-049, B-055.
+- **Risco de regressão:** médio; alarme falso.
+- **Aceite:** falsos positivos, lacunas e precisão declarados.
+- **Testes futuros:** avaliação em histórico separado.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B60 · Estudo: RM07, RM18
+
+## Fase 10A — Núcleo headless e API
+
+### B-122 — Execução headless
+Fase 10A · P2 · L · PROPOSTO
+- **Problema:** coleta e API dependem da interface aberta.
+- **Comportamento esperado:** núcleo e coleta sem Qt gráfico, reutilizando snapshots.
+- **Limites:** o desktop não passa a depender de servidor.
+- **UX mínima:** nenhuma.
+- **Valor:** base para serviço e painéis.
+- **Dependências:** B-023, B-025, B-048.
+- **Risco de regressão:** alto; separa núcleo e interface.
+- **Aceite:** inicia sem ambiente gráfico; cada requisição não recarrega monitores.
+- **Testes futuros:** ambiente sem Qt gráfico.
+- **Evidência:** o PR oficial #1060 continua aberto.
+- **Origem:** F07 · Estudo: RF06
+
+### B-123 — API REST versionada
+Fase 10A · P2 · L · PARCIAL
+- **Problema:** a API atual é mínima e sem contrato publicado.
+- **Comportamento esperado:** consulta, ação, saúde, paginação, esquema, limites e política de descontinuação.
+- **Limites:** estender a API atual, sem segundo servidor local.
+- **UX mínima:** nenhuma.
+- **Valor:** integrações estáveis.
+- **Dependências:** B-018, B-071.
+- **Risco de regressão:** médio; o MCP depende dela.
+- **Aceite:** contrato testado; leitura separada de escrita; erro controlado.
+- **Testes futuros:** testes de contrato e de versão antiga.
+- **Evidência:** `/v1/status`, `/v1/problems` e `/v1/action` existem em `agent_api.py`.
+- **Origem:** T32 · Estudo: RM02
+
+## Fase 10B — Grafana, serviço e contêiner
+
+### B-124 — Grafana
+Fase 10B · P2 · M · PROPOSTO
+- **Problema:** painéis existentes não mostram a visão consolidada.
+- **Comportamento esperado:** JSON de leitura e exemplo de dashboard.
+- **Limites:** não amplia a escuta de rede sozinho; Grafana é opcional.
+- **UX mínima:** nenhuma.
+- **Valor:** reaproveita painéis.
+- **Dependências:** B-024, B-123.
+- **Risco de regressão:** baixo.
+- **Aceite:** mostra atualidade e erro; token só de leitura.
+- **Testes futuros:** consulta simulada com dado velho.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** o painel consome snapshot com versão de esquema.
+- **Origem:** F12 · Estudo: RF06, RM19
+
+### B-125 — Serviço Windows e contêiner
+Fase 10B · P3 · L · PROPOSTO
+- **Problema:** uso contínuo exige sessão aberta.
+- **Comportamento esperado:** pacotes opcionais com conta mínima, saúde, logs e atualização.
+- **Limites:** o desktop continua autônomo.
+- **UX mínima:** nenhuma.
+- **Valor:** operação 24x7.
+- **Dependências:** B-122, B-022.
+- **Risco de regressão:** alto; keyring muda de contexto.
+- **Aceite:** reiniciar não perde estado nem repete comando.
+- **Testes futuros:** reinício forçado, volume sem permissão e atualização.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T33 · Estudo: RF06
+
+## Fase 10C — Centralização e multiusuário
+
+### B-126 — Operação centralizada e multiusuário
+Fase 10C · P3 · L · PROPOSTO
+- **Problema:** equipes não compartilham estado.
+- **Comportamento esperado:** autoridade central com RBAC, isolamento, sessão, auditoria, travas, cópia e restauração.
+- **Limites:** opcional; SQLite local nunca é exposto em rede.
+- **UX mínima:** indicação clara de modo local ou central.
+- **Valor:** colaboração confiável.
+- **Dependências:** B-122, B-123, B-049, B-099.
+- **Risco de regressão:** alto.
+- **Aceite:** concorrência, isolamento e acesso negado demonstrados.
+- **Testes futuros:** usuários simultâneos, queda e restauração.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** T34 · Estudo: RM06
+
+### B-127 — Status page
+Fase 10C · P3 · L · PROPOSTO
+- **Problema:** usuários externos não veem o estado dos sistemas.
+- **Comportamento esperado:** página com estados e incidentes aprovados.
+- **Limites:** separada do estado bruto; não expõe infraestrutura; publicação tem gate próprio.
+- **UX mínima:** nenhuma.
+- **Valor:** menos contatos repetidos.
+- **Dependências:** B-105, B-126.
+- **Risco de regressão:** alto; divulgação indevida.
+- **Aceite:** só conteúdo aprovado aparece; histórico e acesso controlados.
+- **Testes futuros:** tentativa de publicar sem aprovação.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** B39 · Estudo: RM09, RM11
+
+## Fase BR-A — Liberação do nome
+
+### B-014 — Liberação jurídica da marca
+Fase BR-A · P2 · L · BLOQUEADO
+- **Problema:** o nome foi escolhido, mas a liberação jurídica é inconclusiva.
+- **Comportamento esperado:** cumprir as condições de [MARCA.md](MARCA.md#condições-para-liberar-fase-br) antes de qualquer adoção pública.
+- **Limites:** fora do escopo: trocar nomes antes da liberação; perder o crédito ao Nagstamon.
+- **UX mínima:** nenhuma.
+- **Valor:** identidade própria com risco jurídico conhecido.
+- **Dependências:** validação especializada e aprovação do dono. Nenhum item P0 depende deste.
+- **Risco de regressão:** nenhum, pois não altera o aplicativo.
+- **Aceite:** parecer especializado registrado, domínios e namespaces verificados, e decisão do dono em [DECISOES.md](DECISOES.md).
+- **Testes futuros:** não se aplica.
+- **Evidência:** decisão [D12](DECISOES.md).
+- **Complemento do catálogo:** este item cobre só a liberação: INPI, USPTO, EUIPO, WIPO e TMview, classes 9 e 42, variantes, domínios por RDAP e namespaces, com avaliação especializada. Sem registro ou compra nesta etapa. A migração técnica passou para B-129, e a comunicação, para B-130.
+- **Origem:** BR02
+
+## Fase BR-B — Diretrizes e plano de migração
+
+### B-128 — Plano visual e verbal da marca
+Fase BR-B · P2 · M · BLOQUEADO
+- **Problema:** a identidade está só descrita.
+- **Comportamento esperado:** diretrizes de símbolo, paleta, voz e acessibilidade.
+- **Limites:** sem logotipo nem tema nesta etapa; cores de alerta mantêm o significado.
+- **UX mínima:** nenhuma.
+- **Valor:** marca coerente.
+- **Dependências:** B-014.
+- **Risco de regressão:** baixo.
+- **Aceite:** contraste conferido e aprovação do dono.
+- **Testes futuros:** revisão de acessibilidade.
+- **Evidência:** proposta em [MARCA.md](MARCA.md#identidade-visual-futura-proposta).
+- **Origem:** BR03
+
+### B-129 — Migração técnica do nome
+Fase BR-B · P2 · L · BLOQUEADO
+- **Problema:** o nome atual está em interface, pacote, imports, MCP, API, pastas, keyring, instalador e workflows.
+- **Comportamento esperado:** inventário e troca gradual, com apelidos, cópia, migração e retorno.
+- **Limites:** sem substituição global de texto; crédito ao oficial mantido.
+- **UX mínima:** nenhuma.
+- **Valor:** renomear sem quebrar usuários.
+- **Dependências:** B-014, B-030, B-047.
+- **Risco de regressão:** alto; perda de perfil e senhas.
+- **Aceite:** perfil antigo abre na versão nova e volta à anterior.
+- **Testes futuros:** atualização e retorno com perfil descartável.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Auditoria de cobertura:** plano em BR-B; execução só em BR-C, após parecer e autorização.
+- **Origem:** BR04
+
+## Fase BR-C — Migração técnica e publicação
+
+### B-130 — Repositório e comunicação da marca
+Fase BR-C · P2 · M · BLOQUEADO
+- **Problema:** links, releases e canais usam o nome atual.
+- **Comportamento esperado:** plano de renomeação, changelog, documentação e aviso à comunidade.
+- **Limites:** preservar histórico, créditos e GPL; não sugerir endosso do oficial.
+- **UX mínima:** nenhuma.
+- **Valor:** transição clara.
+- **Dependências:** B-014, B-129.
+- **Risco de regressão:** médio; links quebrados.
+- **Aceite:** redirecionamentos e atualização validados antes.
+- **Testes futuros:** lista de links e canais conferida.
+- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Origem:** BR05
+
+## Transversal
+
+### B-047 — Preservação dos recursos atuais
+Transversal · P1 · M · JÁ EXISTENTE
+- **Problema:** a evolução pode quebrar o que já é usado.
+- **Comportamento esperado:** ocorrências, colunas, ordenação, variáveis, downtime, scripts, Telegram, MCP, temas e perfis continuam funcionando.
+- **Limites:** não congela melhorias aprovadas.
+- **UX mínima:** nenhuma.
+- **Valor:** confiança para atualizar.
+- **Dependências:** B-131.
+- **Risco de regressão:** alto se não houver cobertura.
+- **Aceite:** cada recurso tem teste de regressão ou roteiro registrado.
+- **Testes futuros:** suíte atual mais um perfil antigo.
+- **Evidência:** recursos e testes listados em [ARQUITETURA.md](ARQUITETURA.md#capacidades-confirmadas); execução pendente em B-131.
+- **Origem:** T35 · Estudo: RF33
+
+### B-132 — Contrato e governança por conector
+Transversal · P1 · M · PARCIAL
+- **Problema:** capacidades e limites dos conectores não estão num contrato único.
+- **Comportamento esperado:** documento por conector com leitura, escrita, versões, permissões, dados coletados e retenção.
+- **Limites:** nenhuma alegação de conformidade sem evidência; separar produto local, central opcional e serviços de terceiros.
+- **UX mínima:** nenhuma.
+- **Valor:** adoção corporativa consciente.
+- **Dependências:** nenhuma.
+- **Risco de regressão:** nenhum.
+- **Aceite:** todo conector suportado tem contrato revisado.
+- **Testes futuros:** conferência do contrato contra o código.
+- **Evidência:** governança em [FORK.md](../../FORK.md#governança); contratos pendentes.
+- **Auditoria de cobertura:** registrar também minimização, rollback e compatibilidade; telemetria, se um dia proposta, só com opt-in.
+- **Origem:** T36 · Estudo: RM26

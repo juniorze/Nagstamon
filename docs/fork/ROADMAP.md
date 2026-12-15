@@ -1,6 +1,113 @@
 # Roadmap do fork
 
-Estados: **feito**, **em andamento**, **proposto** (aguarda aprovação do dono), **ideia**.
+> MEERONANCE — projeto em evolução a partir do Nagstamon. Visão: [VISAO.md](VISAO.md). Requisitos e critérios de aceite: [BACKLOG.md](BACKLOG.md).
+>
+> **Este roadmap não autoriza implementação.** Só os pacotes 0A, 1A, 1B, 1C, 1D, 2A, 2B e 2C foram autorizados; cada execução exige aprovação expressa do dono (ver [governança](../../FORK.md#governança)). Não há datas prometidas.
+
+## Fases e pacotes
+Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacote indica tema e ordem; não é versão, prazo nem promessa. Objetivos, exclusões, riscos, testes e prova esperada de cada um estão em [PACOTES.md](PACOTES.md).
+
+| Pacote | Objetivo | Pré-requisitos | P0 e P1 | P2 e P3 |
+|---|---|---|---|---|
+| 0A — Baseline verificável | Ligar o estado atual a um commit, com testes e falhas conhecidas. | autorização para executar a suíte | B-131 | — |
+| 1A — Sanitização de logs | Nenhum segredo em registro. | 0A | B-015 | — |
+| 1B — TLS | Mesma política de conexão em todos os caminhos. | 0A | B-016 | — |
+| 1C — Acesso, segredos e scripts | Autorizar por capacidade e proteger credenciais e execução. | 0A; 1A | B-001, B-017, B-018, B-019, B-020, B-004 | — |
+| 1D — Downtime, GMUD e resultado das ações | Ação com alvo, prazo e resultado corretos. | 0A; decisão do dono sobre a escalada para `CRITICAL` | B-002, B-005, B-021 | — |
+| 2A — Estado da fonte e snapshots | Falha nunca parece ausência de problema. | 0A | B-024 | — |
+| 2B — Polling e isolamento | Um conector com defeito não afeta os outros. | 2A | B-023, B-133 | — |
+| 2C — Inicialização e encerramento | Abrir e sair sem crash nem espera acumulada. | 2B | B-025, B-026 | — |
+| 2D — Saúde do processo e idempotência | Detectar parada e nunca repetir escrita às cegas. | 1D; 2A; 2B | B-022, B-027, B-028 | — |
+| 2E — Compatibilidade crítica | Confirmar ou descartar falhas conhecidas em versões atuais. | 0A; ambiente de laboratório ou respostas gravadas | B-006, B-013 | — |
+| 3A — Testes, CI e cadeia de suprimentos | A mesma suíte local e no CI, com dependências auditadas. | 0A | B-003, B-032 | B-033 |
+| 3B — Build, instalador e distribuição | Pacote Windows verificável e reversível. | 3A | B-008, B-029, B-030, B-031 | — |
+| 4A — Pesquisa, filtros, comentários e tabela | Achar e entender o alerta sem sair da tela. | 2A | B-034, B-036, B-037, B-043, B-046 | — |
+| 4B — Produtividade e detalhes | Menos passos repetidos. | 4A | B-038, B-041, B-042 | B-007, B-039, B-040, B-044, B-045 |
+| 4C — Visões opcionais | Inventário, árvore e métricas quando a fonte oferecer. | 2A; 4B para métricas no detalhe | — | B-035, B-061, B-090 |
+| 5A — Eventos, persistência e timeline | Guardar o que foi observado, com identidade e cobertura. | 1A; 2A | B-048, B-049, B-050, B-051 | — |
+| 5B — Recorrência | Mostrar o que mais reincide. | 5A | B-055 | — |
+| 5C — Prioridade, SLA, tempos e relatórios | Medir a resposta e fechar o turno com dados. | 5A | B-052, B-053, B-054, B-057 | B-058, B-059 |
+| 5D — Agregações e dashboard | Visão resumida e opcional. | 5B; 5C | B-060 | B-056 |
+| 6A — Conectores principais | Zabbix e Dynatrace com contrato claro. | 1A; 1D; 2B; 2E | B-012, B-063, B-064, B-065 | — |
+| 6B — Eventos, webhooks e entregas | Entregar e receber eventos sem perda nem duplicação. | 1B; 1C; 2B; 5A; 5C só para B-067 | B-009, B-010, B-066, B-067, B-068 | B-069, B-070, B-071 |
+| 6C — ITSM e canais | Chamado e aviso no lugar onde a equipe trabalha. | 2D; 6B; conta e licença autorizadas | B-072, B-075 | B-073, B-074, B-076, B-077 |
+| 6D — Autenticação corporativa | SSO e certificado de cliente por conector. | 1B; 1C; demanda confirmada | — | B-078, B-079 |
+| 6E — Conectores experimentais | Decidir por evidência se vale adotar. | contrato por conector (B-132); demanda | — | B-080, B-081, B-082 |
+| 7A — Normalização, catálogo e tags | Dar nome comum aos mesmos sistemas. | 5A | B-091, B-093 | B-088 |
+| 7B — Deduplicação e correlação | Agrupar por regra explicável e reversível. | 6B; 7A | B-083, B-084, B-086 | — |
+| 7C — Contexto, topologia e impacto | Relacionar mudanças, dependências e processos. | 7B; fonte autorizada | B-095 | B-087, B-092, B-094, B-096, B-097, B-098 |
+| 7D — Causa provável e semelhantes | Sugerir hipóteses com evidência. | 7C; histórico suficiente de 5A | — | B-085, B-089 |
+| 8A — Runbooks, simulação e aprovação | Preparar a ação com segurança, sem executar. | 1C; 2D | B-011, B-106, B-108, B-115 | B-107 |
+| 8B — Execução governada e validação | Executar com limites e provar a recuperação. | 1B; 5A; 8A | B-110, B-111, B-112, B-113 | B-062, B-109, B-114 |
+| 8C — Gestão local do incidente | Acompanhar, passar o turno e documentar. | 5A; 5C; 6B para comunicados | B-102, B-103 | B-099, B-104, B-105 |
+| 8D — Plantão e escalonamento | Avisar a pessoa certa no prazo. | 6B; 7C | — | B-100, B-101 |
+| 9A — Governança, modelo e conhecimento locais | IA local com evidência e controle. | 1B; 1C; 8A | B-121 | B-117, B-120 |
+| 9B — Assistente e sugestões | Ajudar no alerta, sem agir. | 4B; 8A; 9A | — | B-116, B-118 |
+| 9C — Provedores externos e agentes | Opções externas e agentes sob o núcleo. | 9A; 8B; autorização corporativa | — | B-120 (provedores externos), B-121 (agentes com escrita) |
+| 9D — Análise preventiva | Indicar padrões para investigação. | 5B; histórico suficiente | — | B-119 |
+| 10A — Núcleo headless e API | Coletar e servir dados sem interface. | 2C; 5A; 6B | — | B-122, B-123 |
+| 10B — Grafana, serviço e contêiner | Formas opcionais de execução. | 2D; 10A | — | B-124, B-125 |
+| 10C — Centralização e multiusuário | Estado compartilhado com autoridade central. | 8C; 10A; demanda confirmada | — | B-126, B-127 |
+| BR-A — Liberação do nome | Saber se o nome pode ser adotado. | autorização para a pesquisa e especialista | — | B-014 |
+| BR-B — Diretrizes e plano de migração | Planejar a troca sem executá-la. | BR-A; 3B para o plano de migração | — | B-128, B-129 |
+| BR-C — Migração técnica e publicação | Trocar o nome sem quebrar perfis. | BR-A com parecer favorável; BR-B; 3B; autorização expressa | — | B-130, B-129 (execução) |
+| Transversal | Preservar o que existe e documentar conectores. | 0A | B-047, B-132 | — |
+
+**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B e 2C implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004), sem commit. O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+
+**Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
+
+### Ordem
+P0 comprovado → P1 de valor e suas dependências → P2 → P3. Na mesma prioridade, contam as dependências, depois o risco, o valor e o esforço.
+
+- **Início:** 0A, depois 1A e 1B. Em seguida, 2A e 1C.
+- **Correção crítica de conector:** vai para 2E quando houver risco comprovado. B-063 pode ser antecipado de 6A, sem novo item.
+- **Fase 4 sem banco:** filtros, pesquisa e comentários usam os dados já carregados.
+- **Histórico:** identidade e atualidade (2A e B-048) antes da persistência; persistência antes do dashboard; modelo de eventos antes da correlação.
+- **IA e automação:** incidentes e autorização antes de remediação e de agentes.
+- **Núcleo:** a separação da interface é gradual. Nenhuma refatoração completa é antecipada para atender a fase 10.
+
+### Ciclos evitados
+| Relação | Solução |
+|---|---|
+| 8D ↔ 10C | 8D entrega simulação e avisos locais. Escalonamento compartilhado só depois de 10C. |
+| 5D ↔ histórico de automações | 5D usa só o histórico de alertas. Os indicadores de automação (B-062) ficam em 8B. |
+| 7D ↔ catálogo e histórico | 7D vem depois de 7C e de histórico suficiente de 5A. |
+| 4C ↔ 7A | A árvore começa por monitor e host. O nível de sistema entra com o catálogo. |
+| 4B ↔ 5A | Snooze e notas usam armazenamento local próprio, sem esperar o histórico. |
+
+### Gates
+Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote). A validação segue [SEGURANCA.md](SEGURANCA.md#validação-de-cada-entrega). Terminar um pacote não autoriza o seguinte.
+
+| Fase | Gate próprio |
+|---|---|
+| 0 | Inventário, testes e falhas preexistentes ligados a um commit |
+| 1 | Segurança crítica verificável, sem regressão |
+| 2 | Fonte fora do ar não causa falso OK nem crash; dado velho é sinalizado |
+| 3 | Artefatos e testes rastreáveis |
+| 4 | Uso atual preservado e melhoria verificável |
+| 5 | Dados rastreáveis, com cobertura, retenção e migração |
+| 6 | Contratos e mocks aprovados, autorização e transporte seguros |
+| 7 | Originais preservados, agrupamento explicado, sem encerramento falso nem inibição indevida |
+| 8 | Nenhuma escrita fora da política; resultado desconhecido não vira sucesso |
+| 9 | Dados protegidos, resposta com evidência, núcleo no controle das ações |
+| 10 | Desktop local compatível; concorrência e isolamento demonstrados |
+| BR | Liberação jurídica e autorização do dono |
+
+### Interface
+Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046).
+
+### Prioridades
+**P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.
+
+### Estados
+A VERIFICAR, PROPOSTO, APROVADO, EM IMPLEMENTAÇÃO, IMPLEMENTADO, VALIDADO, PARCIAL, JÁ EXISTENTE, BLOQUEADO, DESCARTADO.
+
+Os estados antigos, usados nas seções abaixo, correspondem a: *feito* → IMPLEMENTADO (VALIDADO só com evidência registrada); *em andamento* → EM IMPLEMENTAÇÃO; *proposto* → PROPOSTO; *ideia* → PROPOSTO ou A VERIFICAR.
+
+---
+
+As seções seguintes são o roadmap anterior, preservado. O que está pendente nelas tem o item correspondente indicado.
 
 ## Feito
 - Enxugamento para Nagios e Zabbix, mais o conector Dynatrace experimental.
@@ -20,14 +127,14 @@ Estados: **feito**, **em andamento**, **proposto** (aguarda aprovação do dono)
 ## Integração com agentes de IA (Claude Code, Codex, Antigravity)
 Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica. Guia: `docs/fork/AGENTES-IA.md`.
 1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck). A versão empacotada oferece `nagstamon.exe --mcp`.
-2. **Proposto:** arquivo `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição.
-3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional.
+2. **Proposto:** arquivo `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição. (B-009)
+3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional. (B-010)
 
 ## Pendências conhecidas
-- `$STATUS$`/`$DURATION$` fora do tooltip de ações no fork (o PR oficial já inclui).
-- `dry_run` nas regras de automação (ideia).
-- Fechamento de problema no Dynatrace (endpoint não verificado).
-- Aviso de QtMultimedia ao rodar pelo código-fonte: verificar se o som funciona no exe.
+- `$STATUS$`/`$DURATION$` fora do tooltip de ações no fork (o PR oficial já inclui). (B-007)
+- `dry_run` nas regras de automação (ideia). (B-011)
+- Fechamento de problema no Dynatrace (endpoint não verificado). (B-012)
+- Aviso de QtMultimedia ao rodar pelo código-fonte: verificar se o som funciona no exe. (B-008)
 
 ## Ideias
-- Issues do oficial que afetam o fork: Nagios 4.5.12 com CSRF (#1230), Zabbix 7.4 (#1213), Zabbix sem Super Admin (#1174), crash com servidor inacessível na inicialização (#1127/#1103).
+- Issues do oficial que afetam o fork: Nagios 4.5.12 com CSRF (#1230), Zabbix 7.4 (#1213), Zabbix sem Super Admin (#1174), crash com servidor inacessível na inicialização (#1127/#1103). (B-006)

@@ -33,7 +33,7 @@ from Nagstamon.qui.qt import (QSizePolicy,
 from Nagstamon.qui.widgets.draggables import DraggableLabel
 from Nagstamon.qui.widgets.layout import HBoxLayout
 from Nagstamon.qui.widgets.nagstamon_logo import NagstamonLogo
-from Nagstamon.servers import servers, get_errors
+from Nagstamon.servers import servers, get_errors, get_unasked
 
 
 class StatusBarLabel(DraggableLabel):
@@ -180,7 +180,7 @@ class StatusBar(QWidget):
                 label.adjustSize()
                 all_numbers += label.number
 
-        if all_numbers == 0 and not get_errors() and not self.label_message.isVisible():
+        if all_numbers == 0 and not get_errors() and not get_unasked() and not self.label_message.isVisible():
             self.color_labels['OK'].show()
             self.color_labels['OK'].adjustSize()
         else:

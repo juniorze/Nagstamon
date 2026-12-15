@@ -115,7 +115,7 @@ class DialogAuthentication(Dialog):
         self.server.reset_http()
 
         # force server to recheck right now
-        self.server.thread_counter = conf.update_interval_seconds
+        self.server.request_poll()
 
         # update server_vbox label
         self.update.emit(self.server.name)

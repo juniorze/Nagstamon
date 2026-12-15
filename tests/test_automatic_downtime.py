@@ -26,6 +26,8 @@ def setup(tmp_path, monkeypatch):
     server = create_server(settings)
     server.get_start_end = lambda host: ('2026-12-12 23:30:00', '2026-12-13 01:30:00')
     server.hosts = {'lab-host': SimpleNamespace(services={})}
+    # the rules only run after a successful poll
+    server.last_success = datetime(2026, 12, 12, 21)
     calls = []
 
     def fake_fetch(url, giveback='obj', cgi_data=None):

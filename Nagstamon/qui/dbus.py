@@ -21,12 +21,12 @@ from os import sep
 from random import random
 from sys import (modules,
                  stdout)
-from traceback import print_exc
 
 from Nagstamon.config import (AppInfo,
                               OS,
                               OS_NON_LINUX,
                               RESOURCES)
+from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.qui.qt import (QObject,
                               Signal)
 

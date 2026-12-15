@@ -29,6 +29,7 @@ from Nagstamon.qui.helpers import hide_macos_dock_icon
 from Nagstamon.qui.qt import (QBrush,
                               QEvent,
                               QListWidgetItem,
+                              QMessageBox,
                               QObject,
                               QSignalMapper,
                               QSizePolicy,
@@ -53,6 +54,8 @@ class Dialog(QObject):
     """
     # status window, set in Nagstamon.qui when it exists
     main_window = None
+    # tell only once per run
+    keyring_warning_shown = False
 
     # send a signal, e.g., to the status window if a dialog pops up
     show_dialog = Signal()
@@ -229,6 +232,17 @@ class Dialog(QObject):
             list_widget.addItem(list_item)
 
     @Slot()
+    def warn_about_keyring(self):
+        """
+        obfuscated is not encrypted, so the user should know - once is enough
+        """
+        if conf.__dict__.get('keyring_failed') and not Dialog.keyring_warning_shown:
+            Dialog.keyring_warning_shown = True
+            QMessageBox.warning(self.window, 'Nagstamon',
+                                'The system keyring is not available or refused a password.\n\n'
+                                'Passwords which could not be stored there are only obfuscated, not encrypted, '
+                                'in the configuration folder. Keep this folder private.')
+
     def ok(self):
         """
         as default closes dialog - might be refined, for example, by settings dialog

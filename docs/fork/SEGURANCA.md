@@ -1,0 +1,80 @@
+# Requisitos de segurança e engenharia
+
+Critérios permanentes para implementações futuras. Não são tarefas autorizadas nem declaração de conformidade ou certificação. O resultado da última conferência do código (B-001) está [no fim](#conferência-do-código-2026-12-14).
+
+Este arquivo é público: **não registre aqui detalhes exploráveis de falhas pendentes.** O canal privado do fork está em [`SECURITY.md`](../../SECURITY.md).
+
+## Conexões
+- TLS validado por padrão em todos os caminhos de saída, com CA personalizada e sem recuo inseguro automático.
+- Limites de tempo, tamanho, concorrência e frequência. Redirecionamentos seguros.
+- Sessões e credenciais isoladas por conector e destino.
+
+## Segredos
+- Keyring do sistema quando disponível. Ofuscação não é criptografia.
+- Senhas, tokens, cookies, cabeçalhos, chaves de API, dados de proxy e certificados nunca entram em logs, artefatos ou repositório.
+- Sem novo cache persistente de segredos; reter o mínimo em memória. Proteger as permissões dos arquivos locais. Prever rotação e revogação de tokens.
+
+## API local, MCP e Telegram
+- Escuta em loopback por padrão, com autenticação e autorização por capacidade, separando leitura de escrita.
+- Validação de origem quando aplicável, proteção contra replay, limite de frequência e de entrada.
+- MCP e Telegram seguem a mesma política. Ação não autorizada é negada por padrão.
+- Validar destino, duração, estado e parâmetros. A aprovação do usuário não substitui a autorização.
+- Auditoria sem segredos.
+
+## Scripts e runbooks
+- Executáveis permitidos, argumentos estruturados e validados, nenhum shell com dados não confiáveis.
+- Tempo máximo, limite de saída e de concorrência, circuit breaker, permissões mínimas, `dry_run` e idempotência.
+
+## Downtime automático
+- Avaliar o risco de uma supressão iniciada em `WARNING` esconder a escalada para `CRITICAL`.
+- Tratar fuso, horário de verão, escopo da regra, falhas de envio, reconciliação e recheck.
+
+## Autenticação própria ou interface web, se existirem
+- Hash forte de senhas (Argon2id ou bcrypt, conforme o contexto) e controle de sessão.
+- Cookies `HttpOnly`, `Secure` e `SameSite`, proteção contra CSRF e validação no backend.
+- Nenhum token em `localStorage` ou `sessionStorage`, nem segredo em variável pública. Limpar dados transitórios.
+
+## Dependências e CI
+- Inventário com procedência, licença compatível com a GPL v2 e CVEs (pip-audit, OSV ou ferramenta oficial em uso).
+- Versões fixadas conforme o projeto; atualizações pequenas e homologadas.
+- Varredura de segredos, SBOM e CI com permissões mínimas.
+- Não copiar bibliotecas nem trechos de outros forks sem verificar direitos, licença e autoria.
+
+## Validação de cada entrega
+- Testes unitários, integração com mocks, regressão, falhas de rede, smoke no Windows e na interface, lint, `pip check`, CVEs e revisão do diff.
+- Usar os comandos oficiais do projeto e informar falhas preexistentes, testes pulados e limitações. Nunca testar em produção.
+- Definir rollback, migração de configuração, reversibilidade e compatibilidade.
+
+## Conferência do código (2026-12-14)
+Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de downtime e resultado atualizadas após o 1D e a de conexões após o 2B. Não é auditoria externa. Cada lacuna aponta para o seu item no [backlog](BACKLOG.md).
+
+| Requisito | Situação | Evidência ou item da lacuna |
+|---|---|---|
+| TLS validado em todos os caminhos | atendido | B-016, `tests/test_tls.py` |
+| Limites e redirecionamentos nas conexões | atendido | B-023, B-133, `tests/test_polling.py` |
+| Sessões e credenciais isoladas por conector | atendido | uma sessão por servidor em `servers/Generic.py` |
+| Keyring, rotação e remoção | atendido | B-017, `tests/test_keyring.py` |
+| Segredos fora de logs e do repositório | atendido | B-015; varredura de padrões conhecidos no histórico do Git sem resultado |
+| Permissões dos arquivos locais | parcial | aplicadas em configuração e token da API no Linux e no macOS; teste ainda não executado nesses sistemas |
+| Loopback, token e autorização por capacidade | atendido | B-018, `tests/test_access.py` |
+| Origem, replay, frequência e entrada | atendido | B-018 |
+| MCP e Telegram na mesma política | parcial | compartilham a validação e o estado da fonte; cada canal tem a sua chave de acesso |
+| Validar alvo, duração e resultado | atendido | B-002, B-021, `tests/test_action_results.py` |
+| Auditoria sem segredos | atendido | `agent_actions.log`, `automation.log` |
+| Scripts: argumentos, tempo, saída e concorrência | atendido | B-020 |
+| Scripts: lista de caminhos e ambiente mínimo | parcial | disponíveis, mas opcionais, para preservar automações existentes |
+| Circuit breaker, `dry_run` e idempotência | não atendido | B-112, B-011, B-028 |
+| Downtime automático: escalada, fuso e escopo | atendido | B-005, B-021; limites no backlog |
+| Autenticação própria ou interface web | não se aplica | não existem |
+| Inventário de CVEs e licenças | parcial | conferido nesta data, sem rotina; política em B-032 |
+| Versões fixadas, SBOM e testes no CI | parcial | só o Qt está fixado; B-003, B-032 |
+| Canal próprio de segurança | parcial | `SECURITY.md` escrito; falta ativar e testar (B-004) |
+
+**Dependências:** os 56 pacotes do ambiente foram consultados no [OSV](https://osv.dev/). Só o `pip` 26.1.2 apareceu (GHSA-qwm4-qh6w-59xr, PYSEC-2026-3721). Ele é ferramenta de instalação, não é usado pelo aplicativo; a mitigação é atualizá-lo no ambiente. O risco residual são falhas ainda não publicadas e versões diferentes no build.
+
+**Licenças:** PyQt6 e PyQt6-WebEngine são GPL v3, e `requests-ecp` é GPL v3 ou posterior. O projeto é GPL v2 ou posterior, então a combinação distribuída segue a GPL v3. As demais são permissivas, PSF, MPL ou só de desenvolvimento. O `pypiwin32` não declara licença nos metadados: A VERIFICAR.
+
+## Referências
+- [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/)
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/)
+- [Model Context Protocol](https://modelcontextprotocol.io/)

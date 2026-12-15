@@ -2,8 +2,43 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-14
+
+- **Pacote 2C (B-025, B-026):**
+  - **Sair:** todas as tarefas recebem o aviso juntas e têm 3 segundos no total. Com 20 monitores presos, a saída caiu de 60 s para menos de 4,5 s. O processo não trava mais ao terminar no Windows. A API dos agentes apaga o arquivo de acesso; comandos e scripts em andamento podem terminar e ser registrados.
+  - **Reconfigurar:** editar ou remover um monitor preso, ou mudar o modo de exibição, não congela mais a janela. O monitor editado volta a atualizar o ícone da bandeja, e remover o último limpa o erro.
+  - **Sem crash:** um comando da janela que falha mostra *Action failed* em vez de derrubar o aplicativo. Notificação de monitor recém-removido também não derruba mais.
+  - Testes: 695 passaram e 1 foi pulado (só Linux e macOS), em três rodadas completas, sem a trava intermitente de antes. Em 2026-12-14, o dono testou pelo código-fonte com Nagios real: editar o monitor e sair funcionaram. Não executados: build e lint.
+- **Pacote 2B (B-023, B-133):**
+  - **Isolamento:** o conector *Zabbix (problem based)* ganhou tempo limite; antes podia esperar para sempre. Um erro inesperado não encerra mais a coleta daquele monitor, e falha ao processar os dados mantém os últimos alertas válidos. *Recheck all* para na primeira falha de conexão.
+  - **Espera em falha:** o intervalo dobra a cada falha seguida, até 5 minutos, e volta ao normal no primeiro sucesso. *Refresh* consulta na hora. `Retry-After` é respeitado até 15 minutos.
+  - **Login recusado:** a senha salva é tentada de novo a cada 15 minutos, para recuperar sozinho sem bloquear a conta. Erro do servidor (5xx) não pede mais senha.
+  - **Conexões:** resposta limitada a 64 MB e 120 segundos. **Atenção:** monitor que redireciona para outro nome de servidor passa a dar erro; é preciso configurar o endereço final. Login web, ECP e Kerberos continuam seguindo o redirecionamento.
+  - Testes: 681 passaram, 1 pulado (só Linux e macOS), em duas rodadas completas. Depois, o dono testou pelo código-fonte com um Nagios real e confirmou o funcionamento. Não executados: build, Zabbix e Dynatrace reais, login único real e lint.
+- **Pacote 1D (B-002, B-005, B-021):**
+  - **Crítico durante o downtime noturno:** quando um serviço em downtime automático por `WARNING` vira `CRITICAL`, o alerta aparece marcado na tabela, mesmo com o filtro de manutenção ligado, e o aplicativo notifica (inclusive no Telegram). O downtime no Nagios não muda. Crítico coberto por GMUD continua silenciado.
+  - **Resultado das ações:** API, MCP e Telegram diferenciam confirmada, recusada, desconhecida e cancelada. Antes, qualquer envio aparecia como sucesso. Ação que o conector não oferece é recusada, como recheck no Zabbix.
+  - **Downtime automático e GMUD:** falha antes do envio não faz mais perder a janela; há até 3 tentativas. Comando enviado nunca é repetido. O término respeita a virada de horário de verão.
+  - **Aba GMUD:** lista os alertas atuais que seriam atingidos e pede confirmação para GMUD acima de 7 dias.
+  - Testes: 594 passaram, 1 pulado (só Linux e macOS). Os 3 de `test_modal_dialogs.py` passam isolados, mas na suíte completa às vezes travam ao encerrar; ocorre também no commit de partida (B-025). Não executados: build, monitores reais, bot real e lint.
+- **Pacote 1C (B-001, B-017, B-018, B-019, B-020; B-004 parcial):**
+  - **Agentes de IA:** *Integrations* permite escolher entre só leitura e leitura com ações. O padrão continua com ações. Pedidos repetidos, em excesso ou vindos de páginas web são recusados. **Atenção:** reinicie o cliente MCP depois de atualizar; o antigo só consegue ler.
+  - **Telegram:** é possível limitar quem envia comandos. Só quem pediu a ação pode confirmá-la, e o registro mostra o usuário.
+  - **Senhas:** o keyring só é gravado quando algo muda, e as senhas de monitores removidos são apagadas dele. Se o keyring recusar uma senha, o aplicativo não fecha mais: guarda a senha ofuscada e avisa.
+  - **Ações e scripts:** o texto de um alerta não consegue mais virar comando. Regras de automação com valor inválido são recusadas, e o tempo limite encerra também os programas abertos pelo script. **Atenção:** nos comandos, caracteres especiais do shell vindos do alerta viram `_`.
+  - **Canal de segurança:** o `SECURITY.md` passa a indicar o relato privado do GitHub. Ainda precisa ser ativado no repositório e testado.
+  - Conferência do código contra os [requisitos de segurança](SEGURANCA.md#conferência-do-código-2026-12-14).
+  - Testes: 554 passaram em duas execuções seguidas e 1 foi pulado (permissões de arquivo, que só se aplica a Linux e macOS). Não executados: build, monitores reais, bot real, cofre real e lint.
+- **Pacote 2A (B-024):** quando um monitor não responde, os últimos alertas continuam na tela com o horário da última coleta válida. Antes da primeira coleta o ícone não fica verde, e o erro de um monitor não é mais escondido pela resposta de outro. Resposta inesperada é tratada como erro, não como lista vazia. API local, MCP e Telegram informam o estado e recusam ações em estado incerto.
+- **Pacote 1B (B-016):** todas as conexões com os monitores seguem a mesma política de certificado, inclusive o login. A CA personalizada vale também para o Zabbix (problem based), que agora oferece *Fix error* em erro de certificado. CA personalizada sem arquivo usa a validação padrão. A exceção de um monitor não vale para a consulta de versões. A opção de ignorar certificado mostra um aviso ao ser marcada. **Atenção:** monitor com certificado inválido e sem essa opção marcada pode parar de conectar.
+- **Pacote 1A (B-015):** senhas, tokens, cookies e cabeçalhos de autenticação são mascarados com `***` em todos os logs, num único ponto (`log_sanitizer.py`). Os dados enviados aos monitores não mudam.
+- **Pacote 0A (B-131):** [baseline](BASELINE.md) em `417bd3e1`. São 222 testes, sem falha constante; 3 testes de janela são instáveis, porque o processo às vezes trava ao encerrar. Sem mudança no aplicativo.
+- **Auditoria de cobertura e pacotes (só documentação):** os IDs de origem foram comparados por significado, prioridade e critério de aceite, com ajustes registrados na [rastreabilidade](RASTREABILIDADE.md#auditoria-de-cobertura-2026-12-14). As fases foram divididas em [pacotes autorizáveis](PACOTES.md), e o `FORK.md` ganhou a regra de continuidade.
+- **Catálogo consolidado (só documentação):** os 139 IDs de origem do dono (forks e PRs, benchmark, complementos técnicos e marca) foram reunidos em 132 itens no [backlog](BACKLOG.md), com [matriz de cobertura e referências](RASTREABILIDADE.md). O [roadmap](ROADMAP.md) ganhou subfases, ordem e gates. Nenhuma implementação, teste ou validação.
+
 ## 2026-12-13
 
+- **Planejamento (só documentação):** [visão](VISAO.md), [marca](MARCA.md), [arquitetura](ARQUITETURA.md), [requisitos de segurança](SEGURANCA.md) e [backlog](BACKLOG.md). O roadmap ganhou fases, gates e estados. Inventário por leitura do código em `417bd3e1`, sem mudança no aplicativo.
 - **Identidade do fork:** janelas, bandeja e menu identificam o aplicativo como *Nagstamon Fork*. A tela *About* credita Henri Wahl e os colaboradores e oferece links para o fork, o repositório oficial e o site oficial. A consulta de versões identifica os lançamentos como oficiais.
 - **Ordenação padrão:** status do pior para o melhor e, dentro de cada status, do alerta mais novo para o mais antigo. O desempate (antes por host) é ajustável em *Display → Then sort by*. Ao clicar num cabeçalho, a ordenação anterior vira o desempate.
 - **Colunas da tabela:** a aba *Columns* escolhe quais aparecem e em que ordem (`table_columns.py`, chave `table_columns`). *All information* e `Ctrl+C` copiam tudo, inclusive o que está oculto. Ordenação e colunas valem ao clicar em OK, sem reiniciar.

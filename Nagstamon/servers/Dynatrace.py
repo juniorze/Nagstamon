@@ -137,7 +137,8 @@ class DynatraceServer(GenericServer):
                                   error=f'Dynatrace API HTTP {result.status_code}',
                                   status_code=result.status_code)
                 data = json.loads(result.result)
-                problems.extend(data.get('problems', []))
+                # an answer without problems is not the same as an answer with an empty list
+                problems.extend(data['problems'])
                 next_page_key = data.get('nextPageKey')
                 if not next_page_key:
                     break
@@ -215,12 +216,15 @@ class DynatraceServer(GenericServer):
         """
         problem_id = self.problem_ids.get((host, service)) or self.problem_ids.get((host, ''))
         if not problem_id:
-            return
+            return Result(result='ERROR', error='this problem is unknown to Dynatrace')
         body = json.dumps({'message': f'{comment} ({author})', 'context': 'Nagstamon'})
-        self.fetch_url(self.api_url(f'problems/{urllib.parse.quote(problem_id)}/comments'),
-                       giveback='raw',
-                       cgi_data=body,
-                       headers={'Content-Type': 'application/json'})
+        return self.fetch_url(self.api_url(f'problems/{urllib.parse.quote(problem_id)}/comments'),
+                              giveback='raw',
+                              cgi_data=body,
+                              headers={'Content-Type': 'application/json'})
+
+    def action_confirmed(self, response):
+        return not response.error and 200 <= response.status_code < 300
 
     def _set_recheck(self, host, service):
         """

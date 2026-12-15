@@ -52,7 +52,8 @@ else:
     assert dialog.window.isVisible()
     assert not dialog.window.windowHandle().flags() & on_top
 print('PASSED', flush=True)
-os._exit(0)
+from Nagstamon.helpers import quit_process
+quit_process(0)
 '''
 
 

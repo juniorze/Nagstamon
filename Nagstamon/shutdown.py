@@ -1,0 +1,42 @@
+# encoding: utf-8
+
+# Nagstamon - Nagios status monitor for your desktop
+# Copyright (C) 2008-2026 Henri Wahl <henri@nagstamon.de> et al.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+
+"""
+end the services which run beside the window when Nagstamon is closed
+"""
+
+import threading
+
+from Nagstamon.log_sanitizer import print_exc
+
+
+def stop_services(deadline):
+    """
+    nothing new is started, running commands and scripts may finish until deadline (time.monotonic())
+    """
+    from Nagstamon import agent_api, automation, telegram_bot
+    steps = (telegram_bot.stop_telegram,
+             lambda: agent_api.begin_shutdown(deadline),
+             agent_api.stop_agent_api,
+             lambda: automation.stop_engine(deadline))
+    for step in steps:
+        try:
+            step()
+        except Exception:
+            print_exc()

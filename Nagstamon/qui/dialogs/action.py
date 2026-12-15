@@ -22,6 +22,7 @@ from urllib.parse import quote
 from Nagstamon.servers import SERVER_TYPES
 from Nagstamon.config import (Action,
                               conf)
+from Nagstamon.custom_actions import policy_warnings
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.qt import (QMessageBox,
                               Qt,
@@ -187,6 +188,15 @@ class DialogAction(Dialog):
                                  f'The action name <b>{self.window.input_lineedit_name.text()}</b> is already used.',
                                  QMessageBox.StandardButton.Ok)
         else:
+            # the user decides, existing actions may depend on it
+            warnings = policy_warnings(self.window.input_combobox_type.currentText(),
+                                       self.window.input_textedit_string.toPlainText())
+            if warnings and QMessageBox.warning(self.window, 'Nagstamon',
+                                                '\n\n'.join(warnings + ['Save this action anyway?']),
+                                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+                return
+
             # get configuration from UI
             for widget in self.window.__dict__:
                 if widget.startswith('input_'):

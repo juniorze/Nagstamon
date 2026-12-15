@@ -29,21 +29,28 @@ process() and runs the scripts in its own daemon worker threads, so neither the 
 nor the polling ever waits for a script.
 
 Monitor credentials are never handed to scripts.
+
+Optional limits in the rules file: allowed_paths (folders scripts may be started from) and
+minimal_environment (scripts do not get the whole environment of Nagstamon).
 """
 
 import json
 import logging
 import logging.handlers
+import math
 import os
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
 import time
 from datetime import datetime
 from pathlib import Path
+
+from Nagstamon.log_sanitizer import sanitize
 
 try:
     import yaml
@@ -56,6 +63,10 @@ LOG_FILE = 'automation.log'
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_BACKUP_COUNT = 3
 OUTPUT_MAX_CHARS = 4096
+# more is read, otherwise the script would block, but not kept
+OUTPUT_MAX_BYTES = 64 * 1024
+# runs waiting for a free worker
+QUEUE_MAX = 1000
 
 # states which mean 'no problem' - a change back to them is a recovery
 OK_STATES = ('OK', 'UP')
@@ -69,6 +80,37 @@ CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 VARIABLES = ('SERVER', 'HOST', 'SERVICE', 'STATUS', 'PREVIOUS-STATUS', 'STATUS-INFO',
              'DURATION', 'ATTEMPT', 'RULE')
+PLACEHOLDER = re.compile(r'\$(' + '|'.join(VARIABLES) + r')\$')
+
+
+RULE_FIELDS = ('name', 'enabled', 'ignore_case', 'server', 'host', 'service', 'status', 'status_info', 'trigger',
+               'cooldown_seconds', 'timeout_seconds', 'respect_filters', 'fire_on_startup', 'script', 'args',
+               'interpreter', 'cwd')
+
+# what scripts need to work at all, used for minimal_environment
+MINIMAL_ENVIRONMENT = ('PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
+                       'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'HOME', 'USERNAME', 'USER', 'APPDATA', 'LOCALAPPDATA',
+                       'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'LANG', 'LC_ALL', 'PSMODULEPATH')
+
+
+def get_bool(data, key, default):
+    """
+    'false' in quotes is a text and would count as true
+    """
+    value = data.get(key, default)
+    # 0 and 1 always meant what they say
+    if not isinstance(value, int) or value not in (0, 1):
+        raise ValueError(f'{key} must be true or false')
+    return bool(value)
+
+
+def get_strings(data, key):
+    value = data.get(key) or []
+    if not isinstance(value, list):
+        value = [value]
+    if any(isinstance(item, (dict, list)) for item in value):
+        raise ValueError(f'{key} must be a text or a list of texts')
+    return [str(item) for item in value]
 
 
 class Rule:
@@ -80,8 +122,9 @@ class Rule:
         if not isinstance(data, dict):
             raise ValueError('rule must be a mapping')
         self.name = str(data.get('name') or 'unnamed')
-        self.enabled = bool(data.get('enabled', True))
-        flags = re.IGNORECASE if data.get('ignore_case', True) else 0
+        self.enabled = get_bool(data, 'enabled', True)
+        self.unknown_fields = sorted(str(key) for key in data if key not in RULE_FIELDS)
+        flags = re.IGNORECASE if get_bool(data, 'ignore_case', True) else 0
         self.patterns = {}
         for field in ('server', 'host', 'service', 'status_info'):
             pattern = data.get(field)
@@ -92,20 +135,20 @@ class Rule:
             raise ValueError(f"trigger must be 'transition' or 'always', not {self.trigger!r}")
         self.cooldown = float(data.get('cooldown_seconds', defaults.get('cooldown_seconds', 300)))
         self.timeout = float(data.get('timeout_seconds', defaults.get('timeout_seconds', 120)))
-        self.respect_filters = bool(data.get('respect_filters', defaults.get('respect_filters', True)))
-        self.fire_on_startup = bool(data.get('fire_on_startup', defaults.get('fire_on_startup', False)))
+        if not (math.isfinite(self.cooldown) and self.cooldown >= 0):
+            raise ValueError('cooldown_seconds must not be negative')
+        if not (math.isfinite(self.timeout) and self.timeout > 0):
+            raise ValueError('timeout_seconds must be greater than 0')
+        self.respect_filters = get_bool(data, 'respect_filters', defaults.get('respect_filters', True))
+        self.fire_on_startup = get_bool(data, 'fire_on_startup', defaults.get('fire_on_startup', False))
         self.script = str(data.get('script') or '')
         if not self.script:
             raise ValueError('script is missing')
-        args = data.get('args', [])
-        if isinstance(args, str):
-            args = [args]
-        self.args = [str(a) for a in args]
-        interpreter = data.get('interpreter')
-        if isinstance(interpreter, str):
-            interpreter = [interpreter]
-        self.interpreter = [str(i) for i in interpreter] if interpreter else None
+        self.args = get_strings(data, 'args')
+        self.interpreter = get_strings(data, 'interpreter') or None
         self.cwd = data.get('cwd')
+        if self.cwd is not None and not isinstance(self.cwd, str):
+            raise ValueError('cwd must be a text')
 
     def matches(self, event):
         for field, pattern in self.patterns.items():
@@ -120,13 +163,18 @@ def expand(text, event, batch=False):
     """
     replace $VARIABLE$ placeholders with event values
     for batch files the values get cmd.exe metacharacters replaced to avoid command injection
+    all at once, so a value looking like a placeholder stays just that text
     """
-    for variable in VARIABLES:
-        value = str(event.get(variable.lower().replace('-', '_'), ''))
-        if batch:
-            value = CMD_UNSAFE.sub('_', value)
-        text = text.replace(f'${variable}$', value)
-    return text
+    def replace(match):
+        value = event_value(event, match.group(1))
+        return CMD_UNSAFE.sub('_', value) if batch else value
+
+    return PLACEHOLDER.sub(replace, text)
+
+
+def event_value(event, variable):
+    # no program accepts a null character
+    return str(event.get(variable.lower().replace('-', '_'), '')).replace('\x00', ' ')
 
 
 def build_command(rule, event):
@@ -154,14 +202,78 @@ def build_command(rule, event):
     return [script] + args
 
 
-def build_environment(event):
+def build_environment(event, minimal=False):
     """
-    copy of the current environment plus the alert context - never credentials
+    copy of the current environment plus the alert context - never credentials of monitors
     """
-    environment = dict(os.environ)
+    environment = {key: value for key, value in os.environ.items()
+                   if not minimal or key.upper() in MINIMAL_ENVIRONMENT}
     for variable in VARIABLES:
-        environment['NAGSTAMON_' + variable.replace('-', '_')] = str(event.get(variable.lower().replace('-', '_'), ''))
+        environment['NAGSTAMON_' + variable.replace('-', '_')] = event_value(event, variable)
     return environment
+
+
+def is_allowed(script, allowed_paths):
+    """
+    without allowed_paths every script of the rules file may run
+    """
+    if allowed_paths is None:
+        return True
+    script = Path(os.path.expandvars(script))
+    return script.is_absolute() and any(script.resolve().is_relative_to(Path(os.path.expandvars(path)).resolve())
+                                        for path in allowed_paths)
+
+
+def kill_tree(process):
+    """
+    a script might have started other programs, killing only the script would leave them running
+    """
+    try:
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(process.pid)], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+                           creationflags=CREATE_NO_WINDOW)
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    process.kill()
+
+
+def run_limited(command, timeout, **options):
+    """
+    run a command with limited time and limited memory for its output
+    returns exit code, stdout, stderr and if it took too long
+    """
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               creationflags=CREATE_NO_WINDOW, start_new_session=os.name != 'nt', **options)
+    outputs = (bytearray(), bytearray())
+
+    def read(stream, output):
+        with stream:
+            while chunk := stream.read1(65536):
+                output.extend(chunk[:OUTPUT_MAX_BYTES - len(output)])
+
+    readers = [threading.Thread(target=read, args=arguments, daemon=True)
+               for arguments in zip((process.stdout, process.stderr), outputs)]
+    for reader in readers:
+        reader.start()
+    end = time.monotonic() + timeout
+    timed_out = False
+    try:
+        process.wait(timeout)
+        # other programs started by the script may still write
+        for reader in readers:
+            reader.join(max(0, end - time.monotonic()))
+        timed_out = any(reader.is_alive() for reader in readers)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    if timed_out:
+        kill_tree(process)
+        process.wait(10)
+        for reader in readers:
+            reader.join(2)
+    return process.returncode, bytes(outputs[0]), bytes(outputs[1]), timed_out
 
 
 def decode_output(data):
@@ -201,9 +313,13 @@ class AutomationEngine:
         self.states = {}
         # time of last execution per (rule, server, host, service)
         self.last_run = {}
-        self.queue = queue.Queue()
+        self.queue = queue.Queue(QUEUE_MAX)
+        self.allowed_paths = None
+        self.minimal_environment = False
         self.workers = []
         self.logger = None
+        # set when Nagstamon is closed, nothing new is started then
+        self.closed = False
 
     # --- configuration -------------------------------------------------------------------
 
@@ -236,11 +352,15 @@ class AutomationEngine:
             data = data or {}
             if not isinstance(data, dict):
                 raise ValueError('top level must be a mapping with a "rules" list')
+            switched_on = get_bool(data, 'enabled', True)
+            minimal_environment = get_bool(data, 'minimal_environment', False)
+            allowed_paths = get_strings(data, 'allowed_paths') if 'allowed_paths' in data else None
         except Exception as error:
             self.enabled = False
             self.rules = []
             self.log({'event': 'config_error', 'file': str(path), 'error': str(error)})
             return
+        self.allowed_paths, self.minimal_environment = allowed_paths, minimal_environment
         defaults = {key: data[key] for key in ('cooldown_seconds', 'timeout_seconds',
                                                'respect_filters', 'fire_on_startup') if key in data}
         self.max_workers = max(1, min(16, int(data.get('max_workers', 4))))
@@ -248,12 +368,17 @@ class AutomationEngine:
         for index, rule_data in enumerate(data.get('rules') or []):
             try:
                 rule = Rule(rule_data, defaults)
+                if rule.unknown_fields:
+                    self.log({'event': 'config_warning', 'file': str(path), 'rule': rule.name,
+                              'warning': 'unknown fields are ignored: ' + ', '.join(rule.unknown_fields)})
                 if rule.enabled:
+                    if not is_allowed(rule.script, allowed_paths):
+                        raise ValueError(f'script is not in allowed_paths: {rule.script}')
                     rules.append(rule)
             except Exception as error:
                 self.log({'event': 'config_error', 'file': str(path), 'rule_index': index, 'error': str(error)})
         self.rules = rules
-        self.enabled = bool(data.get('enabled', True)) and bool(rules)
+        self.enabled = switched_on and bool(rules)
         self.log({'event': 'config_loaded', 'file': str(path), 'rules': [r.name for r in rules],
                   'enabled': self.enabled})
 
@@ -276,7 +401,7 @@ class AutomationEngine:
                 logger.addHandler(logging.NullHandler())
             self.logger = logger
         record = {'ts': datetime.now().astimezone().isoformat(timespec='seconds'), **record}
-        self.logger.info(json.dumps(record, ensure_ascii=False))
+        self.logger.info(json.dumps(sanitize(record), ensure_ascii=False))
 
     def close(self):
         if self.logger:
@@ -354,11 +479,38 @@ class AutomationEngine:
 
     # --- execution -------------------------------------------------------------------------
 
+    def drop(self, rule, event, error):
+        self.log({'event': 'dropped', 'rule': rule.name, 'server': event['server'], 'host': event['host'],
+                  'service': event['service'], 'status': event['status'], 'error': error})
+
+    def stop(self, deadline):
+        """
+        Nagstamon is closed - scripts which did not start are logged as dropped, running ones may finish
+        until deadline (time.monotonic()), otherwise they keep running without being logged
+        """
+        self.closed = True
+        while True:
+            try:
+                rule, event = self.queue.get_nowait()
+            except queue.Empty:
+                break
+            self.drop(rule, event, 'Nagstamon was closed before the script could start')
+            self.queue.task_done()
+        while self.queue.unfinished_tasks and time.monotonic() < deadline:
+            time.sleep(0.05)
+
     def submit(self, rule, event):
+        if self.closed:
+            self.drop(rule, event, 'Nagstamon was closed')
+            return
         if self.synchronous:
             self.execute(rule, event)
             return
-        self.queue.put((rule, event))
+        try:
+            self.queue.put_nowait((rule, event))
+        except queue.Full:
+            self.drop(rule, event, f'more than {self.queue.maxsize} runs are waiting')
+            return
         while len(self.workers) < self.max_workers:
             worker = threading.Thread(target=self.work, name='nagstamon-automation', daemon=True)
             worker.start()
@@ -368,7 +520,10 @@ class AutomationEngine:
         while True:
             rule, event = self.queue.get()
             try:
-                self.execute(rule, event)
+                if self.closed:
+                    self.drop(rule, event, 'Nagstamon was closed before the script could start')
+                else:
+                    self.execute(rule, event)
             finally:
                 self.queue.task_done()
 
@@ -380,23 +535,18 @@ class AutomationEngine:
                   'error': ''}
         started = time.monotonic()
         try:
+            # might be a link which points to somewhere else now
+            if not is_allowed(rule.script, self.allowed_paths):
+                raise PermissionError('script is not in allowed_paths')
             command = build_command(rule, event)
             record['command'] = command
             cwd = rule.cwd or (str(Path(os.path.expandvars(rule.script)).parent) or None)
-            process = subprocess.Popen(command,
-                                       stdin=subprocess.DEVNULL,
-                                       stdout=subprocess.PIPE,
-                                       stderr=subprocess.PIPE,
-                                       env=build_environment(event),
-                                       cwd=cwd if cwd and Path(cwd).is_dir() else None,
-                                       creationflags=CREATE_NO_WINDOW)
-            try:
-                stdout, stderr = process.communicate(timeout=rule.timeout)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                stdout, stderr = process.communicate()
+            exit_code, stdout, stderr, timed_out = run_limited(
+                command, rule.timeout, env=build_environment(event, self.minimal_environment),
+                cwd=cwd if cwd and Path(cwd).is_dir() else None)
+            if timed_out:
                 record['error'] = f'timeout after {rule.timeout:g}s, process killed'
-            record['exit_code'] = process.returncode
+            record['exit_code'] = exit_code
             record['stdout'] = truncate(decode_output(stdout).strip())
             record['stderr'] = truncate(decode_output(stderr).strip())
         except Exception as error:
@@ -420,3 +570,13 @@ def get_engine():
             from Nagstamon.config import conf
             _engine = AutomationEngine(conf.configdir)
         return _engine
+
+
+def stop_engine(deadline):
+    """
+    let the engine of this Nagstamon end, if there is one
+    """
+    with _engine_lock:
+        engine = _engine
+    if engine is not None:
+        engine.stop(deadline)

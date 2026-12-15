@@ -68,7 +68,8 @@ def get_enabled_servers():
     """
     list of enabled servers which connections outside should be used to check
     """
-    return [x for x in servers.values() if x.enabled is True]
+    # other threads read while the window changes the servers
+    return [x for x in list(servers.values()) if x.enabled is True]
 
 
 def get_worst_status():
@@ -109,6 +110,13 @@ def get_status_count():
         state_count['DOWN'] += server.down
 
     return state_count
+
+
+def get_unasked():
+    """
+    find out if there is any server whose status is not known yet, so nobody can say that all is OK
+    """
+    return any(server.source_state == 'UNKNOWN' for server in get_enabled_servers())
 
 
 def get_errors():

@@ -14,19 +14,21 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+import sys
 from copy import deepcopy
-from datetime import datetime
+from functools import wraps
+from time import monotonic
 from subprocess import Popen
 from sys import stdout
-from traceback import print_exc
-from urllib.parse import quote
 
 from Nagstamon.config import conf
+from Nagstamon.custom_actions import fill
 from Nagstamon.helpers import (is_found_by_re,
                                STATES,
                                SORT_COLUMNS_FUNCTIONS,
                                urlify,
                                webbrowser_open)
+from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS,
                                      HEADERS_HEADERS_COLUMNS,
@@ -84,8 +86,12 @@ from Nagstamon.qui.widgets.model import Model
 from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
 from Nagstamon.table_columns import load_columns
 
-# milliseconds to wait for a worker thread to end before it gets abandoned
-WORKER_THREAD_WAIT_TIMEOUT = 3000
+STATUS_INFORMATION_COLUMN = list(HEADERS).index('status_information')
+# the monitor itself does not tell anybody
+ESCALATION_TEXT = '[CRITICAL during automatic downtime] '
+
+# seconds to wait for all threads together when quitting, before the stuck ones get abandoned
+WORKER_THREAD_WAIT_TIMEOUT = 3
 
 # registry of all living TreeViews to be able to stop their worker threads at shutdown
 # the layout hierarchy alone is not sufficient because sort_server_vboxes() may drop
@@ -110,36 +116,57 @@ def get_default_sorting():
     return tuple(sorting)
 
 
-def stop_worker_thread(worker, worker_thread):
+def stop_worker_threads(pairs, seconds=0):
     """
-    stop a worker and its thread as cleanly as possible
-
-    returns True if the thread really ended and False if it had to be abandoned
+    stop workers and their threads, waiting not longer than seconds for all of them together
+    a thread which does not end in time is abandoned: it must not be terminated, because it executes
+    Python code and holds the GIL, so killing it can deadlock the whole process. It ends on its own once
+    its request runs into the timeout. Detaching it and keeping both referenced makes sure that neither
+    of them gets deleted while still running, which would make Qt call qFatal().
+    returns the number of abandoned threads
     """
     # forget the threads abandoned earlier which have ended in the meantime
     for abandoned in list(abandoned_worker_threads):
         if abandoned[1].isFinished():
             abandoned_worker_threads.remove(abandoned)
 
-    # make sure the worker neither keeps looping nor schedules itself again via singleShot
-    worker.running = False
-    # tell the thread to leave its event loop
-    worker_thread.quit()
-    # wait until the thread is really stopped - but not forever, because the worker might
-    # be stuck in a request running into the socket timeout
-    if worker_thread.wait(WORKER_THREAD_WAIT_TIMEOUT):
-        return True
+    # first tell all of them, so they end at the same time instead of one after the other
+    for worker, worker_thread in pairs:
+        # make sure the worker neither keeps looping nor schedules itself again
+        worker.running = False
+        worker_thread.quit()
 
-    # quit() only unwinds the event loop, so a worker which is stuck in a request is still
-    # running. It must not be terminated: it executes Python code and holds the GIL, so
-    # killing it there can deadlock the whole process - including the wait() for it. It is
-    # abandoned instead and ends on its own once its request runs into the timeout.
-    # Detaching the thread and keeping both referenced makes sure that neither of them gets
-    # deleted while still running, which would make Qt call qFatal(). Nagstamon does not
-    # wait for them any longer, see the os._exit() in nagstamon.py
-    worker_thread.setParent(None)
-    abandoned_worker_threads.append((worker, worker_thread))
-    return False
+    deadline = monotonic() + seconds
+    stuck = 0
+    for worker, worker_thread in pairs:
+        if worker_thread.wait(max(int((deadline - monotonic()) * 1000), 0)):
+            continue
+        stuck += 1
+        worker_thread.setParent(None)
+        abandoned_worker_threads.append((worker, worker_thread))
+    return stuck
+
+
+def stop_worker_thread(worker, worker_thread, seconds=0):
+    """
+    stop one worker without blocking the window - True if it really ended
+    """
+    return stop_worker_threads([(worker, worker_thread)], seconds) == 0
+
+
+def command(slot):
+    """
+    an exception in a slot ends the whole application - a failed command is shown instead
+    """
+    @wraps(slot)
+    def guarded(worker, *args):
+        try:
+            return slot(worker, *args)
+        except Exception:
+            worker.server.error(sys.exc_info())
+            print_exc(file=stdout)
+            worker.change_label_status.emit(f'Action failed: {sys.exc_info()[1]}'.replace('\n', ' '), 'error')
+    return guarded
 
 
 class StatusAwareDelegate(QStyledItemDelegate):
@@ -1226,7 +1253,7 @@ class TreeView(QTreeView):
         """
         attempt to shut down thread cleanly
         """
-        stop_worker_thread(self.worker, self.worker_thread)
+        stop_worker_threads([(self.worker, self.worker_thread)])
         # no need to be stopped again at shutdown
         if self in treeviews:
             treeviews.remove(self)
@@ -1312,15 +1339,44 @@ class TreeView(QTreeView):
             check every second if thread still has to run
             if interval time is reached get status
             """
-            # if counter is at least update interval get status or the weblogin dialog triggered this
-            if self.server.thread_counter >= conf.update_interval_seconds or \
+            # the web login page asks once, without starting another loop
+            if type(self.sender()) is DialogWebLogin:
+                self.poll()
+                return
+            try:
+                self.poll()
+            except Exception:
+                # whatever happened, this monitor has to be asked again
+                self.server.error(sys.exc_info())
+                self.server.schedule_poll()
+
+            # increase thread counter
+            self.server.thread_counter += 1
+
+            # if running flag is still set call myself after 1 second
+            if self.running:
+                self.timer.singleShot(1000, self.get_status)
+            else:
+                # tell treeview to finish worker_thread
+                self.finish.emit()
+
+        def poll(self):
+            # if it is time get status or the weblogin dialog triggered this
+            if self.server.poll_due() or \
                 type(self.sender()) is DialogWebLogin:
                 # only if no multiple selection is done at the moment and no context action menu is open
                 if not app.keyboardModifiers() and app.activePopupWidget() is None:
                     # reflect status retrieval attempt on server vbox label
                     self.change_label_status.emit('Refreshing...', '')
 
-                    status = self.server.get_status()
+                    status = self.server.get_status(stopped=lambda: not self.running)
+
+                    # nobody is interested in the result any more
+                    if not self.running:
+                        return
+
+                    # reset counter for this thread
+                    self.server.schedule_poll()
 
                     # all is OK if no error info came back
                     if self.server.status_description == '' and \
@@ -1328,7 +1384,7 @@ class TreeView(QTreeView):
                             not self.server.refresh_authentication and \
                             not self.server.tls_error:
                         # show last update time
-                        self.change_label_status.emit(f"Last updated at {datetime.now().strftime('%X')}", '')
+                        self.change_label_status.emit(f'Last updated at {self.server.get_last_success_text()}', '')
 
                         self.get_status_successful.emit(self.server.name)
 
@@ -1340,39 +1396,41 @@ class TreeView(QTreeView):
                     else:
                         # try to display some more user-friendly error description
                         if self.server.status_code == 404:
-                            self.change_label_status.emit('Monitor URL not valid', 'critical')
+                            self.show_failure('Monitor URL not valid', 'critical')
                         elif status.error.startswith('requests.exceptions.ConnectTimeout'):
-                            self.change_label_status.emit('Connection timeout', 'error')
+                            self.show_failure('Connection timeout', 'error')
                         elif status.error.startswith('requests.exceptions.ConnectionError'):
-                            self.change_label_status.emit('Connection error', 'error')
+                            self.show_failure('Connection error', 'error')
                         elif status.error.startswith('requests.exceptions.ReadTimeout'):
-                            self.change_label_status.emit('Connection timeout', 'error')
+                            self.show_failure('Connection timeout', 'error')
                         elif status.error.startswith('requests.exceptions.ProxyError'):
-                            self.change_label_status.emit('Proxy error', 'error')
+                            self.show_failure('Proxy error', 'error')
                         elif status.error.startswith('requests.exceptions.MaxRetryError'):
-                            self.change_label_status.emit('Max retry error', 'error')
+                            self.show_failure('Max retry error', 'error')
                         elif self.server.tls_error:
-                            self.change_label_status.emit('SSL/TLS problem', 'critical')
+                            self.show_failure('SSL/TLS problem', 'critical')
+                        elif status.error.startswith('Nagstamon.http_session.'):
+                            # these are already made for the user
+                            self.show_failure(status.error.partition(': ')[2].strip(), 'error')
+                        elif self.server.status_code == 429:
+                            self.show_failure('Too many requests', 'error')
                         elif self.server.status_code in self.server.STATUS_CODES_NO_AUTH or \
                                 self.server.refresh_authentication:
-                            self.change_label_status.emit('Authentication problem', 'critical')
+                            self.show_failure('Authentication problem', 'critical')
                             self.authentication_needed.emit()
                         elif self.server.status_code == 503:
-                            self.change_label_status.emit('Service unavailable', 'error')
+                            self.show_failure('Service unavailable', 'error')
                         else:
                             # kick out line breaks to avoid broken status window
                             if self.server.status_description == '':
                                 self.server.status_description = 'Unknown error'
-                            self.change_label_status.emit(self.server.status_description.replace('\n', ''), 'error')
+                            self.show_failure(self.server.status_description.replace('\n', ''), 'error')
 
                         # set server error flag, needed for error label in statusbar
                         self.server.has_error = True
 
                         # tell statusbar there is some error to display
                         self.show_error.emit('ERROR')
-
-                    # reset counter for this thread
-                    self.server.thread_counter = 0
 
                     # if failures have gone and nobody took notice switch notification off again
                     if len([k for k, v in self.server.events_history.items() if v is True]) == 0 and \
@@ -1388,15 +1446,13 @@ class TreeView(QTreeView):
                     # tell news about new status available
                     self.new_status.emit()
 
-            # increase thread counter
-            self.server.thread_counter += 1
-
-            # if running flag is still set call myself after 1 second
-            if self.running:
-                self.timer.singleShot(1000, self.get_status)
-            else:
-                # tell treeview to finish worker_thread
-                self.finish.emit()
+        def show_failure(self, text, style):
+            """
+            tell how old the still shown status is
+            """
+            if self.server.last_success:
+                text += f' - stale, last valid data {self.server.get_last_success_text()}'
+            self.change_label_status.emit(text, style)
 
         @Slot(int, int)
         def fill_data_array(self, sort_column, sort_order):
@@ -1421,6 +1477,9 @@ class TreeView(QTreeView):
                         for state in self.server.nagitems_filtered[category].values():
                             for item in state:
                                 self.data_array.append(list(item.get_columns(HEADERS)))
+                                if item.escalated:
+                                    self.data_array[-1][STATUS_INFORMATION_COLUMN] = \
+                                        ESCALATION_TEXT + self.data_array[-1][STATUS_INFORMATION_COLUMN]
 
                                 # hash for freshness comparison
                                 hash = item.get_hash()
@@ -1507,6 +1566,7 @@ class TreeView(QTreeView):
                 self.data_array_sorted.emit(self.data_array, self.info)
 
         @Slot(dict)
+        @command
         def acknowledge(self, info_dict):
             """
             slot waiting for 'acknowledge' signal from ok button from acknowledge dialog
@@ -1520,6 +1580,7 @@ class TreeView(QTreeView):
                 self.server.set_acknowledge(info_dict)
 
         @Slot(dict)
+        @command
         def downtime(self, info_dict):
             """
             slot waiting for 'downtime' signal from ok button from downtime dialog
@@ -1533,6 +1594,7 @@ class TreeView(QTreeView):
                 self.server.set_downtime(info_dict)
 
         @Slot(dict)
+        @command
         def submit(self, info_dict):
             """
             slot waiting for 'submit' signal from ok button from submit dialog
@@ -1546,6 +1608,7 @@ class TreeView(QTreeView):
                 self.server.set_submit_check_result(info_dict)
 
         @Slot(dict)
+        @command
         def recheck(self, info_dict):
             """
             Slot to start server recheck method, getting signal from TableWidget context menu
@@ -1563,6 +1626,7 @@ class TreeView(QTreeView):
             self.server.set_recheck(info_dict)
 
         @Slot(dict)
+        @command
         def remove_silence(self, info_dict):
             """
             Slot to expire the silences of an alert, getting signal from the context menu
@@ -1586,36 +1650,37 @@ class TreeView(QTreeView):
                 self.rechecking_all = True
                 # change label of server vbox
                 self.change_label_status.emit('Rechecking all...', '')
-                if conf.debug_mode:
-                    self.server.debug(server=self.server.name, debug='Start rechecking all')
-                # make a copy to preserve hosts/service to recheck - just in case something changes meanwhile
-                nagitems_filtered = deepcopy(self.server.nagitems_filtered)
-                for status in nagitems_filtered['hosts'].items():
-                    for host in status[1]:
-                        if conf.debug_mode:
-                            self.server.debug(server=self.server.name,
-                                              debug='Rechecking host {0}'.format(host.name))
-                        # call server recheck method
-                        self.server.set_recheck({'host': host.name, 'service': ''})
-                for status in nagitems_filtered['services'].items():
-                    for service in status[1]:
-                        if conf.debug_mode:
-                            self.server.debug(server=self.server.name,
-                                              debug='Rechecking service {0} on host {1}'.format(
-                                                  service.get_service_name(),
-                                                  service.host))
-                        # call server recheck method
-                        self.server.set_recheck({'host': service.host, 'service': service.name})
-                del nagitems_filtered, status
-                # release rechecking lock
-                self.rechecking_all = False
-                # restore server status label
-                self.restore_label_status.emit()
+                try:
+                    self.recheck_items()
+                except Exception:
+                    self.server.error(sys.exc_info())
+                finally:
+                    # release rechecking lock
+                    self.rechecking_all = False
+                    # restore server status label
+                    self.restore_label_status.emit()
             else:
                 if conf.debug_mode:
                     self.server.debug(server=self.server.name, debug='Already rechecking all')
 
+        def recheck_items(self):
+            if conf.debug_mode:
+                self.server.debug(server=self.server.name, debug='Start rechecking all')
+            # make a copy to preserve hosts/service to recheck - just in case something changes meanwhile
+            nagitems_filtered = deepcopy(self.server.nagitems_filtered)
+            items = [(host.name, '') for hosts in nagitems_filtered['hosts'].values() for host in hosts]
+            items += [(service.host, service.name)
+                      for services in nagitems_filtered['services'].values() for service in services]
+            for host, service in items:
+                if conf.debug_mode:
+                    self.server.debug(server=self.server.name, debug=f'Rechecking {service} on host {host}')
+                result = self.server.set_recheck({'host': host, 'service': service})
+                # polling has to wait meanwhile, so do not run into the timeout again and again
+                if not self.running or getattr(result, 'status_code', 0) == -1:
+                    break
+
         @Slot(str, str)
+        @command
         def get_start_end(self, server_name, host):
             """
             Investigates start and end time of a downtime asynchronously
@@ -1656,29 +1721,22 @@ class TreeView(QTreeView):
                     cgi_data = ''
 
                 # mapping of variables and values
-                mapping = {'$HOST$': info['host'],
-                           '$SERVICE$': info['service'],
-                           '$ADDRESS$': info['address'],
-                           '$MONITOR$': info['monitor'],
-                           '$MONITOR-CGI$': info['monitor-cgi'],
-                           '$STATUS-INFO$': info['status-info'],
-                           '$STATUS$': info.get('status', ''),
-                           '$DURATION$': info.get('duration', ''),
-                           '$USERNAME$': info['username'],
-                           '$PASSWORD$': info['password'],
-                           '$COMMENT-ACK$': info['comment-ack'],
-                           '$COMMENT-DOWN$': info['comment-down'],
-                           '$COMMENT-SUBMIT$': info['comment-submit']}
+                values = {'HOST': info['host'],
+                          'SERVICE': info['service'],
+                          'ADDRESS': info['address'],
+                          'MONITOR': info['monitor'],
+                          'MONITOR-CGI': info['monitor-cgi'],
+                          'STATUS-INFO': info['status-info'],
+                          'STATUS': info.get('status', ''),
+                          'DURATION': info.get('duration', ''),
+                          'USERNAME': info['username'],
+                          'PASSWORD': info['password'],
+                          'COMMENT-ACK': info['comment-ack'],
+                          'COMMENT-DOWN': info['comment-down'],
+                          'COMMENT-SUBMIT': info['comment-submit']}
 
-                # take string form action
-                string = action['string']
-
-                # mapping mapping
-                for i in mapping:
-                    # mapping with urllib.quote
-                    string = string.replace("$" + i + "$", quote(mapping[i]))
-                    # normal mapping
-                    string = string.replace(i, mapping[i])
+                # take string from action and fill it with values
+                string = fill(action['string'], values, command=action['type'] == 'command')
 
                 # see what action to take
                 if action['type'] == 'browser':
@@ -1695,7 +1753,7 @@ class TreeView(QTreeView):
                     Popen(string, shell=True)
                 elif action['type'] == 'url':
                     # Checkmk uses transids - if this occurs in URL its very likely that a Checkmk-URL is called
-                    if '$TRANSID$' in string:
+                    if '$TRANSID$' in action['string']:
                         transid = servers[info['server']]._get_transid(info['host'], info['service'])
                         string = string.replace('$TRANSID$', transid).replace(' ', '+')
                     else:

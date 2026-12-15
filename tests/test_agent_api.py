@@ -41,6 +41,7 @@ class FakeHost:
 
 class FakeServer:
     TYPE = 'Nagios'
+    MENU_ACTIONS = ['Recheck', 'Acknowledge', 'Downtime']
     enabled = True
     username = 'operator'
     status_description = ''
@@ -56,14 +57,20 @@ class FakeServer:
     def get_name(self):
         return self.name
 
+    def action_confirmed(self, response):
+        return response == 'confirmed'
+
     def set_recheck(self, info):
         self.calls.append(('recheck', info))
+        return 'confirmed'
 
     def set_acknowledge(self, info):
         self.calls.append(('acknowledge', info))
+        return 'confirmed'
 
     def set_downtime(self, info):
         self.calls.append(('downtime', info))
+        return 'confirmed'
 
     def get_start_end(self, host):
         return '12-11-2026 21:00:00', '12-11-2026 23:00:00'
@@ -125,6 +132,18 @@ def test_list_problems_filters(api):
     assert [p['status'] for p in data['problems']] == ['CRITICAL', 'DOWN']
     _, data, _ = tool(directory, 'list_problems', include_handled=False)
     assert all(not p['acknowledged'] for p in data['problems']) and data['count'] == 2
+
+
+def test_uncertain_servers_are_reported(api):
+    _, server, directory = api
+    assert tool(directory, 'list_problems')[1]['uncertain_servers'] == []
+    server.source_state = 'STALE'
+    _, data, _ = tool(directory, 'list_problems', server='nagios1')
+    assert data['count'] == 3
+    assert data['uncertain_servers'] == [{'name': 'nagios1', 'state': 'STALE', 'last_success': None}]
+    assert tool(directory, 'list_problems', server='other')[1]['uncertain_servers'] == []
+    error, _, text = tool(directory, 'recheck', server='nagios1', host='db01')
+    assert error and 'uncertain' in text and server.calls == []
 
 
 def test_actions_reach_server_and_are_logged(api):

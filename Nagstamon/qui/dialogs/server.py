@@ -176,6 +176,10 @@ class DialogServer(Dialog):
         self.window.button_choose_custom_cert_ca_file.setText('')
         self.window.button_choose_custom_cert_ca_file.setIcon(
             self.window.button_choose_custom_cert_ca_file.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
+        # tell what it means to ignore certificates as soon as it is switched on
+        self.ignore_cert_text = self.window.input_checkbox_ignore_cert.text()
+        self.window.input_checkbox_ignore_cert.toggled.connect(self.warn_about_ignored_cert)
+
         # connect choose custom cert CA file button with file dialog
         self.window.button_choose_custom_cert_ca_file.clicked.connect(self.choose_custom_cert_ca_file)
 
@@ -460,10 +464,9 @@ class DialogServer(Dialog):
                 self.create_server_vbox.emit(server_name)
 
             # reorder servers in dict to reflect changes
-            servers_freshly_sorted = sorted(servers.items())
-            servers.clear()
-            servers.update(servers_freshly_sorted)
-            del servers_freshly_sorted
+            # without emptying it, other threads are reading it meanwhile
+            for name in sorted(servers):
+                servers.move_to_end(name)
 
             # refresh the list of servers, give call the current server name to highlight it
             self.edited_update_list.emit('list_servers', 'servers', self.server_conf.name)
@@ -478,9 +481,18 @@ class DialogServer(Dialog):
 
             # store server settings
             conf.save_multiple_config('servers', 'server')
+            self.warn_about_keyring()
 
         # call close and macOS dock icon treatment from ancestor
         super().ok()
+
+    @Slot(bool)
+    def warn_about_ignored_cert(self, ignored):
+        """
+        the option itself is the place where the risk can be seen
+        """
+        self.window.input_checkbox_ignore_cert.setText(
+            self.ignore_cert_text + (' - insecure, password may be intercepted' if ignored else ''))
 
     @Slot()
     def choose_custom_cert_ca_file(self):

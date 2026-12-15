@@ -1,5 +1,6 @@
 """Submit fixed service downtime for eligible warnings in a profile's allowed window."""
 
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, time, timedelta
 import json
@@ -11,6 +12,8 @@ DEFAULT_COMMENT = 'Alertas comuns no turno noturno ou fins de semana, motivo: ba
 SOURCE = 'automatic_downtime'
 GMUD_SOURCE = 'gmud_downtime'
 MAX_GMUDS = 3
+# commands which never reached the monitor are tried again, but not forever
+MAX_NOT_SENT = 3
 
 
 @dataclass(frozen=True)
@@ -109,13 +112,30 @@ def save_gmud_rules(rules):
     return json.dumps([asdict(rule) for rule in rules[:MAX_GMUDS]])
 
 
-def window_attempts(config_dir, server_name, deadline, *, source=SOURCE):
-    """Recover attempts already recorded before this poller or rule started."""
-    attempts = set()
+def longest_gmud(rules, service, now):
+    """the active GMUD with the latest end which covers this service"""
+    service = service.casefold()
+    matching = [rule for rule in rules if rule.deadline > now and
+                any(word.casefold() in service for word in rule.keywords)]
+    return max(matching, key=lambda rule: rule.deadline, default=None)
+
+
+def matching_alerts(rule, servers):
+    """current alerts a GMUD would apply to, shown before it gets enabled"""
+    server = servers.get(rule.server)
+    if server is None:
+        return []
+    words = [word.casefold() for word in rule.keywords]
+    return sorted((host, service, item.status) for host, host_item in server.hosts.items()
+                  for service, item in host_item.services.items()
+                  if item.status in ('WARNING', 'CRITICAL') and any(word in service.casefold() for word in words))
+
+
+def recorded_entries(config_dir, server_name, source):
     try:
         log = (Path(config_dir) / ACTIONS_LOG).open(encoding='utf-8', errors='replace')
     except FileNotFoundError:
-        return attempts
+        return
     with log:
         for line in log:
             try:
@@ -125,24 +145,65 @@ def window_attempts(config_dir, server_name, deadline, *, source=SOURCE):
             if not isinstance(entry, dict) or entry.get('source') != source:
                 continue
             request = entry.get('request')
-            if isinstance(request, dict) and request.get('server') == server_name and request.get('window_end') == deadline:
-                attempts.add((request.get('host'), request.get('service')))
+            if isinstance(request, dict) and request.get('server') == server_name:
+                yield entry, (request.get('host'), request.get('service')), request.get('window_end')
+
+
+def window_attempts(config_dir, server_name, deadline, *, source=SOURCE):
+    """
+    Recover attempts already recorded before this poller or rule started.
+    Only an attempt which certainly never reached the monitor may be repeated.
+    """
+    attempts = set()
+    not_sent = Counter()
+    for entry, target, window_end in recorded_entries(config_dir, server_name, source):
+        if window_end != deadline:
+            continue
+        if entry.get('sent') is False:
+            not_sent[target] += 1
+            if not_sent[target] < MAX_NOT_SENT:
+                attempts.discard(target)
+                continue
+        attempts.add(target)
     return attempts
 
 
+def silenced_services(config_dir, server_name, now):
+    """services with a downtime of the nightly rule which has not ended yet, with its end"""
+    silenced = {}
+    for entry, target, window_end in recorded_entries(config_dir, server_name, SOURCE):
+        try:
+            end = datetime.fromisoformat(window_end)
+            if end <= now:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if entry.get('ok') is False:
+            silenced.pop(target, None)
+        else:
+            silenced[target] = end
+    return silenced
+
+
 def submit_downtime(server, config, target, deadline, comment, source, clock):
+    """
+    Returns the recorded attempts if this one never reached the monitor, otherwise None.
+    """
     host, service = target
     request = {'action': 'downtime', 'server': server.name, 'host': host, 'service': service,
                'fixed': True, 'window_end': deadline.isoformat(), 'comment': comment}
     append_action_log(config.configdir, request, source=source, pending=True)
     try:
-        run_action({server.name: server}, request, conf_defaults(config), downtime_deadline=deadline, clock=clock)
+        result = run_action({server.name: server}, request, conf_defaults(config), downtime_deadline=deadline, clock=clock)
     except ActionError as error:
-        append_action_log(config.configdir, request, error=str(error), source=source)
+        append_action_log(config.configdir, request, error=str(error), source=source, sent=error.sent)
+        if not error.sent:
+            return window_attempts(config.configdir, server.name, deadline.isoformat(), source=source)
     except Exception as error:
         append_action_log(config.configdir, request, error=type(error).__name__, source=source)
     else:
-        append_action_log(config.configdir, request, source=source)
+        append_action_log(config.configdir, request, result=result, source=source)
+    return None
 
 
 class AutomaticDowntime:
@@ -154,10 +215,29 @@ class AutomaticDowntime:
         self.saved_gmuds = None
         self.gmud_rules = ()
         self.gmud_attempts = {}
+        self.silenced = None
+        self.clock = datetime.now
 
-    def process(self, server, config, *, clock=datetime.now):
+    def is_escalation(self, server, config, host, service):
+        """
+        tell if a service became critical while the downtime for its warning keeps the monitor
+        silent - a GMUD covers critical services on purpose
+        """
+        if server.TYPE != 'Nagios' or service.status != 'CRITICAL' or not service.scheduled_downtime:
+            return False
+        now = self.clock()
+        if self.silenced is None:
+            self.silenced = silenced_services(config.configdir, server.name, now)
+        end = self.silenced.get((host, service.name))
+        if end is None or end <= now:
+            return False
+        self.load_gmuds(server, config)
+        return longest_gmud(self.gmud_rules, service.name, now) is None
+
+    def process(self, server, config, *, clock=None):
         if server.TYPE != 'Nagios':
             return
+        clock = clock or self.clock
         gmud_targets = self.process_gmuds(server, config, clock)
         saved_rule = config.automatic_downtime_rule
         if saved_rule != self.saved_rule:
@@ -192,47 +272,51 @@ class AutomaticDowntime:
                 continue
             if self.saved_rule != config.automatic_downtime_rule or rule.window_end(clock()) != deadline:
                 break
-            submit_downtime(server, config, (host, service), deadline, DEFAULT_COMMENT, SOURCE, clock)
+            # known from the log, including its result
+            self.silenced = None
+            attempts = submit_downtime(server, config, (host, service), deadline, DEFAULT_COMMENT, SOURCE, clock)
+            if attempts is not None and (host, service) not in attempts:
+                self.previous_warnings.discard((host, service))
 
-    def process_gmuds(self, server, config, clock):
+    def load_gmuds(self, server, config):
         saved = config.gmud_downtime_rules
         if saved != self.saved_gmuds:
             self.saved_gmuds = saved
             self.gmud_rules = tuple(rule for rule in load_gmud_rules(saved)
                                     if rule.enabled and rule.server == server.name and rule.validate())
+
+    def process_gmuds(self, server, config, clock):
+        self.load_gmuds(server, config)
         targets = set()
         if not self.gmud_rules:
             self.gmud_attempts.clear()
             return targets
 
         now = clock()
-        active = [(rule.deadline, rule.number, tuple(word.casefold() for word in rule.keywords))
-                  for rule in self.gmud_rules if rule.deadline > now]
-        active.sort(key=lambda entry: entry[0], reverse=True)
-        active_deadlines = {deadline for deadline, _, _ in active}
+        active_deadlines = {rule.deadline for rule in self.gmud_rules if rule.deadline > now}
         self.gmud_attempts = {deadline: attempts for deadline, attempts in self.gmud_attempts.items()
                               if deadline in active_deadlines}
-        if not active:
+        if not active_deadlines:
             return targets
 
         for host, host_item in server.hosts.items():
             for service, item in host_item.services.items():
                 if item.status not in ('WARNING', 'CRITICAL'):
                     continue
-                service_name = service.casefold()
-                match = next((entry for entry in active if any(word in service_name for word in entry[2])), None)
+                match = longest_gmud(self.gmud_rules, service, now)
                 if match is None:
                     continue
-                deadline, number, _ = match
+                deadline = match.deadline
                 target = (host, service)
                 targets.add(target)
-                if item.scheduled_downtime or config.gmud_downtime_rules != saved or clock() >= deadline:
+                if item.scheduled_downtime or config.gmud_downtime_rules != self.saved_gmuds or clock() >= deadline:
                     continue
                 if deadline not in self.gmud_attempts:
                     self.gmud_attempts[deadline] = window_attempts(config.configdir, server.name,
                                                                   deadline.isoformat(), source=GMUD_SOURCE)
                 attempts = self.gmud_attempts[deadline]
                 if target not in attempts:
-                    submit_downtime(server, config, target, deadline, number, GMUD_SOURCE, clock)
-                    attempts.add(target)
+                    recorded = submit_downtime(server, config, target, deadline, match.number, GMUD_SOURCE, clock)
+                    if recorded is None or target in recorded:
+                        attempts.add(target)
         return targets

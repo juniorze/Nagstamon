@@ -37,6 +37,8 @@ class GenericObject:
         self.notifications_disabled = False
         self.flapping = False
         self.scheduled_downtime = False
+        # critical although an automatic downtime for a warning keeps the monitor silent
+        self.escalated = False
         # compress all flags like acknowledged and flapping into one string
         self.host_flags = ''
         self.service_flags = ''

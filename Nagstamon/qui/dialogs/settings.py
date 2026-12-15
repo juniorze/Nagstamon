@@ -578,6 +578,7 @@ class DialogSettings(Dialog):
 
         # save configuration
         conf.save_config()
+        self.warn_about_keyring()
 
         self.integrations.apply()
         if theme_changed:

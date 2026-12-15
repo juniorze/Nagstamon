@@ -23,6 +23,8 @@ Telegram bot: alerts from Nagstamon to Telegram and commands from Telegram to Na
 - long polling (getUpdates), so no open port and no public address is needed
 - only chats listed in telegram_chat_ids are served, everything else is ignored
 - alerts follow the notify_if_* state filters of the Nagstamon notifications
+- telegram_user_ids optionally limits the commands to some users of these chats
+- an action has to be confirmed by the same user who asked for it, the log tells who it was
 - actions reuse agent_api.run_action, need a confirmation button and land in agent_actions.log
 
 Standard library only, no GUI imports: this module must stay importable without Qt.
@@ -36,6 +38,7 @@ import urllib.error
 import urllib.request
 
 from Nagstamon.agent_api import (ActionError,
+                                 RateLimiter,
                                  append_action_log,
                                  conf_defaults,
                                  run_action,
@@ -47,6 +50,8 @@ ALERT_INTERVAL = 10
 MAX_LIST = 30
 MAX_MESSAGE = 4000
 PENDING_TTL = 300
+# commands and buttons per chat and minute
+MAX_COMMANDS = 20
 FIRST_STATUS_GRACE = 60
 
 HELP = ('Nagstamon\n'
@@ -93,11 +98,24 @@ def parse_command(text):
     return parts[0][1:].split('@')[0].lower(), parts[1:]
 
 
+def describe_uncertain(server):
+    """
+    for servers which could not be asked, their problems are not up to date
+    """
+    return f'{server["state"]}, ' + (f'last valid data {server["last_success"]}' if server['last_success']
+                                     else 'no data yet')
+
+
 class TelegramBot:
     def __init__(self, token, chat_ids, servers, config_dir, defaults, states,
-                 alerts=True, commands=True, transport=None):
+                 alerts=True, commands=True, transport=None, user_ids=''):
         self.token = token
         self.chat_ids = parse_chat_ids(chat_ids)
+        # empty means everybody in the allowed chats
+        self.user_ids = parse_chat_ids(user_ids)
+        self.limiter = RateLimiter(MAX_COMMANDS, 60)
+        # chats which were already told to slow down
+        self.slowed_down = set()
         self.servers = servers
         self.config_dir = config_dir
         self.defaults = defaults
@@ -109,7 +127,7 @@ class TelegramBot:
         self.offset = 0
         # last numbered list per chat
         self.lists = {}
-        # confirmation id -> (chat, request, created)
+        # confirmation id -> (chat, request, created, user)
         self.pending = {}
         # alerting: problems already seen, servers which delivered a first status
         self.known = set()
@@ -155,44 +173,73 @@ class TelegramBot:
     def allowed(self, chat_id):
         return str(chat_id) in self.chat_ids
 
+    def may_command(self, chat_id, user_id):
+        if not self.commands or not self.allowed(chat_id):
+            return False
+        return not self.user_ids or user_id in self.user_ids
+
+    def too_many(self, chat_id):
+        """
+        commands above the limit are ignored, the chat is told only once
+        """
+        if self.limiter.allow(str(chat_id)):
+            self.slowed_down.discard(str(chat_id))
+            return False
+        if str(chat_id) not in self.slowed_down:
+            self.slowed_down.add(str(chat_id))
+            self.send(chat_id, 'Too many commands, try again in a minute.')
+        return True
+
+    @staticmethod
+    def user_of(message):
+        user_id = (message.get('from') or {}).get('id')
+        return '' if user_id is None else str(user_id)
+
     def handle_update(self, update):
         if 'callback_query' in update:
             self.handle_callback(update['callback_query'])
             return
         message = update.get('message') or {}
         chat_id = (message.get('chat') or {}).get('id')
-        if chat_id is None or not self.allowed(chat_id) or not self.commands:
+        if chat_id is None or not self.may_command(chat_id, self.user_of(message)):
             return
         command, args = parse_command(message.get('text'))
-        if command is None:
+        if command is None or self.too_many(chat_id):
             return
         try:
-            self.send(chat_id, self.answer(chat_id, command, args))
+            self.send(chat_id, self.answer(chat_id, command, args, self.user_of(message)))
         except ActionError as error:
             self.send(chat_id, f'Error: {error}')
 
-    def answer(self, chat_id, command, args):
+    def answer(self, chat_id, command, args, user_id=''):
         if command in ('start', 'help', 'ajuda'):
             return HELP
         if command == 'status':
             data = snapshot(self.servers)
             lines = []
             for server in data['servers']:
-                counts = ', '.join(f'{state} {count}' for state, count in sorted(server['counts'].items())) or 'OK'
+                counts = ', '.join(f'{state} {count}' for state, count in sorted(server['counts'].items()))
+                if server['state'] == 'OK':
+                    counts = counts or 'OK'
+                else:
+                    counts = describe_uncertain(server) + (f' - {counts}' if counts else '')
                 error = f' - error: {server["error"]}' if server['error'] else ''
                 lines.append(f'{server["name"]}: {counts}{error}')
             return '\n'.join(lines) or 'No enabled server.'
         if command in ('problemas', 'problems', 'list'):
-            problems = snapshot(self.servers)['problems'][:MAX_LIST]
+            data = snapshot(self.servers)
+            problems = data['problems'][:MAX_LIST]
             self.lists[str(chat_id)] = problems
+            uncertain = [f'{server["name"]}: {describe_uncertain(server)}'
+                         for server in data['servers'] if server['state'] != 'OK']
             if not problems:
-                return 'No problems.'
-            return '\n'.join(f'{number}. {describe(problem)}'
+                return '\n'.join(uncertain + ['No known problems.' if uncertain else 'No problems.'])
+            return '\n'.join(uncertain + [f'{number}. {describe(problem)}'
                              + (' [ack]' if problem['acknowledged'] else '')
                              + (' [downtime]' if problem['scheduled_downtime'] else '')
-                             for number, problem in enumerate(problems, 1))
+                             for number, problem in enumerate(problems, 1)])
         if command in ('ack', 'recheck', 'downtime'):
-            self.ask_confirmation(chat_id, self.build_request(chat_id, command, args))
+            self.ask_confirmation(chat_id, self.build_request(chat_id, command, args), user_id)
             return 'Confirm or cancel above.'
         return HELP
 
@@ -220,11 +267,11 @@ class TelegramBot:
                 request['comment'] = ' '.join(args[2:])
         return request
 
-    def ask_confirmation(self, chat_id, request):
+    def ask_confirmation(self, chat_id, request, user_id=''):
         now = time.time()
         self.pending = {key: value for key, value in self.pending.items() if now - value[2] < PENDING_TTL}
         key = secrets.token_urlsafe(8)
-        self.pending[key] = (str(chat_id), request, now)
+        self.pending[key] = (str(chat_id), request, now, user_id)
         target = request['host'] + (f' / {request["service"]}' if request['service'] else '')
         detail = ''
         if request['action'] == 'downtime':
@@ -238,26 +285,35 @@ class TelegramBot:
             self.transport('answerCallbackQuery', {'callback_query_id': query.get('id')})
         except TelegramError:
             pass
-        if chat_id is None or not self.allowed(chat_id) or not self.commands:
+        user_id = self.user_of(query)
+        if chat_id is None or not self.may_command(chat_id, user_id) or self.too_many(chat_id):
             return
         choice, _, key = str(query.get('data', '')).partition(':')
-        entry = self.pending.pop(key, None)
+        entry = self.pending.get(key)
+        if entry is not None and entry[0] == str(chat_id) and entry[3] != user_id:
+            self.send(chat_id, 'Only the user who asked for it can confirm or cancel.')
+            return
+        # valid only once, whatever comes next
+        self.pending.pop(key, None)
         if entry is None or entry[0] != str(chat_id) or time.time() - entry[2] >= PENDING_TTL:
             self.send(chat_id, 'Expired, send the command again.')
             return
         request = entry[1]
+        source = f'telegram:{chat_id}' + (f':{user_id}' if user_id else '')
         if choice != 'ok':
+            append_action_log(self.config_dir, request, outcome='cancelled', source=source)
             self.send(chat_id, 'Cancelled.')
             return
         try:
             result = run_action(self.servers, request, self.defaults)
-            append_action_log(self.config_dir, request, result=result, source=f'telegram:{chat_id}')
-            self.send(chat_id, f'Done: {request["action"]} {request["host"]} {request["service"]}'.strip())
+            append_action_log(self.config_dir, request, result=result, source=source)
+            target = f'{request["action"]} {request["host"]} {request["service"]}'.strip()
+            self.send(chat_id, f'Done: {target}' if result['ok'] else f'Unknown result: {target} - {result["message"]}')
         except ActionError as error:
-            append_action_log(self.config_dir, request, error=str(error), source=f'telegram:{chat_id}')
+            append_action_log(self.config_dir, request, error=str(error), source=source)
             self.send(chat_id, f'Error: {error}')
         except Exception as error:
-            append_action_log(self.config_dir, request, error=repr(error), source=f'telegram:{chat_id}')
+            append_action_log(self.config_dir, request, error=repr(error), source=source)
             self.send(chat_id, 'Action failed, see agent_actions.log')
 
     # --- alerts -------------------------------------------------------------------------
@@ -270,7 +326,7 @@ class TelegramBot:
         fresh = []
         current = set()
         ready = set()
-        for name, server in self.servers.items():
+        for name, server in list(self.servers.items()):
             # not every monitor type fills status_code, so a quiet minute also counts as first status
             if getattr(server, 'enabled', True) and not getattr(server, 'status_description', '') \
                     and (getattr(server, 'status_code', 0) or time.time() - self.started > FIRST_STATUS_GRACE):
@@ -278,7 +334,8 @@ class TelegramBot:
         for problem in snapshot(self.servers)['problems']:
             if problem['server'] not in ready:
                 continue
-            if problem['status'] not in self.states or problem['acknowledged'] or problem['scheduled_downtime']:
+            if problem['status'] not in self.states or problem['acknowledged'] or \
+                    problem['scheduled_downtime'] and not problem['escalated']:
                 continue
             key = problem_key(problem) + (problem['status'],)
             current.add(key)
@@ -337,6 +394,13 @@ class TelegramBot:
 current = None
 
 
+def stop_telegram():
+    global current
+    if current is not None:
+        current.stop()
+        current = None
+
+
 def apply_telegram(conf=None, servers=None):
     """
     (re)start the bot following the settings - called at startup and after OK in settings
@@ -353,7 +417,8 @@ def apply_telegram(conf=None, servers=None):
         return None
     current = TelegramBot(conf.telegram_bot_token, conf.telegram_chat_ids, servers, conf.configdir,
                           conf_defaults(conf), alert_states(conf),
-                          alerts=conf.telegram_alerts, commands=conf.telegram_commands).start()
+                          alerts=conf.telegram_alerts, commands=conf.telegram_commands,
+                          user_ids=conf.telegram_user_ids).start()
     return current
 
 

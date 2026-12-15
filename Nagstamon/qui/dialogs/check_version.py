@@ -135,7 +135,8 @@ class CheckVersion(QObject):
                     # retrieve VERSION_URL without auth information
                     response = server.fetch_url(f'https://{download_server}{AppInfo.VERSION_PATH}',
                                                 giveback='raw',
-                                                no_auth=True)
+                                                no_auth=True,
+                                                public=True)
 
                     # stop searching the available download URLs
                     if response.error == '' and \

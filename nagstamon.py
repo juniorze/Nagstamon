@@ -91,16 +91,16 @@ try:
                 from Nagstamon.agent_api import start_agent_api
                 start_agent_api()
             except Exception:
-                import traceback
-                traceback.print_exc()
+                from Nagstamon.log_sanitizer import print_exc
+                print_exc()
 
         # Telegram bot - same rule, never stop Nagstamon
         try:
             from Nagstamon.telegram_bot import apply_telegram
             apply_telegram()
         except Exception:
-            import traceback
-            traceback.print_exc()
+            from Nagstamon.log_sanitizer import print_exc
+            print_exc()
 
         exit_code = app.exec()
 
@@ -108,10 +108,9 @@ try:
         # request running into the socket timeout cannot be stopped in time, and destroying
         # its QThread while it is still running makes Qt call qFatal() - see
         # https://github.com/HenriWahl/Nagstamon/issues/1055
-        sys.stdout.flush()
-        sys.stderr.flush()
-        os._exit(exit_code)
+        from Nagstamon.helpers import quit_process
+        quit_process(exit_code)
 
 except Exception as err:
-    import traceback
-    traceback.print_exc(file=sys.stdout)
+    from Nagstamon.log_sanitizer import print_exc
+    print_exc(file=sys.stdout)

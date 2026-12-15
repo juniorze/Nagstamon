@@ -22,8 +22,11 @@ import datetime
 import json
 from pathlib import Path
 import platform
+import random
 import socket
 import sys
+import threading
+from time import monotonic
 import traceback
 import urllib.parse
 from typing import Optional
@@ -37,6 +40,10 @@ from Nagstamon.automation import get_engine as get_automation_engine
 from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
+
+from Nagstamon.http_session import (MonitorSession,
+                                    polling,
+                                    RetryLater)
 
 # check ECP authentication support availability
 try:
@@ -58,6 +65,7 @@ from Nagstamon.helpers import (attempt_is_filtered_out_by_re,
                                STATES,
                                USER_AGENT,
                                webbrowser_open)
+from Nagstamon.log_sanitizer import print_exc, sanitize
 from Nagstamon.objects import (GenericService,
                                GenericHost,
                                Result)
@@ -114,6 +122,23 @@ except ImportError:
 
 
 # add possibility for bearer auth to requests
+# longest time in seconds between two polls of a failing monitor, unless the configured interval is longer
+MAX_BACKOFF = 300
+# seconds until the login is tried again with the known password - often enough to recover without the user,
+# rarely enough not to lock an account because of a wrong password
+LOGIN_RETRY = 900
+
+# everything which tells about the last valid status, has to be changed completely or not at all
+STATUS_ATTRIBUTES = ('nagitems_filtered', 'nagitems_filtered_list', 'hosts', 'all_ok', 'last_success', 'down',
+                     'unreachable', 'unknown', 'critical', 'warning', 'information', 'average', 'high', 'disaster',
+                     'worst_status_diff', 'worst_status_last', 'worst_status_current', 'events_current',
+                     'events_history', 'events_notification')
+
+# beginnings of the error messages which tell that a certificate could not be validated
+TLS_ERRORS = ('requests.exceptions.SSLError:',
+              'OSError: Could not find a suitable TLS CA certificate bundle')
+
+
 class BearerAuth(requests.auth.AuthBase):
     def __init__(self, token):
         self.token = token
@@ -205,7 +230,20 @@ class GenericServer:
         self.status_description = ''
         self.status_code = 0
         self.has_error = False
+        # what is known about the last attempts to get the status, see source_state
+        self.last_success = None
+        self.last_failed = False
+        self.authentication_failed = False
+        self.glitch_ignored = False
         self.timeout = 30
+        # failed polls in a row and the seconds to wait because of them, see schedule_poll()
+        self.failed_polls = 0
+        self.poll_wait = 0
+        # when the monitor wants to be asked again and when the login may be tried again
+        self.retry_at = None
+        self.login_retry_at = None
+        # an edited monitor may still be asked by its old worker
+        self.poll_lock = threading.Lock()
 
         # The events_* are recycled from GUI.py
         # history of events to track status changes for notifications
@@ -338,7 +376,7 @@ class GenericServer:
         partly not constantly working Basic Authorization requires extra Authorization headers,
         different between various server types
         """
-        session = requests.Session()
+        session = MonitorSession(self)
         session.headers['User-Agent'] = USER_AGENT
 
         # support for different authentication types
@@ -361,18 +399,24 @@ class GenericServer:
             cookies = load_cookies()
             session.cookies = cookie_data_to_jar(self.name, cookies)
 
-        # default to check TLS validity
-        if self.ignore_cert:
-            session.verify = False
-        elif self.custom_cert_use:
-            session.verify = self.custom_cert_ca_file
-        else:
-            session.verify = True
+        session.verify = self.tls_verify()
 
         # add proxy information
         self.proxify(session)
 
         return session
+
+    def tls_verify(self, public=False):
+        """
+        the one and only TLS policy, to be used as 'verify' of requests by every connection
+        public sites are no monitors, so the exception made for a monitor is not valid for them
+        """
+        if self.ignore_cert and not public:
+            return False
+        # without file requests would silently skip the validation
+        if self.custom_cert_use and self.custom_cert_ca_file.strip():
+            return self.custom_cert_ca_file
+        return True
 
     def proxify(self, session):
         """
@@ -442,13 +486,29 @@ class GenericServer:
         pass
 
     def set_recheck(self, info_dict):
-        self._set_recheck(info_dict['host'], info_dict['service'])
+        return self._set_recheck(info_dict['host'], info_dict['service'])
+
+    def action_confirmed(self, response):
+        """
+        tell if the monitor accepted a command - every type of monitor says that in its own way
+        """
+        return not response.error and 200 <= response.status_code < 300 and \
+            'successfully submitted' in str(response.result)
+
+    def action_refused(self, response):
+        """
+        reason why the monitor did not accept a command, empty if it did not give one
+        """
+        text = str(response.result)
+        if 'not authorized' in text.lower():
+            return 'not authorized'
+        return 'command rejected' if 'errorMessage' in text else ''
 
     def _set_recheck(self, host, service):
         if service != '':
             if self.hosts[host].services[service].is_passive_only():
                 # Do not check passive only checks
-                return
+                return Result(result='ERROR', error='recheck is not possible for passive checks')
         try:
             # get start time from Nagios as HTML to use same timezone setting like the locally installed Nagios
             result = self.fetch_url(
@@ -475,9 +535,11 @@ class GenericServer:
                                                ('force_check', 'on'),
                                                ('btnSubmit', 'Commit')])
             # execute POST request
-            self.fetch_url(self.monitor_cgi_url + '/cmd.cgi', giveback='raw', cgi_data=cgi_data)
-        except:
-            traceback.print_exc(file=sys.stdout)
+            return self.fetch_url(self.monitor_cgi_url + '/cmd.cgi', giveback='raw', cgi_data=cgi_data)
+        except Exception:
+            # only the form was asked for until here
+            print_exc(file=sys.stdout)
+            return Result(result='ERROR', error='recheck form of the monitor is not available')
 
     def set_acknowledge(self, info_dict):
         """
@@ -487,7 +549,7 @@ class GenericServer:
             all_services = info_dict['all_services']
         else:
             all_services = []
-        self._set_acknowledge(info_dict['host'],
+        return self._set_acknowledge(info_dict['host'],
                               info_dict['service'],
                               info_dict['author'],
                               info_dict['comment'],
@@ -534,7 +596,7 @@ class GenericServer:
         if sticky is True:
             cgi_data['sticky_ack'] = 'on'
 
-        self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+        response = self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
 
         # acknowledge all services on a host
         if all_services:
@@ -542,6 +604,7 @@ class GenericServer:
                 cgi_data['cmd_typ'] = '34'
                 cgi_data['service'] = s
                 self.fetch_url(url, giveback='raw', cgi_data=cgi_data)
+        return response
 
     def set_downtime(self, info_dict):
         """
@@ -941,12 +1004,133 @@ class GenericServer:
         # dummy return in case all is OK
         return Result()
 
-    def get_status(self, output=None):
+    @property
+    def source_state(self):
+        """
+        tell how far the status of this monitor can be trusted - says nothing about the state of hosts and services
+        """
+        if self.last_failed:
+            if self.authentication_failed:
+                return 'AUTH ERROR'
+            return 'STALE' if self.last_success else 'ERROR'
+        return 'OK' if self.last_success else 'UNKNOWN'
+
+    def get_last_success_text(self):
+        """
+        time of last valid status, with date if it was not today
+        """
+        if self.last_success is None:
+            return ''
+        return self.last_success.strftime('%X' if self.last_success.date() == datetime.date.today() else '%x %X')
+
+    @staticmethod
+    def collection_failed(status):
+        return status.result == 'ERROR' or status.error != '' or status.status_code >= 400
+
+    def is_authentication_error(self, status):
+        error = status.error.lower()
+        return 'http error 401' in error or 'http error 403' in error or \
+            'bad session id' in error or 'login failed' in error or \
+            status.status_code in self.STATUS_CODES_NO_AUTH
+
+    def set_retry_after(self, seconds):
+        """
+        the monitor is overloaded and told how long it wants to be left alone
+        """
+        if seconds > 0:
+            self.retry_at = monotonic() + seconds
+
+    def get_retry_after(self):
+        """
+        seconds the monitor still wants to be left alone
+        """
+        return max(self.retry_at - monotonic(), 0) if self.retry_at is not None else 0
+
+    def check_retry_after(self):
+        seconds = self.get_retry_after()
+        if seconds:
+            raise RetryLater(f'The monitor is overloaded and asks to wait {round(seconds)} seconds')
+
+    def schedule_poll(self):
+        """
+        start to wait for the next poll - the longer the monitor fails the less often it is asked
+        a part of the time is random to avoid all clients coming back at the same moment
+        """
+        interval = conf.update_interval_seconds
+        self.poll_wait = interval
+        if self.failed_polls > 1:
+            wait = min(interval * 2 ** min(self.failed_polls - 1, 10), MAX_BACKOFF)
+            self.poll_wait = max(interval, wait * random.uniform(0.8, 1))
+        self.thread_counter = 0
+
+    def request_poll(self):
+        """
+        the user does not want to wait - only a monitor which asked for it has to be waited for
+        """
+        self.poll_wait = 0
+        self.thread_counter = conf.update_interval_seconds
+
+    def poll_due(self):
+        return self.thread_counter >= max(self.poll_wait, conf.update_interval_seconds) and not self.get_retry_after()
+
+    def collect_status(self):
+        """
+        ask the monitor - whatever goes wrong comes back as an error and never as an empty status
+        """
+        # nothing of an earlier failed attempt should be left
+        self.new_hosts = dict()
+        try:
+            # initialize HTTP first
+            self.init_http()
+            # get all trouble hosts/services from server specific _get_status()
+            status = self._get_status()
+        except Exception:
+            result, error = self.error(sys.exc_info())
+            return Result(result=result, error=error)
+        if status is None:
+            return Result(result='ERROR', error='No status received from monitor')
+        return status
+
+    def keep_last_status(self):
+        """
+        nothing new to tell, so neither a problem nor a recovery should be announced again
+        """
+        self.new_hosts = dict()
+        self.worst_status_diff = 'UP'
+        self.worst_status_last = self.worst_status_current
+        self.isChecking = False
+
+    def keep_failure(self, status):
+        """
+        the last valid status stays as it is, because nobody knows what has changed meanwhile
+        """
+        self.last_failed = True
+        self.failed_polls += 1
+        self.authentication_failed = self.is_authentication_error(status)
+        self.status = 'ERROR'
+        self.status_description = status.error or f'HTTP status code {status.status_code}'
+        self.status_code = status.status_code
+        self.tls_error = self.status_description.startswith(TLS_ERRORS)
+        # a monitor which is broken or not reachable does not need another password
+        if self.tls_error or not self.authentication_failed and \
+           (self.status_code in (-1, 429) or self.status_code >= 500):
+            self.refresh_authentication = False
+        self.keep_last_status()
+        return Result(result=self.status,
+                      error=self.status_description,
+                      status_code=self.status_code)
+
+    def get_status(self, output=None, stopped=None):
         """
         get nagios status information from cgiurl and give it back
         as dictionary
         output parameter is needed in case authentication failed so that popwin might ask for credentials
+        stopped() tells if nobody needs the status any more
         """
+        with self.poll_lock:
+            return self.poll_status(output, stopped)
+
+    def poll_status(self, output=None, stopped=None):
 
         # set checking flag to be sure only one thread cares about this server
         self.isChecking = True
@@ -957,17 +1141,30 @@ class GenericServer:
             self.isChecking = False
             return Result()
 
-        # initialize HTTP first
-        self.init_http()
+        # the last login with the known password failed, maybe it was not because of the password
+        if self.refresh_authentication and self.login_retry_at is not None and monotonic() >= self.login_retry_at:
+            self.reset_http()
+            self.refresh_authentication = False
 
-        # get all trouble hosts/services from server specific _get_status()
-        status = self._get_status()
+        with polling(stopped):
+            status = self.collect_status()
 
-        if status is not None:
-            self.status = status.result
-            self.status_description = status.error
-            self.status_code = status.status_code
-        else:
+        # ask for password if authorization failed
+        if self.collection_failed(status) and not (stopped and stopped()) and \
+           ('HTTP Error 500' in status.error or self.is_authentication_error(status)) and \
+           self.name in conf.servers and conf.servers[self.name].enabled is True:
+            # needed to get valid credentials
+            if not self.refresh_authentication:
+                self.login_retry_at = monotonic() + LOGIN_RETRY
+            self.refresh_authentication = True
+            # clean existent authentication
+            self.reset_http()
+            with polling(stopped):
+                status = self.collect_status()
+
+        # nobody waits for the result, which may be broken by stopping
+        if stopped and stopped():
+            self.keep_last_status()
             return Result()
 
         # some monitor server seem to have a problem with too short intervals
@@ -976,45 +1173,36 @@ class GenericServer:
         # see https://github.com/HenriWahl/Nagstamon/issues/207
         # Update: Another strange error to ignore is ConnectionResetError
         # see https://github.com/HenriWahl/Nagstamon/issues/295
-        if 'BadStatusLine' in self.status_description or\
-           'ConnectionResetError' in self.status_description:
-            self.status_description = ''
-            self.isChecking = False
-            return Result(result=self.status,
-                          error=self.status_description,
-                          status_code=self.status_code)
+        # ...but only once, a monitor which does not stop doing so is not available
+        if ('BadStatusLine' in status.error or 'ConnectionResetError' in status.error) and \
+           self.source_state == 'OK' and not self.glitch_ignored:
+            self.glitch_ignored = True
+            self.keep_last_status()
+            return Result()
 
-        if (self.status == 'ERROR' or
-            self.status_description != '' or
-            self.status_code >= 400):
+        if self.collection_failed(status):
+            return self.keep_failure(status)
 
-            # ask for password if authorization failed
-            if 'HTTP Error 401' in self.status_description or \
-               'HTTP Error 403' in self.status_description or \
-               'HTTP Error 500' in self.status_description or \
-               'bad session id' in self.status_description.lower() or \
-               'login failed' in self.status_description.lower() or \
-               self.status_code in self.STATUS_CODES_NO_AUTH:
-                if conf.servers[self.name].enabled is True:
-                    # needed to get valid credentials
-                    self.refresh_authentication = True
-                    # clean existent authentication
-                    self.reset_http()
-                    self.init_http()
-                    status = self._get_status()
-                    self.status = status.result
-                    self.status_description = status.error
-                    self.status_code = status.status_code
-                    return status
-            elif self.status_description.startswith('requests.exceptions.SSLError:'):
-                self.tls_error = True
-            else:
-                self.isChecking = False
-                self.tls_error = False
-                return Result(result=self.status,
-                              error=self.status_description,
-                              status_code=self.status_code)
+        # copies, because some of these are changed in place
+        last_valid = {name: copy.copy(getattr(self, name)) for name in STATUS_ATTRIBUTES}
+        try:
+            return self.process_status(status)
+        except Exception:
+            result, error = self.error(sys.exc_info())
+            self.__dict__.update(last_valid)
+            return self.keep_failure(Result(result=result, error=error))
 
+    def process_status(self, status):
+        """
+        filter and count what has been collected
+        """
+        self.status = status.result
+        self.status_description = ''
+        self.status_code = status.status_code
+        self.last_success = datetime.datetime.now()
+        self.last_failed = self.authentication_failed = self.glitch_ignored = self.tls_error = False
+        self.failed_polls = 0
+        self.retry_at = self.login_retry_at = None
         # no new authentication needed
         self.refresh_authentication = False
 
@@ -1157,7 +1345,11 @@ class GenericServer:
                                    debug='Filter: PASSIVEONLY ' + str(host.name) + ';' + str(service.name))
                     service.visible = False
 
-                if service.scheduled_downtime is True and conf.filter_hosts_services_maintenance is True:
+                # an automatic downtime for a warning should not hide that it got worse
+                service.escalated = self.automatic_downtime.is_escalation(self, conf, host.name, service)
+
+                if service.scheduled_downtime is True and conf.filter_hosts_services_maintenance is True and \
+                        not service.escalated:
                     if conf.debug_mode:
                         self.debug(server=self.get_name(),
                                    debug='Filter: DOWNTIME ' + str(host.name) + ';' + str(service.name))
@@ -1449,11 +1641,10 @@ class GenericServer:
         self.nagitems_filtered_list = copy.deepcopy(new_nagitems_filtered_list)
         del new_nagitems_filtered_list
 
-        if self.status != 'ERROR' and not self.status_description and 0 <= self.status_code < 400:
-            try:
-                record_alert_occurrences(conf.configdir, self.name, self.new_hosts, conf.alert_occurrence_hours)
-            except Exception:
-                self.error(sys.exc_info())
+        try:
+            record_alert_occurrences(conf.configdir, self.name, self.new_hosts, conf.alert_occurrence_hours)
+        except Exception:
+            self.error(sys.exc_info())
 
         # put new informations into respective dictionaries
         self.hosts = copy.deepcopy(self.new_hosts)
@@ -1493,11 +1684,10 @@ class GenericServer:
         except Exception:
             self.error(sys.exc_info())
 
-        if not self.status_description and self.status_code < 400:
-            try:
-                self.automatic_downtime.process(self, conf)
-            except Exception:
-                self.error(sys.exc_info())
+        try:
+            self.automatic_downtime.process(self, conf)
+        except Exception:
+            self.error(sys.exc_info())
 
         # after all checks are done unset checking flag
         self.isChecking = False
@@ -1506,7 +1696,7 @@ class GenericServer:
         return Result()
 
     def fetch_url(self, url, giveback='obj', cgi_data=None, no_auth=False, multipart=False, headers=None,
-                  method=None):
+                  method=None, public=False):
         """
         get content of given url, cgi_data only used if present
         'obj' fetch_url() gives back a dict full of miserable hosts/services,
@@ -1515,6 +1705,7 @@ class GenericServer:
         'json' gives back JSON data
         existence of cgi_data forces urllib to use POST instead of GET requests
         method allows any other HTTP method, for example DELETE
+        public has to be set for sites which are not the monitor, like the one for looking for updates
         NEW: gives back a list containing result and, if necessary, a more clear error description
         """
 
@@ -1533,14 +1724,8 @@ class GenericServer:
                 # debug
                 if conf.debug_mode is True:
                     # unpasswordify CGI data
-                    if cgi_data is not None and not isinstance(cgi_data, str):
-                        cgi_data_log = copy.copy(cgi_data)
-                        for key in cgi_data_log.keys():
-                            if 'pass' in key:
-                                cgi_data_log[key] = '***************'
-                    else:
-                        cgi_data_log = cgi_data
-                    self.debug(server=self.get_name(), debug='fetch_url: ' + url + ' CGI Data: ' + str(cgi_data_log))
+                    self.debug(server=self.get_name(),
+                               debug='fetch_url: ' + url + ' CGI Data: ' + str(sanitize(cgi_data)))
 
                 if OS == OS_MACOS and self.cacert_path and not self.cacert_path.is_file():
                     # pyinstaller temp folder seems to be emptied completely after a while
@@ -1590,15 +1775,9 @@ class GenericServer:
                         response = self.session.post(url, files=form_data, timeout=self.timeout)
                 else:
                     # send request without authentication data
-                    temporary_session = requests.Session()
+                    temporary_session = MonitorSession(self, any_host=public)
                     temporary_session.headers['User-Agent'] = USER_AGENT
-                    # default to check TLS validity
-                    if self.ignore_cert:
-                        temporary_session.verify = False
-                    elif self.custom_cert_use:
-                        temporary_session.verify = self.custom_cert_ca_file
-                    else:
-                        temporary_session.verify = True
+                    temporary_session.verify = self.tls_verify(public=public)
 
                     # add proxy information if necessary
                     self.proxify(temporary_session)
@@ -1607,11 +1786,11 @@ class GenericServer:
                     if not multipart:
                         if method:
                             response = temporary_session.request(method, url, data=cgi_data, timeout=self.timeout,
-                                                                 verify=False, headers=headers)
+                                                                 headers=headers)
                         elif cgi_data is None:
-                            response = temporary_session.get(url, timeout=self.timeout, verify=False, headers=headers)
+                            response = temporary_session.get(url, timeout=self.timeout, headers=headers)
                         else:
-                            response = temporary_session.post(url, data=cgi_data, timeout=self.timeout, verify=False, headers=headers)
+                            response = temporary_session.post(url, data=cgi_data, timeout=self.timeout, headers=headers)
                     else:
                         # Checkmk and Opsview need multipart/form-data encoding
                         # http://stackoverflow.com/questions/23120974/python-requests-post-multipart-form-data-without-filename-in-http-request#23131823
@@ -1619,7 +1798,7 @@ class GenericServer:
                         for key in cgi_data:
                             form_data[key] = (None, cgi_data[key])
                         # get response with cgi_data encodes as files
-                        response = temporary_session.post(url, files=form_data, timeout=self.timeout, verify=False)
+                        response = temporary_session.post(url, files=form_data, timeout=self.timeout)
 
                     # cleanup
                     del temporary_session
@@ -1628,7 +1807,7 @@ class GenericServer:
                 if conf.debug_mode:
                     self.error(sys.exc_info())
                 result, error = self.error(sys.exc_info())
-                if error.startswith('requests.exceptions.SSLError:'):
+                if error.startswith(TLS_ERRORS):
                     self.tls_error = True
                 else:
                     self.tls_error = False
@@ -1791,7 +1970,8 @@ class GenericServer:
         """
             return number of unseen events - those which are set True as unseen
         """
-        return len(list((e for e in self.events_history if self.events_history[e] is True)))
+        # the worker thread changes the history meanwhile
+        return list(self.events_history.values()).count(True)
 
     @staticmethod
     def check_for_error(result, error, status_code) -> Optional[Result]:

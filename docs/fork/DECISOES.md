@@ -50,3 +50,46 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 
 - O SQLite do perfil guarda a última coleta válida e as entradas em estado de alerta. Isso permite contar reaparições por monitor, host, serviço e estado sem contar de novo após um reinício.
 - A retenção de até 720 horas permite ampliar a janela de visualização sem perder as ocorrências recentes. O histórico começa com as coletas da versão que inclui a funcionalidade.
+
+## D12 — Nome planejado: MEERONANCE (2026-12-13)
+- **Contexto:** o dono quer identidade própria para a evolução do fork.
+- **Decisão:** o nome escolhido é MEERONANCE. A liberação jurídica é inconclusiva, então a adoção pública está bloqueada até concluir a fase BR.
+- **Consequência:** aplicativo, pacote, repositório e README continuam com o nome atual. Regras em [MARCA.md](MARCA.md).
+
+## D13 — Evolução local-first, por fases, sem reescrever a interface (2026-12-13)
+- **Contexto:** a visão cresceu de monitor de status para inteligência operacional.
+- **Decisão:** manter o desktop e separar responsabilidades aos poucos. Serviços externos são sempre opcionais, e IA não executa nada sem supervisão. Diretrizes em [ARQUITETURA.md](ARQUITETURA.md#diretrizes-permanentes).
+- **Consequência:** o uso local continua sem nuvem, conta externa ou assinatura.
+
+## D14 — Planejamento separado da autorização (2026-12-13)
+- **Contexto:** planos e prompts anteriores citavam a execução das fases 0 (testes), 1A (logs) e 1B (TLS). Nenhum documento do repositório registrava essas fases.
+- **Decisão:** toda autorização anterior de implementação foi substituída. Roadmap e backlog só descrevem; cada execução exige aprovação expressa, com escopo.
+- **Consequência:** nenhuma fase está autorizada. Os IDs `B-nnn` não mudam com fase nem prioridade, para manter a rastreabilidade.
+
+## D15 — Controles novos sem quebrar o que já funciona (2026-12-14)
+- **Contexto:** o pacote 1C reforça acesso, segredos e scripts, e clientes MCP, ações e automações existentes precisam continuar funcionando.
+- **Decisão:** o que restringe escolhas do usuário é opcional e vem no comportamento antigo (acesso dos agentes, usuários do Telegram, `allowed_paths`, `minimal_environment`). O que só afeta dados externos vale sempre: texto de alerta nunca é comando, pedido repetido nunca é executado. As ações do usuário continuam no shell, porque muitas dependem dele.
+- **Consequência:** quem quer o máximo de restrição precisa ligar as opções. Tornar algum padrão mais restrito é decisão do dono.
+
+## D16 — Canal de segurança: relato privado do GitHub (2026-12-14)
+- **Contexto:** o `SECURITY.md` herdado apontava só para o projeto oficial, que não responde pelo código do fork.
+- **Decisão:** falhas do fork são relatadas pelo formulário privado do GitHub. O contato oficial continua indicado para falhas que também existam lá.
+- **Consequência:** nenhum e-mail do dono é exposto, mas quem relata precisa de conta no GitHub. O recurso precisa estar ativado no repositório.
+
+## D17 — Escalada para CRITICAL durante o downtime automático (2026-12-14)
+- **Contexto:** a regra noturna põe em downtime um serviço em `WARNING`. Se ele vira `CRITICAL`, o Nagios continua sem notificar até o fim da janela.
+- **Decisão:** o aplicativo destaca e notifica o crítico, sem mudar nada no monitor. Vale só para a regra noturna; crítico coberto por GMUD ativa continua silenciado, porque é esperado na mudança.
+- **Alternativas recusadas:** cancelar o downtime no Nagios, que enviaria um comando novo à produção; manter o silêncio.
+- **Consequência:** o aviso depende do aplicativo aberto. Fuso e horário de verão seguem o relógio local, e falha antes do envio é repetida até 3 vezes por janela.
+
+## D18 — Redirecionamentos e espera entre coletas (2026-12-14)
+- **Contexto:** um redirecionamento podia reenviar usuário, senha ou comando a outro servidor, e um monitor fora do ar era consultado no mesmo ritmo de um saudável.
+- **Decisão:** redirecionamento só é seguido no mesmo nome de servidor e sem perder a criptografia. Exceções: login web, ECP e Kerberos, desde que nada seja enviado no corpo, e a consulta pública de versão. Em falha, a espera dobra até 5 minutos.
+- **Alternativas recusadas:** seguir qualquer redirecionamento; recusar todos, o que quebraria o login único; teto maior, que atrasaria a percepção da volta do monitor.
+- **Consequência:** quem usa um endereço que redireciona para outro nome precisa configurar o final. Um monitor que volta pode levar até 5 minutos para aparecer, ou menos com *Refresh*.
+
+## D19 — Fim do processo e prazo de saída (2026-12-14)
+- **Contexto:** a saída esperava 3 segundos por monitor, um de cada vez, e `os._exit` às vezes travava no Windows com threads esperando a rede.
+- **Decisão:** um prazo único de 3 segundos para tudo. No fim, o processo é terminado pelo sistema (`TerminateProcess` no Windows, `os._exit` nos outros), depois de gravar configuração e logs.
+- **Alternativas recusadas:** esperar cada thread, que acumula tempo; forçar o fim de threads em Python, que pode travar o processo inteiro.
+- **Consequência:** o que ainda estiver preso no fim do prazo é abandonado. Um script em execução continua sozinho, sem o resultado no log.

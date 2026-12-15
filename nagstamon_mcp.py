@@ -33,6 +33,7 @@ Config dir: --config-dir PATH, else environment NAGSTAMON_CONFIG_DIR, else ~/.na
 
 import json
 import os
+import secrets
 import sys
 import urllib.error
 import urllib.parse
@@ -54,14 +55,16 @@ TOOLS = [
     {'name': 'get_status',
      'title': 'Monitoring overview',
      'description': 'Overview of all monitor servers in the running Nagstamon: problem counts per status '
-                    'and connection errors.',
+                    'and connection errors. If the state of a server is not OK, its problems are outdated or '
+                    'unknown and last_success tells the time of the last valid data.',
      'inputSchema': {'type': 'object', 'properties': {}},
      'annotations': {'readOnlyHint': True, 'openWorldHint': False}},
     {'name': 'list_problems',
      'title': 'List current problems',
      'description': 'Current host and service problems, worst first, with Nagstamon filters applied. '
                     'Each entry has server, host, service, status, status_information, duration, last_check, '
-                    'attempt, acknowledged, scheduled_downtime and flapping.',
+                    'attempt, acknowledged, scheduled_downtime and flapping. Servers in uncertain_servers could not '
+                    'be asked, so an empty list does not mean that they are OK.',
      'inputSchema': {'type': 'object',
                      'properties': {'server': TARGET['server'],
                                     'min_severity': {'type': 'string', 'enum': SEVERITIES,
@@ -125,7 +128,9 @@ def call_api(directory, method, path, payload=None):
     request = urllib.request.Request(info['url'] + path, method=method,
                                      data=None if payload is None else json.dumps(payload).encode('utf-8'),
                                      headers={'Authorization': f'Bearer {info["token"]}',
-                                              'Content-Type': 'application/json'})
+                                              'Content-Type': 'application/json',
+                                              # Nagstamon accepts every action only once
+                                              'X-Request-Id': secrets.token_hex(16)})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             return json.loads(response.read())
@@ -151,10 +156,12 @@ def call_tool(directory, name, arguments):
             query.append('server=' + urllib.parse.quote(arguments['server']))
         if arguments.get('min_severity'):
             query.append('min_severity=' + urllib.parse.quote(arguments['min_severity']))
-        problems = call_api(directory, 'GET', '/v1/problems' + ('?' + '&'.join(query) if query else ''))['problems']
+        data = call_api(directory, 'GET', '/v1/problems' + ('?' + '&'.join(query) if query else ''))
+        problems = data['problems']
         if arguments.get('include_handled', True) is False:
             problems = [p for p in problems if not (p['acknowledged'] or p['scheduled_downtime'])]
-        return {'count': len(problems), 'problems': problems}
+        return {'count': len(problems), 'problems': problems,
+                'uncertain_servers': data.get('uncertain_servers', [])}
     if name in ACTION_OF_TOOL:
         payload = {k: v for k, v in arguments.items()
                    if k in ('server', 'host', 'service', 'comment', 'sticky', 'notify', 'persistent',

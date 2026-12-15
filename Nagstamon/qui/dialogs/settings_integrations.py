@@ -23,11 +23,16 @@ Widget names avoid the input_* prefix on purpose - the generic loader of DialogS
 would map them 1:1 to conf, but theme and token need translation.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from Nagstamon import agent_api, telegram_bot
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
-from Nagstamon.automatic_downtime import DowntimeRule, GmudRule, MAX_GMUDS, load_gmud_rules, save_gmud_rules
+from Nagstamon.automatic_downtime import (DowntimeRule,
+                                          GmudRule,
+                                          MAX_GMUDS,
+                                          load_gmud_rules,
+                                          matching_alerts,
+                                          save_gmud_rules)
 from Nagstamon.config import conf
 from Nagstamon.qui.constants import HEADERS_KEYS_HEADERS
 from Nagstamon.qui.qt import (QApplication,
@@ -52,9 +57,13 @@ from Nagstamon.qui.qt import (QApplication,
                               QTimeEdit,
                               QVBoxLayout,
                               QWidget)
+from Nagstamon.servers import servers
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
 THEMES = (('noc', 'NOC (dark)'), ('classic', 'Classic'))
+# longer GMUDs are possible, but most probably a typo
+LONG_GMUD = timedelta(days=7)
+PREVIEW_LINES = 8
 DATETIME_STORAGE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss"
 
 
@@ -90,6 +99,19 @@ class GmudSlot(QWidget):
         form.addRow('GMUD number:', self.number)
         form.addRow('Service keywords:', self.keywords)
         form.addRow('End date and time (local):', self.end)
+        self.preview = QLabel()
+        self.preview.setTextFormat(Qt.TextFormat.PlainText)
+        self.preview.setWordWrap(True)
+        form.addRow('Current alerts in scope:', self.preview)
+        self.server.currentIndexChanged.connect(self.show_preview)
+        self.keywords.textChanged.connect(self.show_preview)
+
+    def show_preview(self):
+        alerts = matching_alerts(self.rule(), servers)
+        lines = [f'{status}  {host}: {service}' for host, service, status in alerts[:PREVIEW_LINES]]
+        if len(alerts) > PREVIEW_LINES:
+            lines.append(f'... and {len(alerts) - PREVIEW_LINES} more')
+        self.preview.setText('\n'.join(lines or ['None right now. Later alerts with a matching name are included.']))
 
     def load(self, rule):
         self.enabled.setChecked(rule.enabled)
@@ -185,7 +207,14 @@ class IntegrationSettings:
         self.mcp_config = QPlainTextEdit()
         self.mcp_config.setReadOnly(True)
         self.mcp_config.setMaximumHeight(110)
+        self.mcp_access = QComboBox()
+        self.mcp_access.addItem('Read only', 'read')
+        self.mcp_access.addItem('Read and actions (acknowledge, downtime, recheck)', 'actions')
+        access_row = QHBoxLayout()
+        access_row.addWidget(QLabel('Agents may:'))
+        access_row.addWidget(self.mcp_access, 1)
         mcp_layout.addWidget(self.mcp_enabled)
+        mcp_layout.addLayout(access_row)
         mcp_layout.addWidget(self.mcp_state)
         mcp_layout.addLayout(client_row)
         mcp_layout.addWidget(self.mcp_config)
@@ -198,12 +227,15 @@ class IntegrationSettings:
         self.tg_token.setPlaceholderText('token from @BotFather')
         self.tg_chats = QLineEdit()
         self.tg_chats.setPlaceholderText('chat ids, comma separated')
+        self.tg_users = QLineEdit()
+        self.tg_users.setPlaceholderText('user ids, comma separated - empty: everybody in the allowed chats')
         self.tg_alerts = QCheckBox('Send alerts (same states as Notifications)')
         self.tg_commands = QCheckBox('Accept commands (/status, /problemas, /ack, /recheck, /downtime)')
         self.tg_test = QPushButton('Send test message')
         form.addRow(self.tg_enabled)
         form.addRow('Bot token:', self.tg_token)
         form.addRow('Allowed chats:', self.tg_chats)
+        form.addRow('Users for commands:', self.tg_users)
         form.addRow(self.tg_alerts)
         form.addRow(self.tg_commands)
         form.addRow(self.tg_test)
@@ -262,6 +294,8 @@ class IntegrationSettings:
         self.tg_enabled.setChecked(bool(conf.telegram_enabled))
         self.tg_token.setText(str(conf.telegram_bot_token or ''))
         self.tg_chats.setText(str(conf.telegram_chat_ids or ''))
+        self.mcp_access.setCurrentIndex(self.mcp_access.findData(agent_api.valid_access(conf.agent_api_access)))
+        self.tg_users.setText(str(conf.telegram_user_ids or ''))
         self.tg_alerts.setChecked(bool(conf.telegram_alerts))
         self.tg_commands.setChecked(bool(conf.telegram_commands))
         self.initialize_downtime()
@@ -362,6 +396,14 @@ class IntegrationSettings:
                                     'Choose a Nagios monitor, enter a GMUD number and at least one keyword, '
                                     'and choose a future end date and time.')
                 return False
+            if gmud.enabled and gmud != saved and gmud.deadline - now > LONG_GMUD and \
+                    QMessageBox.question(self.window, f'GMUD {index + 1}',
+                                         f'This GMUD silences matching services for {(gmud.deadline - now).days} days, '
+                                         f'until {gmud.deadline:%d-%m-%Y %H:%M}. Is that correct?') \
+                    != QMessageBox.StandardButton.Yes:
+                self.window.tabs.setCurrentWidget(self.gmud_tab)
+                self.gmud_tabs.setCurrentIndex(index)
+                return False
         return True
 
     def ok(self):
@@ -379,6 +421,8 @@ class IntegrationSettings:
         conf.telegram_enabled = self.tg_enabled.isChecked()
         conf.telegram_bot_token = self.tg_token.text().strip()
         conf.telegram_chat_ids = self.tg_chats.text().strip()
+        conf.agent_api_access = self.mcp_access.currentData()
+        conf.telegram_user_ids = self.tg_users.text().strip()
         conf.telegram_alerts = self.tg_alerts.isChecked()
         conf.telegram_commands = self.tg_commands.isChecked()
         conf.automatic_downtime_rule = self.downtime_rule().to_config()
@@ -394,5 +438,5 @@ class IntegrationSettings:
             try:
                 action()
             except Exception:
-                import traceback
-                traceback.print_exc()
+                from Nagstamon.log_sanitizer import print_exc
+                print_exc()

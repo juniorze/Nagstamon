@@ -19,6 +19,36 @@ Vale tudo do `AGENTS.md` do projeto oficial, mais as regras abaixo, que têm pri
 - **Atribuição:** sem coautoria ou crédito de ferramentas de IA em commits, PRs ou arquivos.
 - **Contribuições ao oficial:** uma branch por correção, criada a partir de `upstream/master`, só com a mudança necessária. O fork não vai junto.
 
+## Governança
+- **Planejar não é autorizar.** Roadmap, backlog e documentos de visão não autorizam implementação. Cada execução exige aprovação expressa do dono, com escopo. Os pacotes autorizados e concluídos constam do roadmap (decisão D14).
+- Implementações são pequenas, uma fase por vez. Commit, push, merge e release só com autorização.
+- Não publicar detalhes exploráveis de falhas pendentes: o repositório é público. Relatar ao dono fora dele.
+- O nome planejado do produto é MEERONANCE; o nome em uso não muda até a liberação da marca. A licença GPL e a condição de fork não dão direito sobre nomes ou marcas.
+
+### Continuidade
+Para toda implementação futura:
+1. Citar o pacote e os IDs autorizados pelo dono. Sem pedido explícito, não começar nem avançar de pacote.
+2. Ler só os arquivos pertinentes e manter o escopo. Achado fora dele vira registro, não mudança.
+3. Seguir as [regras de pacote](docs/fork/PACOTES.md#regras-de-todo-pacote), sem acesso a produção em testes.
+4. Depois de validar, registrar o resultado no backlog, no roadmap e no histórico, com testes pulados e não executados.
+5. Usar até três subagentes, só se necessário e sem trabalho duplicado.
+6. Não alterar instruções do dono por conta própria nem criar instruções de execução automática.
+
+| Assunto | Fonte canônica |
+|---|---|
+| Visão, públicos e posicionamento | `docs/fork/VISAO.md` |
+| Nome, mensagens e liberação da marca | `docs/fork/MARCA.md` |
+| Inventário, diretrizes e modelo planejado | `docs/fork/ARQUITETURA.md` |
+| Requisitos de segurança e de validação | `docs/fork/SEGURANCA.md` |
+| Fases, ordem, gates, prioridades e estados | `docs/fork/ROADMAP.md` |
+| Recorte, exclusões, riscos e prova de cada pacote | `docs/fork/PACOTES.md` |
+| Requisitos e critérios de aceite por item | `docs/fork/BACKLOG.md` |
+| Cobertura dos IDs de origem e referências de estudo | `docs/fork/RASTREABILIDADE.md` |
+| Resultado de referência dos testes | `docs/fork/BASELINE.md` |
+| Decisões | `docs/fork/DECISOES.md` |
+| Entregas | `docs/fork/HISTORICO.md` |
+| Uso do aplicativo | `docs/fork-user-guide.md` |
+
 ## Padrões
 - Código, comentários e nomes seguem o inglês do projeto. O `README.md` e o [guia público](docs/fork-user-guide.md) também seguem em inglês. `FORK.md`, `CLAUDE.md` e `docs/fork/` são documentos internos em pt-BR.
 - Commits: assunto curto no imperativo e corpo explicando o porquê.
@@ -42,7 +72,14 @@ try { ..\..\.venv\Scripts\python.exe .\build.py } finally { Pop-Location }
 |---|---|
 | Servidores | `Nagstamon/servers/__init__.py`, `Dynatrace.py` |
 | Automação por scripts | `Nagstamon/automation.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
+| Estado da fonte | `source_state`, `collect_status()` e `get_status()` em `Nagstamon/servers/Generic.py` |
+| Conexões e coleta | `Nagstamon/http_session.py` (tempo, tamanho, redirecionamento); `schedule_poll()` e `keep_failure()` em `Nagstamon/servers/Generic.py`. Toda conexão com monitor usa `MonitorSession` |
+| Abrir, reconfigurar e sair | `Nagstamon/shutdown.py`, `stop_worker_threads()` em `qui/widgets/treeview.py`, `shutdown_workers()` e `remove_server_vbox()` em `qui/widgets/statuswindow.py`, `quit_process()` em `helpers.py` |
+| Política de TLS | `tls_verify()` em `Nagstamon/servers/Generic.py`; nenhuma requisição define `verify` por conta própria |
+| Sanitização de logs | `Nagstamon/log_sanitizer.py`; todo log novo passa por `debug_queue`, `sanitize()`, `SanitizingFilter` ou `print_exc()` dele |
 | Downtime | `helpers.py` (`detect_monitor_date_format`, `downtime_end_time`), `qui/dialogs/downtime.py` |
+| Ações e notificações personalizadas | `Nagstamon/custom_actions.py`; todo comando com texto de alerta é montado por ele |
+| Senhas no keyring | `store_password_in_keyring()` e `remove_unused_keyring_accounts()` em `Nagstamon/config.py` |
 | Downtime automático e GMUD | `Nagstamon/automatic_downtime.py`, `Nagstamon/agent_api.py`, `Nagstamon/servers/Generic.py`, abas *Automation* e *GMUD* |
 | Ocorrências e cópia de alertas | `Nagstamon/alert_occurrences.py`, `Nagstamon/qui/widgets/model.py`, `Nagstamon/qui/widgets/treeview.py` |
 | Tema NOC | `qui/theme.py` (paleta + `stylesheet()` global), `resources/noc_*.svg`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |

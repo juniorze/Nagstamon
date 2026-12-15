@@ -28,11 +28,19 @@
 #   variables NAGSTAMON_SERVER, NAGSTAMON_HOST, NAGSTAMON_SERVICE, NAGSTAMON_STATUS,
 #   NAGSTAMON_PREVIOUS_STATUS, NAGSTAMON_STATUS_INFO, NAGSTAMON_DURATION,
 #   NAGSTAMON_ATTEMPT and NAGSTAMON_RULE. Monitor credentials are never passed.
+#
+# Limits
+#   allowed_paths        - folders scripts may be started from, without it every path is allowed
+#   minimal_environment  - scripts do not get the other environment variables of Nagstamon
+#   Rules with invalid values are not run, unknown fields are ignored, both are reported in
+#   automation.log. At most 64 KiB of the output of a script are read into memory.
 
 enabled: true
 max_workers: 4             # scripts running at the same time
 cooldown_seconds: 300      # defaults for all rules
 timeout_seconds: 120
+# allowed_paths: ['C:\Scripts']
+# minimal_environment: true
 
 rules:
   - name: restart-iis-on-http-critical

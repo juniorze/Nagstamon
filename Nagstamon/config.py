@@ -28,6 +28,7 @@ from urllib.parse import quote
 from collections import OrderedDict
 from pathlib import Path
 from Nagstamon.alert_occurrences import DEFAULT_WINDOW_HOURS
+from Nagstamon.log_sanitizer import SanitizedQueue, print_exc
 
 # older Kubuntu has trouble with keyring
 # see https://github.com/HenriWahl/Nagstamon/issues/447
@@ -78,7 +79,7 @@ if not os.environ.get('QT_QPA_PLATFORMTHEME'):
 # because QThread is already in use
 # maybe not the most logical place here to be defined but at least all
 # modules access config.py so it can be distributed from here
-debug_queue = list()
+debug_queue = SanitizedQueue()
 
 # temporary dict for string-to-bool-conversion
 # the bool:bool relations are thought to make things easier in Dialog_Settings.ok()
@@ -316,11 +317,15 @@ class Config:
         self.ui_theme = 'noc'
         # local API for AI agents via nagstamon_mcp.py, see Nagstamon/agent_api.py
         self.agent_api_enabled = True
+        # 'read' or 'actions'
+        self.agent_api_access = 'actions'
         # Telegram bot, see Nagstamon/telegram_bot.py - token lives in the keyring if possible
         self.telegram_enabled = False
         self.telegram_bot_token = ''
         # comma separated chat ids allowed to talk to the bot and to receive alerts
         self.telegram_chat_ids = ''
+        # comma separated user ids allowed to send commands, empty means everybody in the allowed chats
+        self.telegram_user_ids = ''
         self.telegram_alerts = True
         self.telegram_commands = True
         self.automatic_downtime_rule = '{}'
@@ -542,10 +547,47 @@ class Config:
                     servers[server].__dict__.pop('check_mk_view_services')
 
         except Exception:
-            import traceback
-            traceback.print_exc(file=sys.stdout)
+            print_exc(file=sys.stdout)
+
+        # to find out later which ones are not needed anymore
+        self.keyring_accounts = self.get_keyring_accounts(servers)
 
         return servers
+
+    @staticmethod
+    def get_keyring_accounts(servers):
+        """
+        accounts of all passwords which should be stored
+        """
+        accounts = set()
+        for server in servers.values():
+            if server.save_password and server.password != '':
+                accounts.add(f'{server.username}@{server.monitor_url}')
+            if server.proxy_password != '':
+                accounts.add(f'proxy@{server.proxy_username}@{server.proxy_address}')
+        return accounts
+
+    def remove_unused_keyring_accounts(self):
+        """
+        passwords of removed or changed servers should not stay in the keyring
+        only accounts this configuration has used itself are touched
+        """
+        accounts = self.get_keyring_accounts(self.servers)
+        for account in self.__dict__.get('keyring_accounts', set()) - accounts:
+            try:
+                keyring.delete_password('Nagstamon', account)
+            except Exception:
+                # already gone or not removable, both is no reason to stop saving
+                pass
+        self.keyring_accounts = accounts
+
+    @staticmethod
+    def make_private(path):
+        """
+        only for the owner - on Windows the user profile already cares for that
+        """
+        if os.name != 'nt':
+            os.chmod(path, 0o600)
 
     def load_multiple_config(self, settingsdir, setting, configobj):
         """
@@ -606,8 +648,7 @@ class Config:
                             self.save_config_after_urlencode = True
 
         except Exception:
-            import traceback
-            traceback.print_exc(file=sys.stdout)
+            print_exc(file=sys.stdout)
 
         return settings
 
@@ -665,11 +706,13 @@ class Config:
             for option in self.__dict__:
                 if option == 'telegram_bot_token':
                     config.set('Nagstamon', option, self._save_telegram_token())
-                elif option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args']:
+                elif option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args',
+                                    'keyring_accounts', 'keyring_failed']:
                     config.set('Nagstamon', option, str(self.__dict__[option]))
 
             # open, save and close config file
             with open(os.path.normpath(self.configfile), 'w') as file:
+                self.make_private(file.name)
                 config.write(file)
 
             # debug
@@ -677,8 +720,7 @@ class Config:
                 debug_queue.append('DEBUG: {0} Saving configuration to file {1}'.format(str(datetime.datetime.now()),
                                                                                         self.configfile))
         except Exception as err:
-            import traceback
-            traceback.print_exc(file=sys.stdout)
+            print_exc(file=sys.stdout)
             # debug
             if self.debug_mode:
                 debug_queue.append(
@@ -701,7 +743,7 @@ class Config:
 
         Error Handling:
             Exceptions during saving are caught and printed to the standard output. If password saving to
-            the keyring fails, the application will exit to prevent insecure storage.
+            the keyring fails, it is stored obfuscated and keyring_failed is set.
 
         Special Considerations:
             - Each configuration entry is saved in a separate file for modularity.
@@ -714,6 +756,8 @@ class Config:
         # like https://github.com/HenriWahl/Nagstamon/issues/97
         if self.use_system_keyring is True:
             self.keyring_available = self.is_keyring_available()
+            if not self.keyring_available:
+                self.keyring_failed = True
 
         # one section for each setting
         for s in self.__dict__[settingsdir]:
@@ -765,6 +809,7 @@ class Config:
                                                                        setting,
                                                                        quote(s, safe=''))),
                     'w') as file:
+                self.make_private(file.name)
                 config.write(file)
 
             # ### clean up old deleted/renamed config files
@@ -772,6 +817,9 @@ class Config:
             # ##    for f in os.listdir(self.configdir + os.sep + settingsdir):
             # ##        if not f.split(setting + "_")[1].split(".conf")[0] in self.__dict__[settingsdir]:
             # ##            os.unlink(self.configdir + os.sep + settingsdir + os.sep + f)
+
+        if settingsdir == 'servers' and self.keyring_available and self.use_system_keyring:
+            self.remove_unused_keyring_accounts()
 
     TELEGRAM_KEYRING_ACCOUNT = 'telegram_bot_token'
 
@@ -815,13 +863,17 @@ class Config:
             - On macOS the ACL of an existing keychain entry may reject a freshly built
               binary with error -25299, so the entry gets deleted and written again before
               giving up - see https://github.com/HenriWahl/Nagstamon/issues/1159
-            - If the keyring stays unusable on macOS the keyring gets switched off and the
-              caller falls back to storing the obfuscated password in the config file.
-              Killing the application in the middle of saving the configuration, as it was
-              done before, leaves the user with an unusable installation.
-            - On Linux and Windows the previous behaviour is kept: a keyring which accepts
-              no password is a broken system which should be noticed loudly.
+            - A refused password goes obfuscated into the config file, the others stay in the
+              keyring. The GUI tells the user, see keyring_failed. Killing the application in
+              the middle of saving, as it was done before, leaves an unusable installation.
+            - An unchanged password is not written again. The keyring itself is asked, so a
+              password removed by other means is noticed.
         """
+        try:
+            if keyring.get_password('Nagstamon', account) == password:
+                return True
+        except Exception:
+            pass
         try:
             keyring.set_password('Nagstamon', account, password)
             return True
@@ -833,19 +885,14 @@ class Config:
                 keyring.set_password('Nagstamon', account, password)
                 return True
             except Exception:
-                import traceback
-                traceback.print_exc(file=sys.stdout)
+                print_exc(file=sys.stdout)
 
-        if OS != OS_MACOS:
-            # provoke crash if password saving does not work - this is the case
-            # on newer Ubuntu releases
-            sys.exit(1)
-
-        # do not bother the keyring again for the remaining passwords of this run
-        self.keyring_available = False
-        self.use_system_keyring = False
-        print('Storing passwords in the system keyring failed - '
-              'falling back to storing them in the configuration file.')
+        self.keyring_failed = True
+        if OS == OS_MACOS:
+            # do not bother the keychain again for the remaining passwords, but keep using the ones
+            # it already has - the next time saving tries again
+            self.keyring_available = False
+        print('Storing a password in the system keyring failed - storing it obfuscated in the configuration file.')
         return False
 
     def is_keyring_available(self):
@@ -898,8 +945,7 @@ class Config:
                 # apparently an Ubuntu KDE session which has problems with keyring
                 return False
         except Exception:
-            import traceback
-            traceback.print_exc(file=sys.stdout)
+            print_exc(file=sys.stdout)
             return False
 
     def obfuscate(self, string, count=5):
@@ -1128,8 +1174,7 @@ class Config:
             try:
                 os.unlink(file)
             except Exception:
-                import traceback
-                traceback.print_exc(file=sys.stdout)
+                print_exc(file=sys.stdout)
 
 
 class Server:

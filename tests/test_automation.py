@@ -397,3 +397,123 @@ def test_output_decoding():
     assert decode_output('ação'.encode('utf-8')) == 'ação'
     if sys.platform == 'win32':
         assert decode_output('já está'.encode('oem')) == 'já está'
+
+
+# --- safe execution ----------------------------------------------------------------------
+
+def errors(tmp_path, event='config_error'):
+    return [line for line in log_lines(tmp_path) if line['event'] == event]
+
+
+@pytest.mark.parametrize('extra', ["enabled: 'false'", "fire_on_startup: 'no'", 'timeout_seconds: 0',
+                                   'timeout_seconds: .nan', 'timeout_seconds: .inf', 'cooldown_seconds: -1',
+                                   'args: {a: 1}', 'interpreter: {a: 1}', 'cwd: [x]'])
+def test_malformed_rule_is_refused(setup, extra):
+    engine, tmp_path, script, record_file = setup
+    write_rules(tmp_path, rules_yaml(script.as_posix(), extra).replace('cooldown_seconds: 0\n', '', 1)
+                if 'cooldown' in extra else rules_yaml(script.as_posix(), extra))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    assert records(record_file) == [] and errors(tmp_path)
+
+
+def test_numbers_are_still_switches(setup):
+    engine, tmp_path, script, record_file = setup
+    write_rules(tmp_path, rules_yaml(script.as_posix(), 'enabled: 1'))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    assert len(records(record_file)) == 1 and not errors(tmp_path)
+
+
+def test_switch_for_all_rules_has_to_be_boolean(setup):
+    engine, tmp_path, script, record_file = setup
+    write_rules(tmp_path, "enabled: 'false'\n" + textwrap.dedent(rules_yaml(script.as_posix())))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    assert records(record_file) == [] and errors(tmp_path)
+
+
+def test_misspelled_field_is_reported_but_rule_still_works(setup):
+    engine, tmp_path, script, record_file = setup
+    write_rules(tmp_path, rules_yaml(script.as_posix(), 'hots: web1'))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    assert len(records(record_file)) == 1
+    assert 'hots' in errors(tmp_path, 'config_warning')[0]['warning']
+
+
+def test_only_scripts_of_allowed_paths_run(setup):
+    engine, tmp_path, script, record_file = setup
+    allowed = tmp_path / 'allowed'
+    allowed.mkdir()
+    (allowed / 'ok.py').write_text(script.read_text(encoding='utf-8'), encoding='utf-8')
+    for number, (path, runs) in enumerate(((script, 0), (allowed / '..' / 'recorder.py', 0), ('recorder.py', 0),
+                                           (allowed / 'ok.py', 1))):
+        path = path if isinstance(path, str) else path.as_posix()
+        write_rules(tmp_path, f"allowed_paths: ['{allowed.as_posix()}']\n" + textwrap.dedent(rules_yaml(path)))
+        os.utime(tmp_path / 'automation_rules.yaml', (number + 1, number + 1))
+        engine.process('s', make_hosts())
+        engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+        assert len(records(record_file)) == runs, path
+
+
+def test_minimal_environment(setup, monkeypatch):
+    event = {'host': 'web1'}
+    monkeypatch.setenv('SOME_TOKEN', 'fictitious')
+    assert build_environment(event)['SOME_TOKEN'] == 'fictitious'
+    environment = build_environment(event, minimal=True)
+    assert 'SOME_TOKEN' not in environment
+    assert environment['NAGSTAMON_HOST'] == 'web1' and 'PATH' in {key.upper() for key in environment}
+
+
+def test_hostile_alert_reaches_the_script_as_plain_text(setup):
+    engine, tmp_path, script, record_file = setup
+    info = 'x" & echo INJECTED | $HOST$ %OS% `id` $(id)\nnext'
+    write_rules(tmp_path, rules_yaml(script.as_posix()))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', info)))
+    assert records(record_file)[0]['args'] == ['web1', 'HTTP', 'CRITICAL', info]
+
+
+def test_null_character_is_no_crash(setup):
+    engine, tmp_path, script, record_file = setup
+    write_rules(tmp_path, rules_yaml(script.as_posix()))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'a\x00b')))
+    assert records(record_file)[0]['args'][3] == 'a b'
+
+
+def test_endless_output_is_limited(setup):
+    engine, tmp_path, script, _ = setup
+    script.write_text("import sys\nwhile True: sys.stdout.write('x' * 65536)", encoding='utf-8')
+    write_rules(tmp_path, rules_yaml(script.as_posix(), 'timeout_seconds: 2'))
+    engine.process('s', make_hosts())
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    record = errors(tmp_path, 'execution')[0]
+    assert 'timeout' in record['error'] and len(record['stdout']) < 5000
+
+
+def test_timeout_ends_the_children_too(setup):
+    engine, tmp_path, script, _ = setup
+    alive = tmp_path / 'alive.txt'
+    child = f"import time; time.sleep(5); open({str(alive)!r}, 'w').close()"
+    script.write_text(f'import subprocess, sys\nsubprocess.run([sys.executable, "-c", {child!r}])', encoding='utf-8')
+    write_rules(tmp_path, rules_yaml(script.as_posix(), 'timeout_seconds: 2'))
+    engine.process('s', make_hosts())
+    started = time.monotonic()
+    engine.process('s', make_hosts(('web1', 'HTTP', 'CRITICAL', 'x')))
+    assert time.monotonic() - started < 4.5
+    time.sleep(4)
+    assert not alive.exists()
+
+
+def test_queue_is_limited(tmp_path):
+    engine = AutomationEngine(tmp_path)
+    engine.max_workers = 0
+    engine.queue.maxsize = 2
+    rule = Rule({'name': 'r', 'script': 'x'}, {})
+    event = {'server': 's', 'host': 'h', 'service': '', 'status': 'DOWN'}
+    for _ in range(3):
+        engine.submit(rule, event)
+    assert engine.queue.qsize() == 2 and errors(tmp_path, 'dropped')
+    engine.close()

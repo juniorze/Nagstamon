@@ -262,6 +262,10 @@ class ServerVBox(QVBoxLayout):
         """
         delete VBox and its children
         """
+        # may be called when removed and again when its thread has ended
+        if getattr(self, 'deleted', False):
+            return
+        self.deleted = True
         for widget in (self.label,
                        self.button_monitor,
                        self.button_hosts,
