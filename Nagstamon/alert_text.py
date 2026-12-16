@@ -79,14 +79,14 @@ def wrap(text, count, width, measure):
     return lines + [text]
 
 
-def tooltip(host, service, text):
+def tooltip(host, service, text, note=''):
     """
     the text comes from outside, so it must never be taken as markup
     """
-    hint = ''
+    hint = f'<br><i>{escape(note)}</i>' if note else ''
     if len(text) > MAX_TOOLTIP:
         text = text[:MAX_TOOLTIP]
-        hint = f'{ELLIPSIS}<br><i>Open Details for the complete text.</i>'
+        hint = f'{ELLIPSIS}{hint}<br><i>Open Details for the complete text.</i>'
     words = []
     for word in text.split(' '):
         parts = [word[start:start + CHUNK] for start in range(0, len(word), CHUNK)]

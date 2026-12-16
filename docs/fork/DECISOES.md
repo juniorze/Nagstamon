@@ -144,3 +144,17 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Estado atual é o workspace ativo:** ele só é gravado ao sair dele, e o perfil antigo vira *Default*.
 - **Alternativas recusadas:** só silenciar, com o alerta ainda na tabela; diálogo de detalhes separado.
 - **Consequência:** o snooze também tira o alerta do Telegram e dos agentes de IA, que leem a mesma lista. Coleta que falha não encerra snooze. Ctrl+Alt é recusado nos atalhos, porque teclados brasileiros o usam como AltGr.
+
+## D26 — Histórico local de alertas (2026-12-16)
+- **Contexto:** pacote 5A. Só a contagem de ocorrências recentes era guardada.
+- **Decisão, escolhida pelo dono:**
+  - **Histórico:** ligado por padrão, só no perfil local, com opção de desligar e apagar.
+  - **Retenção:** 90 dias por padrão, ajustável em *Settings*, com limite de tamanho.
+  - **Mensagem alterada no mesmo estado:** registrada e marcada, sem notificar; notificar é opção desligada por padrão. Mudança só de números não conta.
+- **Decisão técnica:**
+  - **Banco próprio** (`alert_history.sqlite3`), separado do `alert_occurrences.sqlite3`, que não muda de formato.
+  - **Comparação em memória, gravação em outra thread:** a coleta não espera o disco. Se a gravação falhar, a próxima coleta compara com o que está gravado.
+  - **Só coleta bem-sucedida é comparada:** fonte fora do ar não resolve alerta. O intervalo sem observação aparece na timeline.
+  - **Limites:** 200 MB, 4000 caracteres por mensagem e 50 revisões por incidente. Alerta ainda presente nunca é apagado pela limpeza.
+- **Alternativas recusadas:** ampliar o banco de ocorrências; notificar toda mudança de mensagem.
+- **Consequência:** um alerta que deixa de vir na coleta aparece como "Recovered or not reported anymore", porque a fonte não diz qual dos dois ocorreu. Pasta de configuração em rede fica sem histórico.

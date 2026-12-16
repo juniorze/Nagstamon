@@ -22,9 +22,11 @@ Panel with everything which is already known about the alert selected last
 """
 
 from Nagstamon.config import conf
+from Nagstamon.history import describe, format_time
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_KEYS_COLUMNS,
-                                     ROW_PINNED)
+                                     ROW_PINNED,
+                                     ROW_UPDATED)
 from Nagstamon.qui.qt import (QFormLayout,
                               QGridLayout,
                               QHBoxLayout,
@@ -35,6 +37,7 @@ from Nagstamon.qui.qt import (QFormLayout,
                               QVBoxLayout,
                               QWidget,
                               Slot)
+from Nagstamon.qui.widgets.history_reader import HistoryReader
 from Nagstamon.table_columns import is_shown
 
 WIDTH = 360
@@ -51,6 +54,8 @@ def describe_flags(row):
         texts.extend(prefix + text for flag, text in FLAGS.items() if flag in flags)
     if row[ROW_PINNED]:
         texts.append('pinned')
+    if row[ROW_UPDATED]:
+        texts.append(f'message changed at {format_time(row[ROW_UPDATED])}')
     return ', '.join(texts) or '-'
 
 
@@ -116,6 +121,16 @@ class DetailsPanel(QWidget):
         self.message.setAccessibleName('Status information')
         body.addWidget(self.message, 1)
 
+        timeline_label = QLabel('Timeline:')
+        self.timeline = QPlainTextEdit()
+        self.timeline.setReadOnly(True)
+        self.timeline.setAccessibleName('Timeline')
+        timeline_label.setBuddy(self.timeline)
+        body.addWidget(timeline_label)
+        body.addWidget(self.timeline, 1)
+        self.reader = HistoryReader(self)
+        self.reader.answered.connect(self.show_timeline)
+
         self.grid = QGridLayout()
         self.buttons = {}
         body.addLayout(self.grid)
@@ -143,6 +158,7 @@ class DetailsPanel(QWidget):
         self.hint.show()
         self.body.hide()
         self.message.clear()
+        self.timeline.clear()
 
     @Slot()
     def refresh(self):
@@ -181,6 +197,31 @@ class DetailsPanel(QWidget):
         self.show_buttons(row in model.data_array)
         self.hint.hide()
         self.body.show()
+        self.ask_timeline()
+
+    def ask_timeline(self):
+        if self.isHidden():
+            return
+        monitor, (host, service) = self.table.server.name, self.alert
+        if conf.history_enabled is True:
+            self.reader.ask((monitor, host, service), lambda history: history.timeline(monitor, host, service)[1])
+        else:
+            self.set_timeline('The history is switched off in the settings.')
+
+    @Slot(object, object)
+    def show_timeline(self, question, answer):
+        # might be the late answer about an alert shown before
+        if self.alert is None or question != (self.table.server.name, *self.alert):
+            return
+        if isinstance(answer, Exception):
+            self.set_timeline(f'The history is not available: {answer}')
+        else:
+            self.set_timeline('\n'.join(describe(event) for event in answer) or 'Nothing is known yet.')
+
+    def set_timeline(self, text):
+        # keep the position while reading
+        if text != self.timeline.toPlainText():
+            self.timeline.setPlainText(text)
 
     def get_name(self):
         return ': '.join(part for part in self.alert if part)

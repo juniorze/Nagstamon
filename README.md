@@ -20,6 +20,7 @@ This fork has no installer yet: run it from source with Python, then add a monit
 
 - A dark NOC theme that highlights critical problems, with a Classic theme option.
 - A rolling count of alert occurrences with a configurable time window. The count is included when copying alert details.
+- A local history of alerts with a timeline in the details, a search, and a mark for changed messages. It stays on your computer and can be switched off.
 - Fixed downtime that follows the selected duration when Nagstamon recognizes the monitor's date format.
 - Automatic Nagios service downtime for selected WARNING alerts during a configurable time window.
 - Up to three GMUDs with keyword-based downtime for WARNING and CRITICAL service alerts.

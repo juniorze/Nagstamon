@@ -181,6 +181,12 @@ class Config:
         self.grid_alternation_intensity = 10
         self.highlight_new_events = True
         self.alert_occurrence_hours = DEFAULT_WINDOW_HOURS
+        # local history of alerts, see Nagstamon/history.py
+        self.history_enabled = True
+        self.history_days = 90
+        self.history_megabytes = 200
+        # notify if only the message of an alert changed
+        self.notify_message_change = False
         self.default_sort_field = 'status'
         self.default_sort_order = 'descending'
         # order of alerts being equal in the default sort field - newest first

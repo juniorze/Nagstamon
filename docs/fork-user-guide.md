@@ -82,6 +82,21 @@ Under **Monitors** you choose which monitors the window shows. A hidden monitor 
 
 To see more of long messages in the table itself, raise **Lines per alert** under **Settings → Display → Appearance**.
 
+The **Timeline** tells what happened to the alert: when it was first seen, changes of status and message, acknowledgements, downtimes and what was done in Nagstamon, with author and result as far as known. *Sent* means the monitor got the command; the next refresh shows whether it followed. Times "according to the monitor" come from the monitor, all others are the moment Nagstamon noticed it. If Nagstamon did not look for a while, the timeline says so.
+
+## Search the history
+
+Choose **History...** in the main menu, or **History** in the menu of an alert. Search by text, monitor and period; the lower part shows the timeline of the selected alert. *Recovered or not reported anymore* is meant literally: the monitor does not tell why an alert is gone. A monitor which does not answer never ends an alert in the history.
+
+**Settings → History** has the options:
+
+- **Keep a history of alerts:** on by default. Switching it off keeps what is stored.
+- **Keep for** and **Maximum size:** 90 days and 200 MB by default. The oldest finished alerts go first.
+- **Notify also if only the message of an alert has changed:** off by default. Without it, a changed message only gets a small circular arrow next to the first column for one hour. Messages which only differ in numbers do not count.
+- **Save copy**, **Restore copy** and **Delete history**.
+
+The history is the file `alert_history.sqlite3` in the configuration folder and never leaves your computer. Passwords and tokens found in messages are masked, but host names and messages are stored as they are, so treat copies accordingly. It does not work if the configuration folder is on a network drive.
+
 ## Snooze an alert
 
 Right-click one or more alerts and choose **Snooze...**, then a time of up to 7 days and a reason. The alerts disappear from tables, counters, sounds, notifications, Telegram and AI agents of this Nagstamon. The monitor is not told; use acknowledge or downtime for that.

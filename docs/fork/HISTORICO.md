@@ -4,6 +4,13 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Pacote 5A (B-048 a B-051):**
+  - **Histórico:** banco local com início, mudanças, reconhecimento, downtime, ações e fim de cada alerta. Continua após reiniciar, sem duplicar; arquivo corrompido é separado e recriado, com aviso.
+  - **Timeline:** seção no painel de detalhes, com o horário do monitor e o da observação, autor e resultado das ações e intervalos não observados. Tratativas e chamados ainda não existem no aplicativo.
+  - **Pesquisa:** janela *History*, por texto, monitor e período, em páginas de 100.
+  - **Mensagem alterada:** marca na tabela por 1 hora; notificar é opcional. O *Recheck all* não entra na timeline.
+  - **Configurações:** aba *History* com retenção, tamanho, cópia, restauração e exclusão.
+  - **Validação:** suíte completa (985 aprovados, 1 pulado e 2 falhas) e capturas nos temas NOC e clássico. As 2 falhas são o limite de 3 s de `test_lines_per_message` e ocorrem igual no commit anterior, na mesma máquina; a causa da lentidão não foi investigada. Não executados: teste manual do dono, monitores reais, disco realmente cheio (simulado por erro do SQLite) e unidade de rede mapeada.
 - **Pacote 4B (B-007, B-038 a B-042, B-044, B-045):**
   - **Detalhes:** painel lateral opcional, desligado por padrão, que segue o alerta selecionado e não consulta a rede. Com ele aberto, o clique esquerdo só seleciona; o menu fica no botão direito.
   - **Snooze:** oculta e silencia um alerta por até 7 dias, só neste Nagstamon. Volta ao vencer, ao agravar ou como problema novo após se resolver. A barra superior, a tela *OK* e a barra de estado dizem quantos há.

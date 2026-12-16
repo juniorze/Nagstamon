@@ -24,6 +24,7 @@ would map them 1:1 to conf, but theme and token need translation.
 """
 
 from datetime import datetime, timedelta
+import sqlite3
 
 from Nagstamon import agent_api, telegram_bot
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
@@ -35,6 +36,14 @@ from Nagstamon.automatic_downtime import (DowntimeRule,
                                           matching_alerts,
                                           save_gmud_rules)
 from Nagstamon.config import conf
+from Nagstamon.history import (bounded,
+                               DEFAULT_DAYS,
+                               DEFAULT_MEGABYTES,
+                               get_history,
+                               HistoryError,
+                               MAX_DAYS,
+                               MAX_MEGABYTES,
+                               MIN_MEGABYTES)
 from Nagstamon.numeric_filters import UNITS
 from Nagstamon.qui.constants import HEADERS_KEYS_HEADERS
 from Nagstamon.qui.qt import (QApplication,
@@ -42,6 +51,7 @@ from Nagstamon.qui.qt import (QApplication,
                               QComboBox,
                               QDateTime,
                               QDateTimeEdit,
+                              QFileDialog,
                               QFormLayout,
                               QGridLayout,
                               QGroupBox,
@@ -283,6 +293,47 @@ class IntegrationSettings:
         shortcuts_layout.addRow(self.shortcuts_default)
         window.tabs.addTab(self.shortcuts_tab, 'Shortcuts')
 
+        # --- History tab ---
+        self.history_tab = QWidget()
+        history_layout = QFormLayout(self.history_tab)
+        history_note = QLabel('The history stays on this computer, in the configuration folder. It remembers when '
+                              'alerts came, changed and went, and what was done about them. Switching it off keeps '
+                              'what is stored.')
+        history_note.setWordWrap(True)
+        history_layout.addRow(history_note)
+        self.history_enabled = QCheckBox('Keep a history of alerts')
+        history_layout.addRow(self.history_enabled)
+        self.history_days = QSpinBox()
+        self.history_days.setRange(1, MAX_DAYS)
+        self.history_days.setSuffix(' days')
+        self.history_megabytes = QSpinBox()
+        self.history_megabytes.setRange(MIN_MEGABYTES, MAX_MEGABYTES)
+        self.history_megabytes.setSuffix(' MB')
+        for text, field in (('Keep for:', self.history_days), ('Maximum size:', self.history_megabytes)):
+            label = QLabel(text)
+            label.setBuddy(field)
+            history_layout.addRow(label, field)
+        self.notify_message_change = QCheckBox('Notify also if only the message of an alert has changed')
+        self.notify_message_change.setToolTip('Messages which only differ in numbers do not count. The marks of '
+                                              'changed messages need the history.')
+        history_layout.addRow(self.notify_message_change)
+        self.history_enabled.toggled.connect(self.notify_message_change.setEnabled)
+        buttons = QHBoxLayout()
+        self.history_backup = QPushButton('Save copy...')
+        self.history_restore = QPushButton('Restore copy...')
+        self.history_clear = QPushButton('Delete history...')
+        for button, method in ((self.history_backup, self.backup_history),
+                               (self.history_restore, self.restore_history),
+                               (self.history_clear, self.clear_history)):
+            button.clicked.connect(method)
+            buttons.addWidget(button)
+        history_layout.addRow(buttons)
+        self.history_state = QLabel()
+        self.history_state.setTextFormat(Qt.TextFormat.PlainText)
+        self.history_state.setWordWrap(True)
+        history_layout.addRow(self.history_state)
+        window.tabs.addTab(self.history_tab, 'History')
+
         # --- Integrations tab ---
         tab = QWidget()
         tab.setObjectName('tab_integrations')
@@ -417,8 +468,52 @@ class IntegrationSettings:
             combo.setCurrentIndex(max(combo.findData(value), 0))
         self.fill_columns(conf.table_columns)
         self.fill_shortcuts(conf.shortcuts)
+        self.history_enabled.setChecked(conf.history_enabled is True)
+        self.history_days.setValue(bounded(conf.history_days, DEFAULT_DAYS, 1, MAX_DAYS))
+        self.history_megabytes.setValue(bounded(conf.history_megabytes, DEFAULT_MEGABYTES, MIN_MEGABYTES,
+                                                MAX_MEGABYTES))
+        self.notify_message_change.setChecked(conf.notify_message_change is True)
+        self.notify_message_change.setEnabled(conf.history_enabled is True)
+        self.show_history_state()
         self.duration_filter.load()
         self.attempt_filter.load()
+
+    def show_history_state(self):
+        history = get_history(conf.configdir)
+        self.history_state.setText(f'Used at the moment: {history.size() / 1024 / 1024:.1f} MB. {history.problem}')
+
+    def change_history(self, title, method):
+        """
+        returns if it worked
+        """
+        try:
+            method(get_history(conf.configdir))
+        except (HistoryError, sqlite3.Error, OSError) as error:
+            QMessageBox.warning(self.window, title, f'This did not work: {error}')
+            return False
+        finally:
+            self.show_history_state()
+        return True
+
+    def backup_history(self):
+        path = QFileDialog.getSaveFileName(self.window, 'Save copy of the history', 'nagstamon-history.sqlite3',
+                                           'SQLite (*.sqlite3)')[0]
+        if path and self.change_history('Save copy', lambda history: history.backup(path)):
+            QMessageBox.information(self.window, 'Save copy', 'The copy has been saved.')
+
+    def restore_history(self):
+        path = QFileDialog.getOpenFileName(self.window, 'Restore copy of the history', '', 'SQLite (*.sqlite3)')[0]
+        if path and QMessageBox.question(self.window, 'Restore copy',
+                                         'The copy replaces the whole current history. Continue?') \
+                == QMessageBox.StandardButton.Yes \
+                and self.change_history('Restore copy', lambda history: history.restore(path)):
+            QMessageBox.information(self.window, 'Restore copy', 'The history has been restored.')
+
+    def clear_history(self):
+        if QMessageBox.question(self.window, 'Delete history',
+                                'The whole history will be deleted and can not be brought back. Continue?') \
+                == QMessageBox.StandardButton.Yes:
+            self.change_history('Delete history', lambda history: history.clear())
 
     def fill_shortcuts(self, text):
         for key, keys in load_shortcuts(text).items():
@@ -545,6 +640,10 @@ class IntegrationSettings:
         conf.secondary_sort_order = self.secondary_sort_order.currentData()
         conf.table_columns = save_columns(self.selected_columns())
         conf.shortcuts = save_shortcuts(self.selected_shortcuts())
+        conf.history_enabled = self.history_enabled.isChecked()
+        conf.history_days = self.history_days.value()
+        conf.history_megabytes = self.history_megabytes.value()
+        conf.notify_message_change = self.notify_message_change.isChecked()
         self.duration_filter.save()
         self.attempt_filter.save()
         conf.agent_api_enabled = self.mcp_enabled.isChecked()

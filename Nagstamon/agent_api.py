@@ -49,7 +49,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
-from Nagstamon.log_sanitizer import sanitize
+from Nagstamon.log_sanitizer import print_exc, sanitize
 from Nagstamon.objects import Result
 
 API_FILE = 'agent_api.json'
@@ -463,6 +463,16 @@ def append_action_log(config_dir, request, result=None, error=None, source='mcp'
     with _log_lock:
         with open(Path(config_dir) / ACTIONS_LOG, 'a', encoding='utf-8') as log:
             log.write(json.dumps(sanitize(entry), ensure_ascii=False) + '\n')
+    if not pending:
+        # the timeline of the alert tells it too
+        from Nagstamon.history import get_history
+        try:
+            get_history(config_dir).record_action(request.get('server'), request.get('host'),
+                                                  request.get('service') or '', request.get('action'), source,
+                                                  request.get('comment'), outcome)
+        except Exception:
+            # the command has been sent or refused already, whatever happens here
+            print_exc()
 
 
 class AgentApi:

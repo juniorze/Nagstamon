@@ -27,7 +27,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
 | F17 | B-069 Atualização orientada a evento | 6B | PROPOSTO |  |
 | F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | severidade já lida do evento; falta conferir |
-| F19 | B-050 Revisão de conteúdo do alerta | 5A | PROPOSTO |  |
+| F19 | B-050 Revisão de conteúdo do alerta | 5A | IMPLEMENTADO |  |
 | F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | IMPLEMENTADO |  |
 | F21 | B-044 Mensagens longas legíveis | 4B | IMPLEMENTADO |  |
 | F22 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | consolidado com F08 |
@@ -60,8 +60,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B17 | B-090 Árvore de serviços | 4C | PROPOSTO | nível de sistema depende de B-091 |
 | B18 | B-061 Comparação de métricas sob demanda | 4C | PROPOSTO |  |
 | B19 | B-045 Atalhos configuráveis | 4B | IMPLEMENTADO |  |
-| B20 | B-049 Histórico local persistente | 5A | PARCIAL | T20 detalha o armazenamento |
-| B21 | B-051 Timeline do incidente | 5A | PROPOSTO |  |
+| B20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO | T20 detalha o armazenamento |
+| B21 | B-051 Timeline do incidente | 5A | PARCIAL |  |
 | B22 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
 | B23 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
 | B24 | B-055 Ranking de recorrência | 5B | PROPOSTO |  |
@@ -133,8 +133,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T16 | B-003 CI executar os testes do fork | 3A | A VERIFICAR |  |
 | T17 | B-030 Distribuição rastreável e rollback | 3B | PROPOSTO |  |
 | T18 | B-046 Padrão de UX incremental | 4A | IMPLEMENTADO |  |
-| T19 | B-048 Modelo canônico mínimo de eventos | 5A | PROPOSTO |  |
-| T20 | B-049 Histórico local persistente | 5A | PARCIAL |  |
+| T19 | B-048 Modelo canônico mínimo de eventos | 5A | IMPLEMENTADO |  |
+| T20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO |  |
 | T21 | B-060 Dashboard operacional opcional | 5D | PROPOSTO |  |
 | T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | PROPOSTO |  |
 | T23 | B-010 Webhook de transições | 6B | PROPOSTO |  |

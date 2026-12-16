@@ -63,6 +63,7 @@ TEXT_PADDING = 3
 PILL_PADDING = 6
 PILL_HEIGHT = 16
 PIN_WIDTH = 12
+UPDATED_WIDTH = 14
 
 
 def row_values(model, row):
@@ -134,6 +135,23 @@ def draw_pin(painter, rect, color):
     painter.setPen(_NO_PEN)
     painter.setBrush(QColor(color))
     painter.drawEllipse(QRectF(x - 3, y - 5.5, 6, 6))
+    painter.restore()
+
+
+def draw_updated(painter, rect, color, offset):
+    """
+    an arrow in a circle for a changed message, offset is the space needed at the right end
+    """
+    painter.save()
+    painter.setRenderHint(_ANTIALIAS, True)
+    x, y = rect.right() - offset - UPDATED_WIDTH / 2, rect.center().y()
+    pen = QPen(QColor(color))
+    pen.setWidthF(1.6)
+    painter.setPen(pen)
+    # angles are 1/16 degrees, the gap is at the upper right
+    painter.drawArc(QRectF(x - 4, y - 4, 8, 8), 75 * 16, 270 * 16)
+    painter.drawLine(QPointF(x + 4.5, y - 5), QPointF(x + 4, y - 1))
+    painter.drawLine(QPointF(x + 4, y - 1), QPointF(x + 0.5, y - 1.5))
     painter.restore()
 
 

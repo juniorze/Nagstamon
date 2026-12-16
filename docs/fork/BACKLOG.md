@@ -826,7 +826,7 @@ Fase 4C · P2 · L · PROPOSTO
 ## Fase 5A — Eventos, persistência e timeline
 
 ### B-048 — Modelo canônico mínimo de eventos
-Fase 5A · P1 · L · PROPOSTO
+Fase 5A · P1 · L · IMPLEMENTADO
 - **Problema:** a identidade atual mistura monitor, host, serviço e estado, sem ciclo de vida.
 - **Comportamento esperado:** IDs por instância, recurso e alerta; estado nativo e normalizado; horários, revisão, integridade e proveniência.
 - **Limites:** só o necessário para o histórico; conectores atuais continuam iguais.
@@ -836,12 +836,12 @@ Fase 5A · P1 · L · PROPOSTO
 - **Risco de regressão:** alto; afeta várias camadas.
 - **Aceite:** evento fora de ordem, repetido ou parcial não corrompe o ciclo.
 - **Testes futuros:** sequências geradas com replay e falha.
-- **Evidência:** diretrizes em [ARQUITETURA.md](ARQUITETURA.md#modelo-canônico-de-evento-planejado).
+- **Evidência:** `compare()` em `history.py` e `tests/test_history.py` (repetição, atraso, relógio corrigido, reinício). Versão mínima; as diretrizes completas estão em [ARQUITETURA.md](ARQUITETURA.md#modelo-canônico-de-evento-planejado).
 - **Auditoria de cobertura:** versão mínima primeiro: identidade e atualidade. Campos extras entram quando um item precisar.
 - **Origem:** T19 · Estudo: RM01, RM02
 
 ### B-049 — Histórico local persistente
-Fase 5A · P1 · L · PARCIAL
+Fase 5A · P1 · L · IMPLEMENTADO
 - **Problema:** só as ocorrências recentes são guardadas, sem conteúdo nem resolução.
 - **Comportamento esperado:** eventos e transições em SQLite, com migração, retenção, limites, cópia e restauração.
 - **Limites:** sem segredos nem payload desnecessário; sem uso em pasta de rede.
@@ -851,12 +851,12 @@ Fase 5A · P1 · L · PARCIAL
 - **Risco de regressão:** alto; não pode atrasar a coleta.
 - **Aceite:** reiniciar preserva e não duplica; fonte fora do ar não gera resolução; banco corrompido é recuperável.
 - **Testes futuros:** banco vazio, corrompido, antigo, cheio e consulta paginada.
-- **Evidência:** `alert_occurrences.py` já usa SQLite, com retenção de 720 h, só para contagem.
+- **Evidência:** `history.py` (`alert_history.sqlite3`), janela *History*, aba *History* e `tests/test_history.py`, `tests/test_history_window.py`. A contagem de ocorrências continua em `alert_occurrences.py`, à parte.
 - **Auditoria de cobertura:** inclui a pesquisa no histórico, paginada e com período. Também: o histórico não bloqueia a coleta.
 - **Origem:** B20, T20 · Estudo: RM01, RM02, RM04
 
 ### B-050 — Revisão de conteúdo do alerta
-Fase 5A · P1 · M · PROPOSTO
+Fase 5A · P1 · M · IMPLEMENTADO
 - **Problema:** mudança de mensagem no mesmo estado passa despercebida.
 - **Comportamento esperado:** registrar revisão sem criar ocorrência; notificação opcional.
 - **Limites:** mensagem dinâmica não pode gerar tempestade.
@@ -866,11 +866,11 @@ Fase 5A · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; ruído.
 - **Aceite:** mesmo `CRITICAL` com outra mensagem gera revisão e mantém a contagem.
 - **Testes futuros:** mensagens com números variáveis e mudança real.
-- **Evidência:** a identidade em `objects.py` não inclui a mensagem.
+- **Evidência:** `fingerprint()` em `history.py`, marca na tabela e `get_events_to_renew()` em `Generic.py`; testes em `tests/test_history.py`.
 - **Origem:** F19 · Estudo: RF12
 
 ### B-051 — Timeline do incidente
-Fase 5A · P1 · M · PROPOSTO
+Fase 5A · P1 · M · PARCIAL
 - **Problema:** a sequência do incidente fica espalhada.
 - **Comportamento esperado:** criação, mudanças, ACK, downtime, tratativas, chamados, ações e resolução em ordem.
 - **Limites:** mudança não observada é sinalizada, não deduzida.
@@ -880,7 +880,7 @@ Fase 5A · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** distingue horário da fonte e da observação; mostra autor e resultado conhecidos.
 - **Testes futuros:** eventos fora de ordem e lacunas.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** seção *Timeline* em `details.py` e `describe()` em `history.py`. Faltam tratativas e chamados, que ainda não existem no aplicativo.
 - **Origem:** B21 · Estudo: RM04, RM06, RM11
 
 ## Fase 5B — Recorrência

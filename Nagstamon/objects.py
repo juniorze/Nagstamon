@@ -32,6 +32,8 @@ class GenericObject:
         self.duration = ''
         self.attempt = ''
         self.alert_occurrences = 0
+        # time of the last change of the message while the status stayed the same, see history.py
+        self.updated_at = 0
         # only filled for the table
         self.comment = ''
         self.passiveonly = False

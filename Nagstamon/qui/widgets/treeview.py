@@ -32,6 +32,7 @@ from Nagstamon.helpers import (is_found_by_re,
                                SORT_COLUMNS_FUNCTIONS,
                                urlify,
                                webbrowser_open)
+from Nagstamon.history import get_history
 from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.qui.constants import (COLORS,
                                      COMMENT_COLUMN,
@@ -225,14 +226,20 @@ class StatusAwareDelegate(QStyledItemDelegate):
 
     def paint(self, painter, option, index):
         self.paint_cell(painter, option, index)
-        if index.column() == self._view.first_column and self._view.model().is_pinned(index.row()):
+        if index.column() != self._view.first_column:
+            return
+        pinned, updated = self._view.model().is_pinned(index.row()), self._view.model().is_updated(index.row())
+        if pinned or updated:
             if noc_theme.enabled():
                 color = noc_theme.TEXT
             else:
                 # selected and hovered rows are painted in reverse
                 reverse = bool(option.state & (_STATE_HOVER | _STATE_SELECTED)) or self._hover_row == index.row()
                 color = index.data(Qt.ItemDataRole.BackgroundRole if reverse else Qt.ItemDataRole.ForegroundRole)
-            noc_painter.draw_pin(painter, option.rect, color)
+            if pinned:
+                noc_painter.draw_pin(painter, option.rect, color)
+            if updated:
+                noc_painter.draw_updated(painter, option.rect, color, noc_painter.PIN_WIDTH if pinned else 0)
 
     def paint_cell(self, painter, option, index):
         if noc_theme.enabled():
@@ -251,8 +258,9 @@ class StatusAwareDelegate(QStyledItemDelegate):
         self._measuring = False
         if noc_theme.enabled():
             base = noc_painter.size_hint(base, index, self._view.first_column)
-        if index.column() == self._view.first_column and self._view.model().is_pinned(index.row()):
-            base.setWidth(base.width() + noc_painter.PIN_WIDTH)
+        if index.column() == self._view.first_column:
+            base.setWidth(base.width() + noc_painter.PIN_WIDTH * self._view.model().is_pinned(index.row()) +
+                          noc_painter.UPDATED_WIDTH * self._view.model().is_updated(index.row()))
         lines = message_lines(conf.message_lines)
         if lines > 1:
             base.setHeight(base.height() + (lines - 1) * option.fontMetrics.lineSpacing())
@@ -1026,6 +1034,7 @@ class TreeView(QTreeView):
         count = len(alerts)
         actions = (('monitor', 'Monitor', self.action_monitor, 'Monitor' in offered and count == 1),
                    ('comments', 'Comments', self.action_comments, self.server.HAS_COMMENTS and count == 1),
+                   ('history', 'History', self.action_history, count == 1),
                    ('recheck', 'Recheck', self.action_recheck, 'Recheck' in offered),
                    ('acknowledge', 'Acknowledge', self.action_acknowledge, 'Acknowledge' in offered),
                    ('downtime', 'Downtime', self.action_downtime, 'Downtime' in offered),
@@ -1135,6 +1144,16 @@ class TreeView(QTreeView):
             dialog.initialize(self.server, host, service)
             dialog.show()
             self.get_comments.emit(host, service)
+
+    @action_response_decorator
+    def action_history(self):
+        # only on 1 row
+        indexes = self.selectedIndexes()
+        if len(indexes) > 0:
+            host, service = self.model().get_alert(indexes[0].row())
+            dialog = self.parent_statuswindow.injected_dialogs.history
+            dialog.initialize(self.server.name, host, service)
+            dialog.show()
 
     def are_pinned(self, alerts):
         marks = get_marks(conf.configdir)
@@ -1737,6 +1756,8 @@ class TreeView(QTreeView):
                             # keep it on top if the user wants to
                             self.data_array[-1].append(marks.is_pinned(self.server.name, self.data_array[-1][0],
                                                                        self.data_array[-1][2]))
+                            # tell about a message which changed not long ago
+                            self.data_array[-1].append(item.updated_at)
 
                             # check if hosts and services flags should be shown
                             if self.data_array[-1][1] != '':
@@ -1765,7 +1786,8 @@ class TreeView(QTreeView):
             if self.info is not None:
                 marks = get_marks(conf.configdir)
                 # the rows belong to the table, so change only copies
-                self.data_array = [row[:ROW_PINNED] + [marks.is_pinned(self.server.name, row[0], row[2])]
+                self.data_array = [row[:ROW_PINNED] + [marks.is_pinned(self.server.name, row[0], row[2])] +
+                                   row[ROW_PINNED + 1:]
                                    for row in self.data_array]
                 self.sort_data_array(self.sort_column, self.sort_order, True)
 
@@ -1801,6 +1823,22 @@ class TreeView(QTreeView):
             if header_clicked:
                 self.data_array_sorted.emit(self.data_array, self.info)
 
+        def perform(self, action, method, info_dict, services=()):
+            """
+            send a command and tell the history about it - if the monitor followed shows the next refresh
+            """
+            outcome = 'failed'
+            try:
+                result = method(info_dict)
+                failed = getattr(result, 'error', '') or getattr(result, 'status_code', 0) == -1
+                outcome = 'result unknown' if failed else 'sent'
+            finally:
+                if conf.history_enabled is True:
+                    history = get_history(conf.configdir)
+                    for service in dict.fromkeys([info_dict['service'], *services]):
+                        history.record_action(self.server.name, info_dict['host'], service, action,
+                                              info_dict.get('author', ''), info_dict.get('comment', ''), outcome)
+
         @Slot(dict)
         @command
         def acknowledge(self, info_dict):
@@ -1813,7 +1851,8 @@ class TreeView(QTreeView):
             # otherwise there are several calls and not only one as wanted
             if self.server == info_dict['server']:
                 # pass dictionary to server's acknowledge machinery
-                self.server.set_acknowledge(info_dict)
+                self.perform('acknowledge', self.server.set_acknowledge, info_dict,
+                             info_dict['all_services'] if info_dict['acknowledge_all_services'] is True else ())
 
         @Slot(dict)
         @command
@@ -1827,7 +1866,7 @@ class TreeView(QTreeView):
             # otherwise there are several calls and not only one as wanted
             if self.server == info_dict['server']:
                 # pass dictionary to server's downtime machinery
-                self.server.set_downtime(info_dict)
+                self.perform('downtime', self.server.set_downtime, info_dict)
 
         @Slot(dict)
         @command
@@ -1841,7 +1880,7 @@ class TreeView(QTreeView):
             # otherwise there are several calls and not only one as wanted
             if self.server == info_dict['server']:
                 # pass dictionary to server's downtime machinery
-                self.server.set_submit_check_result(info_dict)
+                self.perform('submit', self.server.set_submit_check_result, info_dict)
 
         @Slot(dict)
         @command
@@ -1859,7 +1898,7 @@ class TreeView(QTreeView):
                                                                                         info_dict['host']))
 
             # call server recheck method
-            self.server.set_recheck(info_dict)
+            self.perform('recheck', self.server.set_recheck, info_dict)
 
         @Slot(dict)
         @command

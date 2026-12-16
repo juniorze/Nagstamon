@@ -44,7 +44,7 @@ estado em memória ◀── agent_api.run_action ◀── API local ◀── 
    ▼                            └── telegram_bot.py
 qui/*  (bandeja, barra, janela de alertas, diálogos)
 ```
-Registros locais: `agent_actions.log` (ações) e `automation.log` (scripts).
+Registros locais: `agent_actions.log` (ações), `automation.log` (scripts) e `alert_history.sqlite3` (histórico de alertas, `history.py`).
 
 ## Diretrizes permanentes
 Valem para toda evolução futura. Não autorizam implementação.

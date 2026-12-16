@@ -30,12 +30,14 @@ def stop_services(deadline):
     """
     nothing new is started, running commands and scripts may finish until deadline (time.monotonic())
     """
-    from Nagstamon import agent_api, automation, health, telegram_bot
+    from Nagstamon import agent_api, automation, health, history, telegram_bot
     steps = (health.mark_stopped,
              telegram_bot.stop_telegram,
              lambda: agent_api.begin_shutdown(deadline),
              agent_api.stop_agent_api,
-             lambda: automation.stop_engine(deadline))
+             lambda: automation.stop_engine(deadline),
+             # last, because the others may still tell it about actions
+             lambda: history.stop_histories(deadline))
     for step in steps:
         try:
             step()

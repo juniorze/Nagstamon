@@ -109,6 +109,11 @@ class MenuContext(MenuAtCursor):
         self.action_recheck.triggered.connect(self.parent_statuswindow.recheck_all)
         self.addAction(self.action_recheck)
 
+        self.action_history = QAction('History...', self)
+        self.action_history.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_history.triggered.connect(self.parent_statuswindow.injected_dialogs.history.show_all)
+        self.addAction(self.action_history)
+
         self.addSeparator()
 
         # dict to hold all servers - more flexible this way

@@ -19,10 +19,12 @@ from Nagstamon.config import conf
 from Nagstamon.alert_occurrences import window_hours
 from Nagstamon.alert_search import find_rows, simplify
 from Nagstamon.alert_text import tooltip
+from Nagstamon.history import format_time
 from Nagstamon.qui.constants import (HEADERS_HEADERS,
                                      OCCURRENCES_COLUMN,
                                      ROW_BACKGROUND_COLOR,
                                      ROW_PINNED,
+                                     ROW_UPDATED,
                                      ROW_TEXT_COLOR,
                                      SEARCH_COLUMNS)
 from Nagstamon.qui.globals import font_icons, qbrushes
@@ -88,6 +90,12 @@ class Model(QAbstractTableModel):
 
     def is_pinned(self, row):
         return self.data_array[row][ROW_PINNED]
+
+    def is_updated(self, row):
+        """
+        the message has changed not long ago while the status stayed the same
+        """
+        return bool(self.data_array[row][ROW_UPDATED])
 
     def headerData(self, column, orientation, role):
         """
@@ -177,7 +185,8 @@ class Model(QAbstractTableModel):
                     hours = window_hours(conf.alert_occurrence_hours)
                     return f'Occurrences in the last {hours} h'
                 row = self.data_array[index.row()]
-                return tooltip(row[0], row[2], row[8])
+                note = f'Message changed at {format_time(row[ROW_UPDATED])}' if row[ROW_UPDATED] else ''
+                return tooltip(row[0], row[2], row[8], note)
             else:
                 return QVariant
         return None

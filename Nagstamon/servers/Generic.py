@@ -42,6 +42,7 @@ from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
+from Nagstamon.history import get_history
 from Nagstamon.http_session import (MonitorSession,
                                     polling,
                                     RetryLater)
@@ -1321,6 +1322,35 @@ class GenericServer:
                     alerts[key] = item.status
         get_marks(conf.configdir).update(self.name, alerts)
 
+    def update_history(self):
+        """
+        tell the local history what was collected, returns the alerts with a changed message
+        """
+        history = get_history(conf.configdir)
+        if conf.history_enabled is not True:
+            history.pause()
+            return []
+        history.days, history.megabytes = conf.history_days, conf.history_megabytes
+        return history.observe(self.name, self.new_hosts)
+
+    def get_events_to_renew(self, revised):
+        """
+        hashes of displayed alerts whose changed message is worth a notification, which gets prepared
+        """
+        renewed = []
+        if revised and conf.notify_message_change is True:
+            revised = set(revised)
+            for category in self.nagitems_filtered.values():
+                for items in category.values():
+                    for item in items:
+                        if (str(item.site), item.get_host_name(),
+                                '' if item.is_host() else item.get_service_name()) in revised:
+                            renewed.append(item.get_hash())
+                            if item.status in STATES and \
+                                    STATES.index(item.status) > STATES.index(self.worst_status_diff):
+                                self.worst_status_diff = item.status
+        return renewed
+
     def process_status(self, status):
         """
         filter and count what has been collected
@@ -1802,6 +1832,12 @@ class GenericServer:
         except Exception:
             self.error(sys.exc_info())
 
+        renewed_events = []
+        try:
+            renewed_events = self.get_events_to_renew(self.update_history())
+        except Exception:
+            self.error(sys.exc_info())
+
         # put new informations into respective dictionaries
         self.hosts = copy.deepcopy(self.new_hosts)
         self.new_hosts.clear()
@@ -1826,6 +1862,11 @@ class GenericServer:
             if event not in self.events_current.keys():
                 self.events_history.pop(event)
                 self.events_notification.pop(event)
+
+        # forget events with a changed message if they are worth a notification
+        for event in renewed_events:
+            self.events_history.pop(event, None)
+            self.events_notification.pop(event, None)
 
         # if some current event is not yet in event cache add it and mark it as fresh (=True)
         for event in list(self.events_current.keys()):
