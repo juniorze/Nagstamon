@@ -22,6 +22,8 @@ from time import monotonic
 from subprocess import Popen
 from sys import stdout
 
+from Nagstamon.alert_marks import get_marks
+from Nagstamon.alert_text import message_lines, wrap
 from Nagstamon.comments import latest_comment
 from Nagstamon.config import conf
 from Nagstamon.custom_actions import fill
@@ -37,6 +39,7 @@ from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_HEADERS_COLUMNS,
                                      HEADERS_KEYS_COLUMNS,
                                      OCCURRENCES_COLUMN,
+                                     ROW_PINNED,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
 from Nagstamon.qui.dialogs.weblogin import DialogWebLogin
@@ -87,6 +90,10 @@ from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
 from Nagstamon.table_columns import is_shown, load_columns
 
 STATUS_INFORMATION_COLUMN = list(HEADERS).index('status_information')
+# the widest column of messages if they may have several lines
+MESSAGE_WIDTH = 600
+# what Qt takes as new line inside of a cell
+LINE_SEPARATOR = '\u2028'
 # the monitor itself does not tell anybody
 ESCALATION_TEXT = '[CRITICAL during automatic downtime] '
 
@@ -217,6 +224,17 @@ class StatusAwareDelegate(QStyledItemDelegate):
             self._view.viewport().update()
 
     def paint(self, painter, option, index):
+        self.paint_cell(painter, option, index)
+        if index.column() == self._view.first_column and self._view.model().is_pinned(index.row()):
+            if noc_theme.enabled():
+                color = noc_theme.TEXT
+            else:
+                # selected and hovered rows are painted in reverse
+                reverse = bool(option.state & (_STATE_HOVER | _STATE_SELECTED)) or self._hover_row == index.row()
+                color = index.data(Qt.ItemDataRole.BackgroundRole if reverse else Qt.ItemDataRole.ForegroundRole)
+            noc_painter.draw_pin(painter, option.rect, color)
+
+    def paint_cell(self, painter, option, index):
         if noc_theme.enabled():
             hovered = bool(option.state & _STATE_HOVER) or \
                       (self._hover_row == index.row() and index.row() >= 0)
@@ -232,7 +250,14 @@ class StatusAwareDelegate(QStyledItemDelegate):
         base = super().sizeHint(option, index)
         self._measuring = False
         if noc_theme.enabled():
-            return noc_painter.size_hint(base, index, self._view.first_column)
+            base = noc_painter.size_hint(base, index, self._view.first_column)
+        if index.column() == self._view.first_column and self._view.model().is_pinned(index.row()):
+            base.setWidth(base.width() + noc_painter.PIN_WIDTH)
+        lines = message_lines(conf.message_lines)
+        if lines > 1:
+            base.setHeight(base.height() + (lines - 1) * option.fontMetrics.lineSpacing())
+            if index.column() == STATUS_INFORMATION_COLUMN:
+                base.setWidth(min(base.width(), MESSAGE_WIDTH))
         return base
 
     def eventFilter(self, obj, event):
@@ -247,6 +272,17 @@ class StatusAwareDelegate(QStyledItemDelegate):
 
     def initStyleOption(self, option, index):
         super().initStyleOption(option, index)
+        lines = message_lines(conf.message_lines)
+        if lines > 1 and index.column() == STATUS_INFORMATION_COLUMN:
+            if self._measuring:
+                # wide enough anyway
+                option.text = option.text[:MESSAGE_WIDTH]
+            else:
+                # break the lines where the visible part of the table ends
+                right = min(option.rect.right(), self._view.viewport().width())
+                option.text = LINE_SEPARATOR.join(
+                    wrap(index.data() or '', lines, right - option.rect.left() - 4 * noc_painter.TEXT_PADDING,
+                         option.fontMetrics.horizontalAdvance))
         if self._measuring:
             return
 
@@ -288,11 +324,17 @@ class TreeView(QTreeView):
     # tell global window that it should be resized
     ready_to_resize = Signal()
 
+    # the user selected something in this table
+    alert_selected = Signal(object)
+
     # sent by refresh() for statusbar
     refreshed = Signal()
 
     # tell worker to get status after a recheck has been solicited
     recheck = Signal(dict)
+
+    # tell worker to sort again because other alerts are pinned now
+    pins_changed = Signal()
 
     # tell worker to get all comments of a host or service
     get_comments = Signal(str, str)
@@ -433,6 +475,8 @@ class TreeView(QTreeView):
         self.model().model_data_array_filled.connect(self.adjust_table)
         # has to come after setModel() because the view itself forgets its selection at a reset
         self.selected_alerts, self.current_alert = Counter(), None
+        self.restoring_selection = False
+        self.selectionModel().selectionChanged.connect(self.tell_selection)
         self.model().modelAboutToBeReset.connect(self.remember_selection)
         self.model().modelReset.connect(self.restore_selection)
         # column widths are made for all alerts and not only for the ones found by the search
@@ -467,6 +511,7 @@ class TreeView(QTreeView):
         # columns and sorting might have been changed by settings
         self.default_sorting = get_default_sorting()
         self.default_sorting_changed.connect(self.worker.apply_default_sorting)
+        self.pins_changed.connect(self.worker.update_pins)
         self.parent_statuswindow.injected_dialogs.settings.changed.connect(self.apply_table_settings)
 
         # if worker got new status data from monitor server get_status the table should be refreshed
@@ -670,6 +715,7 @@ class TreeView(QTreeView):
         """
         rows move whenever the data changes, so alerts are remembered by what they are
         """
+        self.restoring_selection = True
         self.selected_alerts = Counter(self.model().get_alert(index.row())
                                        for index in {index.row(): index for index in self.selectedIndexes()}.values())
         current = self.currentIndex()
@@ -680,8 +726,11 @@ class TreeView(QTreeView):
         """
         select the remembered alerts again - the ones which are gone leave nothing selected
         """
-        if not self.selected_alerts and self.current_alert is None:
-            return
+        if self.selected_alerts or self.current_alert is not None:
+            self.select_remembered()
+        self.restoring_selection = False
+
+    def select_remembered(self):
         flags = QItemSelectionModel.SelectionFlag
         for row in range(self.model().row_count):
             alert = self.model().get_alert(row)
@@ -693,6 +742,33 @@ class TreeView(QTreeView):
             if self.selected_alerts[alert] > 0:
                 self.selected_alerts[alert] -= 1
                 self.selectionModel().select(index, flags.Select | flags.Rows)
+
+    @Slot()
+    def tell_selection(self):
+        # nobody selected anything if only the data is new
+        if not self.restoring_selection:
+            self.alert_selected.emit(self)
+
+    def get_focused_alert(self):
+        """
+        host and service of the current row if it is selected, otherwise of the first selected one
+        """
+        rows = sorted({index.row() for index in self.selectedIndexes()})
+        if not rows:
+            return None
+        current = self.currentIndex().row()
+        return self.model().get_alert(current if current in rows else rows[0])
+
+    def select_alert(self, alert):
+        """
+        select nothing but this alert - False if it is not shown
+        """
+        for row in range(self.model().row_count):
+            if self.model().get_alert(row) == alert:
+                flags = QItemSelectionModel.SelectionFlag
+                self.selectionModel().setCurrentIndex(self.model().index(row, 0), flags.ClearAndSelect | flags.Rows)
+                return True
+        return False
 
     @Slot()
     def measure_columns(self):
@@ -734,6 +810,10 @@ class TreeView(QTreeView):
         # special treatment if window should be closed when left-clicking somewhere
         # it is important to check if CTRL or SHIFT key is presses while clicking to select lines
         modifiers = event.modifiers()
+        # the open panel has all the actions, so a click only has to select
+        if conf.details_panel is True and event.button() == Qt.MouseButton.LeftButton:
+            super(TreeView, self).mouseReleaseEvent(event)
+            return
         if conf.close_details_clicking_somewhere:
             if event.button() == Qt.MouseButton.LeftButton:
                 # count selected rows - if more than 1 do not close popwin
@@ -906,30 +986,10 @@ class TreeView(QTreeView):
 
         # put actions into menu after separator
         self.action_menu.addSeparator()
-        if 'Monitor' in self.server.MENU_ACTIONS and len(list_rows) == 1:
-            action_monitor = QAction('Monitor', self)
-            action_monitor.triggered.connect(self.action_monitor)
-            self.action_menu.addAction(action_monitor)
-
-        if self.server.HAS_COMMENTS and len(list_rows) == 1:
-            action_comments = QAction('Comments', self)
-            action_comments.triggered.connect(self.action_comments)
-            self.action_menu.addAction(action_comments)
-
-        if 'Recheck' in self.server.MENU_ACTIONS:
-            action_recheck = QAction('Recheck', self)
-            action_recheck.triggered.connect(self.action_recheck)
-            self.action_menu.addAction(action_recheck)
-
-        if 'Acknowledge' in self.server.MENU_ACTIONS:
-            action_acknowledge = QAction('Acknowledge', self)
-            action_acknowledge.triggered.connect(self.action_acknowledge)
-            self.action_menu.addAction(action_acknowledge)
-
-        if 'Downtime' in self.server.MENU_ACTIONS:
-            action_downtime = QAction('Downtime', self)
-            action_downtime.triggered.connect(self.action_downtime)
-            self.action_menu.addAction(action_downtime)
+        for _, text, method in self.get_actions([self.model().get_alert(row) for row in list_rows]):
+            action = QAction(text, self)
+            action.triggered.connect(method)
+            self.action_menu.addAction(action)
 
         # special menu entry for Alertmanager - acknowledgement and downtime both create
         # a silence, so there has to be a way to get rid of one again
@@ -956,6 +1016,22 @@ class TreeView(QTreeView):
 
         # show menu
         self.action_menu.show_at_cursor()
+
+    def get_actions(self, alerts):
+        """
+        what can be done with these alerts, which are host and service: key, text and method
+        used by the menu, the details panel and the shortcuts
+        """
+        offered = self.server.MENU_ACTIONS
+        count = len(alerts)
+        actions = (('monitor', 'Monitor', self.action_monitor, 'Monitor' in offered and count == 1),
+                   ('comments', 'Comments', self.action_comments, self.server.HAS_COMMENTS and count == 1),
+                   ('recheck', 'Recheck', self.action_recheck, 'Recheck' in offered),
+                   ('acknowledge', 'Acknowledge', self.action_acknowledge, 'Acknowledge' in offered),
+                   ('downtime', 'Downtime', self.action_downtime, 'Downtime' in offered),
+                   ('snooze', 'Snooze...', self.action_snooze, True),
+                   ('pin', 'Unpin' if self.are_pinned(alerts) else 'Pin', self.action_pin, True))
+        return [(key, text, method) for key, text, method, possible in actions if possible and count > 0]
 
     @Slot(str)
     def action_menu_custom_response(self, action):
@@ -1059,6 +1135,35 @@ class TreeView(QTreeView):
             dialog.initialize(self.server, host, service)
             dialog.show()
             self.get_comments.emit(host, service)
+
+    def are_pinned(self, alerts):
+        marks = get_marks(conf.configdir)
+        return all(marks.is_pinned(self.server.name, *alert) for alert in alerts)
+
+    @Slot()
+    def action_pin(self):
+        """
+        keep the selected alerts on top or not any longer - the window stays as it is
+        """
+        alerts = [self.model().get_alert(row) for row in {index.row() for index in self.selectedIndexes()}]
+        if alerts:
+            try:
+                get_marks(conf.configdir).pin([(self.server.name, *alert) for alert in alerts],
+                                              not self.are_pinned(alerts))
+            except OSError as error:
+                self.worker.change_label_status.emit(f'Pins could not be stored: {error}', 'error')
+                return
+            self.pins_changed.emit()
+
+    @action_response_decorator
+    def action_snooze(self):
+        rows = sorted({index.row() for index in self.selectedIndexes()})
+        if rows:
+            status = HEADERS_KEYS_COLUMNS['status']
+            dialog = self.parent_statuswindow.injected_dialogs.snooze
+            dialog.initialize(self.server, [(*self.model().get_alert(row), self.model().data_array[row][status])
+                                            for row in rows])
+            dialog.show()
 
     @action_response_decorator
     def action_recheck(self):
@@ -1596,6 +1701,7 @@ class TreeView(QTreeView):
                          'services_flags_column_needed': False, }
 
             show_comments = is_shown(conf.table_columns, 'comment')
+            marks = get_marks(conf.configdir)
 
             # avoid race condition when waiting for password dialog
             if len(qbrushes[0]) > 0:
@@ -1628,6 +1734,9 @@ class TreeView(QTreeView):
                             self.data_array[-1].append(COLORS[item.status] + 'text')
                             # add background color name
                             self.data_array[-1].append(COLORS[item.status] + 'background')
+                            # keep it on top if the user wants to
+                            self.data_array[-1].append(marks.is_pinned(self.server.name, self.data_array[-1][0],
+                                                                       self.data_array[-1][2]))
 
                             # check if hosts and services flags should be shown
                             if self.data_array[-1][1] != '':
@@ -1649,6 +1758,15 @@ class TreeView(QTreeView):
             """
             self.sort_column, self.sort_order, self.last_sort_column, self.last_sort_order = get_default_sorting()
             if self.info is not None:
+                self.sort_data_array(self.sort_column, self.sort_order, True)
+
+        @Slot()
+        def update_pins(self):
+            if self.info is not None:
+                marks = get_marks(conf.configdir)
+                # the rows belong to the table, so change only copies
+                self.data_array = [row[:ROW_PINNED] + [marks.is_pinned(self.server.name, row[0], row[2])]
+                                   for row in self.data_array]
                 self.sort_data_array(self.sort_column, self.sort_order, True)
 
         @Slot(int, int, bool)
@@ -1676,6 +1794,8 @@ class TreeView(QTreeView):
                                      key=lambda row: SORT_COLUMNS_FUNCTIONS[self.sort_column](
                                          row[SORT_COLUMNS_INDEX[self.sort_column]]),
                                      reverse=self.sort_order)
+            # sorting is stable, so the pinned ones keep their order
+            self.data_array.sort(key=lambda row: not row[ROW_PINNED])
 
             # if header was clicked tell model to use new data_array
             if header_clicked:

@@ -31,6 +31,8 @@ except ImportError:
     from PyQt5.QtCore import QPointF, QRectF, QSize
     from PyQt5.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
 
+from Nagstamon.alert_text import message_lines, wrap
+from Nagstamon.config import conf
 from Nagstamon.qui import theme
 
 try:
@@ -55,10 +57,12 @@ COLUMN_HOST = 0
 COLUMN_HOST_FLAGS = 1
 COLUMN_SERVICE_FLAGS = 3
 COLUMN_STATUS = 4
+COLUMN_STATUS_INFORMATION = 8
 
 TEXT_PADDING = 3
 PILL_PADDING = 6
 PILL_HEIGHT = 16
+PIN_WIDTH = 12
 
 
 def row_values(model, row):
@@ -113,6 +117,23 @@ def draw_shape(painter, shape, x, y, size, color):
         painter.drawEllipse(QRectF(x + 1, y + 1, s - 2, s - 2))
     else:
         painter.drawEllipse(QRectF(x, y, s, s))
+    painter.restore()
+
+
+def draw_pin(painter, rect, color):
+    """
+    a drawing pin at the right end of a cell, the same in all themes
+    """
+    painter.save()
+    painter.setRenderHint(_ANTIALIAS, True)
+    x, y = rect.right() - PIN_WIDTH / 2, rect.center().y()
+    pen = QPen(QColor(color))
+    pen.setWidthF(1.6)
+    painter.setPen(pen)
+    painter.drawLine(QPointF(x, y), QPointF(x, y + 5.5))
+    painter.setPen(_NO_PEN)
+    painter.setBrush(QColor(color))
+    painter.drawEllipse(QRectF(x - 3, y - 5.5, 6, 6))
     painter.restore()
 
 
@@ -192,7 +213,13 @@ def paint(painter, option, index, hovered, selected, blink_on, first_column=COLU
     painter.setPen(QColor(color))
 
     width = rect.right() - left - TEXT_PADDING
-    if width > 0 and text:
+    lines = message_lines(conf.message_lines)
+    if lines > 1 and column == COLUMN_STATUS_INFORMATION:
+        # break the lines where the visible part of the table ends
+        width = min(width, option.widget.viewport().width() - left - TEXT_PADDING)
+        painter.drawText(QRectF(left, rect.top(), width, rect.height()), _ALIGN_LEFT,
+                         '\n'.join(wrap(text, lines, width, painter.fontMetrics().horizontalAdvance)))
+    elif width > 0 and text:
         elided = painter.fontMetrics().elidedText(text, _ELIDE_RIGHT, width)
         painter.drawText(QRectF(left, rect.top(), width, rect.height()), _ALIGN_LEFT, elided)
 

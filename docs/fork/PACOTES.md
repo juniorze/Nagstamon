@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D (implementados), 2E e 3A (em andamento) e 4A (implementado) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D (implementados), 2E e 3A (em andamento) e 4A e 4B (implementados) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**

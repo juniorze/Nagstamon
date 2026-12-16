@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Pacote 4B (B-007, B-038 a B-042, B-044, B-045):**
+  - **Detalhes:** painel lateral opcional, desligado por padrão, que segue o alerta selecionado e não consulta a rede. Com ele aberto, o clique esquerdo só seleciona; o menu fica no botão direito.
+  - **Snooze:** oculta e silencia um alerta por até 7 dias, só neste Nagstamon. Volta ao vencer, ao agravar ou como problema novo após se resolver. A barra superior, a tela *OK* e a barra de estado dizem quantos há.
+  - **Fixar:** alerta no topo da tabela do monitor, com marca nos dois temas.
+  - **Favoritos e workspaces:** filtros e arranjos da janela com nome. Monitor oculto por um workspace continua sendo consultado, contado e notificado.
+  - **Atalhos:** aba *Shortcuts*, com detecção de conflito; o recheck por tecla pede confirmação.
+  - **Mensagens longas:** de 1 a 5 linhas por alerta. O tooltip mostra o texto como veio, sem interpretar HTML, e cortado em 1500 caracteres; o painel mostra tudo.
+  - **Correção achada no caminho:** a tela de configurações só lia os filtros ao iniciar o programa; agora lê cada vez que abre, e campos alterados e cancelados não voltam.
+  - **Validação:** suíte completa (927 aprovados, 1 pulado e 1 falha num teste novo de largura; corrigido só o teste, o arquivo dele passou inteiro) e capturas nos temas NOC e clássico. Não executados: teste manual do dono, monitores reais e bandeja real.
 - **Pacote 4A (B-034, B-036, B-037, B-043, B-046):**
   - **Pesquisa:** campo na barra superior para todos os monitores (Ctrl+F), com a quantidade de alertas ocultos sempre visível. Com 5 mil linhas, cerca de 10 ms; as colunas e a janela não mudam de tamanho enquanto se digita.
   - **Filtros:** ocultar por duração e por tentativas, com operador e unidade, em hosts e serviços. Alerta sem valor legível nunca é oculto; o de tentativas ignora Zabbix e Dynatrace, que não as têm.

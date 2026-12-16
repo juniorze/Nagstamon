@@ -43,6 +43,10 @@ class LabelAllOK(QLabel):
         self.setFont(font)
         self.set_color()
 
+    def show_snoozed_count(self, number):
+        alerts = 'alert' if number == 1 else 'alerts'
+        self.setText(f'OK<br><span style="font-size: 24px">{number} {alerts} snoozed</span>' if number else 'OK')
+
     @Slot()
     def set_color(self):
         self.setStyleSheet(f'''padding-left: 1px;

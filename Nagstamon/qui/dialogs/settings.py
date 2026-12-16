@@ -53,6 +53,7 @@ from Nagstamon.qui.qt import (Signal,
                               QWidget)
 from Nagstamon.qui.widgets.app import app
 from Nagstamon.qui.widgets.mediaplayer import mediaplayer
+from Nagstamon.saved_views import WORKSPACES
 from Nagstamon.servers import servers
 
 
@@ -470,12 +471,26 @@ class DialogSettings(Dialog):
         else:
             self.window.input_checkbox_start_at_login.hide()
 
+    def initialize_views(self):
+        """
+        favorites and workspaces change these settings outside of the dialog
+        """
+        for key in WORKSPACES:
+            if f'input_checkbox_{key}' in self.window.__dict__:
+                self.window.__dict__[f'input_checkbox_{key}'].setChecked(conf.__dict__[key] is True)
+            elif f'input_lineedit_{key}' in self.window.__dict__:
+                self.window.__dict__[f'input_lineedit_{key}'].setText(str(conf.__dict__[key]))
+        self.window.input_combobox_default_sort_field.setCurrentText(
+            HEADERS_KEYS_HEADERS.get(conf.default_sort_field, conf.default_sort_field))
+        self.window.input_combobox_default_sort_order.setCurrentText(conf.default_sort_order.title())
+
     def show(self, tab=0):
         # hide them and thus be able to fix size if no extra Zabbix/Op5Monitor/IcingaWeb2 widgets are shown
         self.toggle_zabbix_widgets()
         self.toggle_op5monitor_widgets()
         self.toggle_expire_time_widgets()
         self.toggle_start_at_login()
+        self.initialize_views()
         self.integrations.initialize_display()
         self.integrations.initialize_downtime()
 

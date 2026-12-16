@@ -164,6 +164,8 @@ if QT_FLAVOR == 'PyQt5':
         QFontDialog, \
         QHBoxLayout, \
         QHeaderView, \
+        QInputDialog, \
+        QKeySequenceEdit, \
         QListWidget, \
         QListWidgetItem, \
         QMenu, \
@@ -323,6 +325,8 @@ elif QT_FLAVOR == 'PyQt6':
                                  QFontDialog,
                                  QHBoxLayout,
                                  QHeaderView,
+                                 QInputDialog,
+                                 QKeySequenceEdit,
                                  QListWidget,
                                  QListWidgetItem,
                                  QMenu,

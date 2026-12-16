@@ -97,7 +97,7 @@ quit_process(0)
 
 def run(script, folder):
     root = str(Path(__file__).parent.parent)
-    environment = dict(os.environ, PYTHONPATH=root)
+    environment = dict(os.environ, PYTHONPATH=root, PYTHONIOENCODING='utf-8')
     environment.setdefault('QT_QPA_PLATFORM', 'offscreen')
     result = subprocess.run([sys.executable, '-c', BOOT + script + END, str(folder)], cwd=root, env=environment,
                             capture_output=True, text=True, encoding='utf-8', timeout=90)

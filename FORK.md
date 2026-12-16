@@ -84,6 +84,11 @@ Para toda implementação futura:
 | Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*` e token no keyring em `config.py` |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
+| Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |
+| Detalhes e mensagens longas | `qui/widgets/details.py`, `Nagstamon/alert_text.py`; ações do menu, do painel e dos atalhos saem de `get_actions()` em `qui/widgets/treeview.py` |
+| Snooze e fixação | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
+| Favoritos e workspaces | `Nagstamon/saved_views.py`, `qui/widgets/saved_views.py`; filtro novo em `config.py` entra também em `FILTERS` |
+| Atalhos | `Nagstamon/shortcuts.py`, `run_shortcut()` em `qui/widgets/statuswindow.py` |
 | Aba Integrações + tema | `qui/dialogs/settings_integrations.py`, ligação em `qui/dialogs/settings.py`, widgets em `qui/qt.py` |
 | Dependências e CI | `build/requirements/*`, `.github/workflows/fork-ci.yml`, `.github/dependabot.yml` |
 | Documentos | `FORK.md`, `CLAUDE.md`, `docs/fork/` |

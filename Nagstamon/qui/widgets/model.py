@@ -18,9 +18,11 @@
 from Nagstamon.config import conf
 from Nagstamon.alert_occurrences import window_hours
 from Nagstamon.alert_search import find_rows, simplify
+from Nagstamon.alert_text import tooltip
 from Nagstamon.qui.constants import (HEADERS_HEADERS,
                                      OCCURRENCES_COLUMN,
                                      ROW_BACKGROUND_COLOR,
+                                     ROW_PINNED,
                                      ROW_TEXT_COLOR,
                                      SEARCH_COLUMNS)
 from Nagstamon.qui.globals import font_icons, qbrushes
@@ -83,6 +85,9 @@ class Model(QAbstractTableModel):
         host and service of a row - what an alert is, no matter where it moves to
         """
         return self.data_array[row][0], self.data_array[row][2]
+
+    def is_pinned(self, row):
+        return self.data_array[row][ROW_PINNED]
 
     def headerData(self, column, orientation, role):
         """
@@ -171,10 +176,8 @@ class Model(QAbstractTableModel):
                 if index.column() == OCCURRENCES_COLUMN:
                     hours = window_hours(conf.alert_occurrence_hours)
                     return f'Occurrences in the last {hours} h'
-                return (f'<div style=white-space:pre;margin:3px;>'
-                        f'<b>{self.data_array[index.row()][0]}: {self.data_array[index.row()][2]}</b>'
-                        f'</div>'
-                        f'{self.data_array[index.row()][8]}')
+                row = self.data_array[index.row()]
+                return tooltip(row[0], row[2], row[8])
             else:
                 return QVariant
         return None

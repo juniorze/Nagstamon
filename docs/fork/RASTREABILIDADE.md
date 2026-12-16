@@ -29,7 +29,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | severidade já lida do evento; falta conferir |
 | F19 | B-050 Revisão de conteúdo do alerta | 5A | PROPOSTO |  |
 | F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | IMPLEMENTADO |  |
-| F21 | B-044 Mensagens longas legíveis | 4B | A VERIFICAR |  |
+| F21 | B-044 Mensagens longas legíveis | 4B | IMPLEMENTADO |  |
 | F22 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | consolidado com F08 |
 | F23 | B-017 Segredos em repouso e gravação no keyring | 1C | IMPLEMENTADO | consolidado com T02 |
 | F24 | B-065 Paginação do Zabbix | 6A | PARCIAL | lotes de 200 já existem; lista inicial sem limite |
@@ -49,17 +49,17 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B06 | B-088 Detecção própria de flapping | 7A | PROPOSTO |  |
 | B07 | B-089 Incidentes semelhantes | 7D | PROPOSTO |  |
 | B08 | B-037 Pesquisa global | 4A | IMPLEMENTADO |  |
-| B09 | B-038 Filtros favoritos | 4B | PROPOSTO |  |
-| B10 | B-039 Workspaces locais | 4B | PROPOSTO |  |
-| B11 | B-040 Fixar alertas | 4B | PROPOSTO |  |
-| B12 | B-041 Snooze local | 4B | PROPOSTO |  |
+| B09 | B-038 Filtros favoritos | 4B | IMPLEMENTADO |  |
+| B10 | B-039 Workspaces locais | 4B | IMPLEMENTADO |  |
+| B11 | B-040 Fixar alertas | 4B | IMPLEMENTADO |  |
+| B12 | B-041 Snooze local | 4B | IMPLEMENTADO |  |
 | B13 | B-099 Responsável pelo incidente | 8C | PROPOSTO |  |
 | B14 | B-052 Prioridade operacional P1–P5 | 5C | PROPOSTO |  |
 | B15 | B-053 Contagem regressiva de SLA | 5C | PROPOSTO |  |
-| B16 | B-042 Painel de detalhes do alerta | 4B | PROPOSTO |  |
+| B16 | B-042 Painel de detalhes do alerta | 4B | IMPLEMENTADO |  |
 | B17 | B-090 Árvore de serviços | 4C | PROPOSTO | nível de sistema depende de B-091 |
 | B18 | B-061 Comparação de métricas sob demanda | 4C | PROPOSTO |  |
-| B19 | B-045 Atalhos configuráveis | 4B | PROPOSTO |  |
+| B19 | B-045 Atalhos configuráveis | 4B | IMPLEMENTADO |  |
 | B20 | B-049 Histórico local persistente | 5A | PARCIAL | T20 detalha o armazenamento |
 | B21 | B-051 Timeline do incidente | 5A | PROPOSTO |  |
 | B22 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |

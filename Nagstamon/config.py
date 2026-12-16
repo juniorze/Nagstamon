@@ -90,6 +90,9 @@ BOOLPOOL = {'False': False,
 
 # config settings which should always be strings, never converted to integer or bool
 CONFIG_STRINGS = ['custom_browser',
+                  'saved_filters',
+                  'workspaces',
+                  'workspace',
                   'telegram_bot_token',
                   'telegram_chat_ids',
                   'debug_file',
@@ -170,6 +173,10 @@ class Config:
         self.long_display = True
         self.show_tooltips = True
         self.show_grid = True
+        # lines per alert in the table for long messages
+        self.message_lines = 1
+        # panel with the details of the selected alert
+        self.details_panel = False
         self.grid_use_custom_intensity = False
         self.grid_alternation_intensity = 10
         self.highlight_new_events = True
@@ -181,6 +188,14 @@ class Config:
         self.secondary_sort_order = 'ascending'
         # order and visibility of table columns, see Nagstamon/table_columns.py - empty means default
         self.table_columns = ''
+        # named filters and workspaces, see Nagstamon/saved_views.py
+        self.saved_filters = ''
+        self.workspaces = ''
+        self.workspace = 'Default'
+        # changed keyboard shortcuts, see Nagstamon/shortcuts.py
+        self.shortcuts = ''
+        # JSON list of monitors which are not shown in the window, but still asked
+        self.hidden_monitors = '[]'
         self.filter_all_down_hosts = False
         self.filter_all_unreachable_hosts = False
         self.filter_all_unreachable_services = False
@@ -429,8 +444,11 @@ class Config:
                     # omit config file info as it makes no sense to store its path
                     if not i[0] in ('configfile', 'configdir'):
                         # create a key of every config item with its appropriate value
+                        # a name chosen by the user may look like anything
+                        if i[0] == 'workspace':
+                            object.__setattr__(self, i[0], i[1])
                         # check first if it is a bool value and convert string if it is
-                        if i[1] in BOOLPOOL:
+                        elif i[1] in BOOLPOOL:
                             object.__setattr__(self, i[0], BOOLPOOL[i[1]])
                         # in case there are numbers intify them to avoid later conversions
                         # treat negative value specially as .isdecimal() will not detect it

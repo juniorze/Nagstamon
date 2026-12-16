@@ -18,24 +18,23 @@ from base64 import b64encode
 from os import sep
 
 from Nagstamon.alert_search import split_words
-from Nagstamon.config import AppInfo, RESOURCES
+from Nagstamon.config import AppInfo, conf, RESOURCES
 from Nagstamon.qui.constants import SPACE
 from Nagstamon.qui.globals import app
 from Nagstamon.qui.qt import (QAction,
                               QByteArray,
                               QHBoxLayout,
                               QIcon,
-                              QKeySequence,
                               QLabel,
                               QLineEdit,
                               QPainter,
                               QPixmap,
                               QPalette,
-                              QShortcut,
                               QSizePolicy,
                               QSvgRenderer,
                               Qt,
                               QTimer,
+                              QToolButton,
                               QXmlStreamReader,
                               QWidget,
                               Signal,
@@ -48,6 +47,7 @@ from Nagstamon.qui.widgets.draggables import DraggableLabel
 from Nagstamon.qui.widgets.layout import HBoxLayout
 from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.nagstamon_logo import NagstamonLogo
+from Nagstamon.qui.widgets.saved_views import MenuFavorites, MenuWorkspaces
 
 
 # milliseconds without a key pressed before the tables are searched
@@ -91,6 +91,27 @@ class TopArea(QWidget):
         self.label_empty_space = DraggableLabel(text='', parent=self)
         self.label_empty_space.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.combobox_servers = ComboBoxServers(parent=self)
+        # named filters and workspaces
+        self.button_favorites = Button('Favorites', parent=self)
+        self.button_favorites.setToolTip('Use, save and edit named filters')
+        self.favorites = MenuFavorites(self)
+        self.button_workspaces = Button('', parent=self)
+        self.button_workspaces.setToolTip('Switch between arrangements of monitors, filters, columns, sorting and details')
+        self.workspaces = MenuWorkspaces(self)
+        for button, menu in ((self.button_favorites, self.favorites), (self.button_workspaces, self.workspaces)):
+            button.setMenu(menu)
+            if isinstance(button, QToolButton):
+                button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+
+        # always tells how many alerts are hidden by the user
+        self.button_snoozed = Button('', parent=self)
+        self.button_snoozed.setToolTip('Show the snoozed alerts and bring them back')
+        self.button_snoozed.hide()
+        self.button_details = Button("Details", parent=self)
+        self.button_details.setCheckable(True)
+        self.button_details.setChecked(conf.details_panel is True)
+        self.button_details.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.button_details.setToolTip('Show everything known about the selected alert beside the tables')
         self.button_filters = Button("Filters", parent=self)
         self.button_recheck_all = Button("Recheck all", parent=self)
         self.button_refresh = Button("Refresh", parent=self)
@@ -99,7 +120,7 @@ class TopArea(QWidget):
         # search field and what it hides
         self.search_words = ()
         self.search = SearchField(self)
-        self.search.setPlaceholderText('Search (Ctrl+F)')
+        self.search.setPlaceholderText('Search')
         self.search.setToolTip('Search monitor, host, service, status, status information and shown comments of all alerts')
         self.search.setAccessibleName('Search alerts')
         self.search.setClearButtonEnabled(True)
@@ -112,8 +133,6 @@ class TopArea(QWidget):
         self.search_timer.timeout.connect(self.search_now)
         self.search.textChanged.connect(self.search_timer.start)
         self.search.returnPressed.connect(self.search_now)
-        self.shortcut_search = QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self)
-        self.shortcut_search.activated.connect(self.focus_search)
 
         # fill default order fields combobox with server names
         self.combobox_servers.fill()
@@ -135,8 +154,12 @@ class TopArea(QWidget):
         self.hbox.addWidget(self.label_version)
         self.hbox.addWidget(self.search)
         self.hbox.addWidget(self.search_count)
+        self.hbox.addWidget(self.button_favorites)
+        self.hbox.addWidget(self.button_snoozed)
         self.hbox.addWidget(self.label_empty_space)
+        self.hbox.addWidget(self.button_workspaces)
         self.hbox.addWidget(self.combobox_servers)
+        self.hbox.addWidget(self.button_details)
         self.hbox.addWidget(self.button_filters)
         self.hbox.addWidget(self.button_recheck_all)
         self.hbox.addWidget(self.button_refresh)
@@ -155,6 +178,22 @@ class TopArea(QWidget):
         self.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
         self.search.selectAll()
 
+    def fit(self):
+        """
+        a narrow window rather does without version and logo than without buttons - a popup gets as wide as needed
+        """
+        optional = self.label_version, self.logo
+        for widget in optional:
+            widget.show()
+        if conf.windowed or conf.fullscreen:
+            for widget in optional:
+                if self.hbox.minimumSize().width() <= self.window().width():
+                    break
+                widget.hide()
+
+    def show_search_shortcut(self, keys):
+        self.search.setPlaceholderText(f'Search ({keys})' if keys else 'Search')
+
     @Slot()
     def search_now(self):
         self.search_timer.stop()
@@ -169,6 +208,12 @@ class TopArea(QWidget):
         """
         self.search_count.setText(f'{found} of {total}, {total - found} hidden' if self.search_words else '')
         self.search_count.setVisible(bool(self.search_words))
+        self.fit()
+
+    def show_snoozed_count(self, number):
+        self.button_snoozed.setText(f'{number} snoozed')
+        self.button_snoozed.setVisible(number > 0)
+        self.fit()
 
     @Slot()
     def create_icons(self):

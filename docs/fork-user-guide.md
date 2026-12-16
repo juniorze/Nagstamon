@@ -64,6 +64,58 @@ The search only changes what the tables display. Counters, notifications, sounds
 - The attempt filter works for Nagios only, because Zabbix and Dynatrace do not count attempts.
 - *Less than 3* also hides the alerts of checks which Nagios tries only once or twice, as long as they last. To skip unconfirmed problems, use **Services in soft state** instead.
 
+## Save filters as favorites
+
+**Favorites**, next to the search, keeps combinations of filters and search text under a name. Choose **Save current filters...** to store what you see now, and a name to use it again. The button shows the name as long as the filters are exactly the saved ones. **Previous filters** returns to what was set before the last favorite.
+
+Favorites change the same settings as **Settings → Filters**, so they also apply to counters and notifications. A favorite with an invalid setting is shown as ignored and changes nothing.
+
+## Switch between workspaces
+
+A workspace is a named arrangement of the window: shown monitors, filters, search, columns, sorting and the details panel. Your existing settings are the workspace **Default**. **New workspace...** starts with a copy of the current one, and every workspace remembers the changes you make while it is active.
+
+Under **Monitors** you choose which monitors the window shows. A hidden monitor is still asked, counted and notified about; the top bar tells how many are hidden and how many of them have problems. Workspaces never contain credentials.
+
+## See all details of an alert
+
+**Details** in the top bar opens a panel beside the tables with the complete message, all known values and the available actions of the selected alert. While it is open, a left click only selects an alert; a right click opens the menu. The panel only shows what has been loaded already.
+
+To see more of long messages in the table itself, raise **Lines per alert** under **Settings → Display → Appearance**.
+
+## Snooze an alert
+
+Right-click one or more alerts and choose **Snooze...**, then a time of up to 7 days and a reason. The alerts disappear from tables, counters, sounds, notifications, Telegram and AI agents of this Nagstamon. The monitor is not told; use acknowledge or downtime for that.
+
+An alert comes back
+
+- when the time is over,
+- as soon as its status gets worse or unknown,
+- as a new alert if the problem returns after it has recovered.
+
+The top bar always shows how many alerts are snoozed. Click it to see them with their reason and to choose **Show again**. Every start and end is written to `agent_actions.log` in the configuration folder.
+
+## Pin an alert
+
+**Pin** in the context menu keeps an alert on top of the table of its monitor, whatever the table is sorted by. A pinned alert which recovers disappears like any other, and is pinned again if it returns within 30 days.
+
+## Use the keyboard
+
+| Keys | Action |
+|---|---|
+| `Ctrl+F` | Search |
+| `F5` | Refresh |
+| `F6` | Go to the next monitor |
+| `Ctrl+I` | Show or hide details |
+| `Ctrl+O` | Open alert in monitor |
+| `Ctrl+M` | Show comments |
+| `Ctrl+K` | Acknowledge |
+| `Ctrl+D` | Downtime |
+| `Ctrl+R` | Recheck, after a confirmation |
+| `Ctrl+S` | Snooze |
+| `Ctrl+P` | Pin or unpin |
+
+Alert actions work on the selected alerts of the table with the focus, or of the only table with a selection. Change the keys under **Settings → Shortcuts**; keys which are reserved or used twice are refused.
+
 ## Read comments of the monitor
 
 Right-click an alert of Nagios or Zabbix and choose **Comments** to see who wrote what and when, newest first. **Copy** copies the list as plain text and **Open in monitor** opens the alert in the browser. Nagstamon only reads comments here; to write one, acknowledge the alert.

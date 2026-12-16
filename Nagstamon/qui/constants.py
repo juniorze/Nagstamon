@@ -83,7 +83,7 @@ OCCURRENCES_COLUMN = HEADERS['alert_occurrences']['column']
 COMMENT_COLUMN = HEADERS['comment']['column']
 DUMMY_COLUMN = len(HEADERS) - 1
 # extra items of a row, not displayed
-ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR = range(len(HEADERS), len(HEADERS) + 2)
+ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR, ROW_PINNED = range(len(HEADERS), len(HEADERS) + 3)
 # what the search field looks at
 SEARCH_COLUMNS = [HEADERS[key]['column'] for key in ('host', 'service', 'status', 'status_information', 'comment')]
 

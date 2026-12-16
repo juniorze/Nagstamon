@@ -1,0 +1,198 @@
+# encoding: utf-8
+
+# Nagstamon - Nagios status monitor for your desktop
+# Copyright (C) 2008-2026 Henri Wahl <henri@nagstamon.de> et al.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+
+"""
+Alerts snoozed or pinned by the user - only known to this Nagstamon, the monitors are never told
+
+An alert is identified by monitor, host and service. Marks are stored in <configdir>/alert_marks.json,
+every start and end of a snooze is written to <configdir>/agent_actions.log.
+
+No GUI imports here: this module must stay importable without Qt.
+"""
+
+import json
+import sys
+import threading
+import time
+from pathlib import Path
+
+from Nagstamon.agent_api import append_action_log
+from Nagstamon.health import write_file
+from Nagstamon.helpers import STATES
+from Nagstamon.log_sanitizer import print_exc
+
+MARKS_FILE = 'alert_marks.json'
+SOURCE = 'window'
+MAX_SNOOZE_SECONDS = 7 * 86400
+# how long a pin waits for its alert to come back
+PIN_DAYS = 30
+# the clock may be corrected a little
+CLOCK_TOLERANCE = 60
+
+
+def is_worse(status, snoozed_status):
+    """
+    everything which is not clearly the same or better needs attention again
+    """
+    if status == snoozed_status:
+        return False
+    if status == 'UNKNOWN' or status not in STATES or snoozed_status not in STATES:
+        return True
+    return STATES.index(status) > STATES.index(snoozed_status)
+
+
+class AlertMarks:
+    """
+    used by the window and by all collecting threads
+    """
+
+    def __init__(self, config_dir, clock=time.time):
+        self.config_dir = Path(config_dir)
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.snoozes, self.pins = {}, {}
+        self.load()
+
+    def load(self):
+        """
+        a broken file or entry never hides an alert
+        """
+        try:
+            data = json.loads((self.config_dir / MARKS_FILE).read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            return
+        if not isinstance(data, dict):
+            return
+        for name, marks, texts, numbers in (
+                ('snoozes', self.snoozes, ('server', 'host', 'service', 'status', 'reason'), ('created', 'until')),
+                ('pins', self.pins, ('server', 'host', 'service'), ('seen',))):
+            entries = data.get(name)
+            for entry in entries if isinstance(entries, list) else ():
+                if isinstance(entry, dict) and all(isinstance(entry.get(key), str) for key in texts) and \
+                        all(type(entry.get(key)) in (int, float) for key in numbers):
+                    marks[entry['server'], entry['host'], entry['service']] = entry
+
+    def save(self, snoozes, pins):
+        """
+        nothing changes if it can not be stored
+        """
+        write_file(self.config_dir / MARKS_FILE, {'snoozes': list(snoozes.values()), 'pins': list(pins.values())})
+        self.snoozes, self.pins = snoozes, pins
+
+    def log(self, action, entry, outcome):
+        request = {'action': action, 'server': entry['server'], 'host': entry['host'], 'service': entry['service'],
+                   'minutes': int((entry['until'] - entry['created']) // 60), 'comment': entry['reason']}
+        try:
+            append_action_log(self.config_dir, request, source=SOURCE, outcome=outcome)
+        except OSError:
+            print_exc(file=sys.stdout)
+
+    def snooze(self, alerts, seconds, reason):
+        """
+        alerts are (server, host, service, status)
+        """
+        now = self.clock()
+        until = now + min(seconds, MAX_SNOOZE_SECONDS)
+        entries = {(server, host, service): {'server': server, 'host': host, 'service': service, 'status': status,
+                                             'reason': reason, 'created': now, 'until': until}
+                   for server, host, service, status in alerts}
+        with self.lock:
+            self.save({**self.snoozes, **entries}, self.pins)
+        for entry in entries.values():
+            self.log('snooze', entry, 'confirmed')
+
+    def wake(self, keys):
+        with self.lock:
+            ended = [self.snoozes[key] for key in keys if key in self.snoozes]
+            if ended:
+                self.save({key: entry for key, entry in self.snoozes.items() if entry not in ended}, self.pins)
+        for entry in ended:
+            self.log('snooze_end', entry, 'cancelled')
+
+    def snoozed(self):
+        """
+        all of them, including expired ones whose monitor was not asked again yet
+        """
+        return sorted(self.snoozes.values(), key=lambda entry: entry['until'])
+
+    def is_active(self, entry):
+        return entry['created'] - CLOCK_TOLERANCE <= self.clock() < entry['until']
+
+    def is_snoozed(self, server, host, service, status):
+        entry = self.snoozes.get((server, host, service))
+        return entry is not None and self.is_active(entry) and not is_worse(status, entry['status'])
+
+    def update(self, server, alerts):
+        """
+        a monitor told all of its alerts as {(host, service): status} - end what is over
+        """
+        ended = []
+        now = self.clock()
+        with self.lock:
+            snoozes, pins = dict(self.snoozes), {}
+            for key, entry in self.snoozes.items():
+                if key[0] != server:
+                    continue
+                status = alerts.get(key[1:])
+                outcome = ('recovered' if status is None else 'expired' if not self.is_active(entry) else
+                           'worse' if is_worse(status, entry['status']) else None)
+                if outcome:
+                    ended.append((snoozes.pop(key), outcome))
+            refresh = False
+            for key, entry in self.pins.items():
+                if key[0] == server and key[1:] in alerts and now - entry['seen'] > 86400:
+                    # once a day is enough
+                    entry, refresh = {**entry, 'seen': now}, True
+                if now - entry['seen'] > PIN_DAYS * 86400:
+                    refresh = True
+                else:
+                    pins[key] = entry
+            if ended or refresh:
+                try:
+                    self.save(snoozes, pins)
+                except OSError:
+                    print_exc(file=sys.stdout)
+                    self.snoozes, self.pins = snoozes, pins
+        for entry, outcome in ended:
+            self.log('snooze_end', entry, outcome)
+
+    def pin(self, keys, pinned):
+        with self.lock:
+            pins = {key: entry for key, entry in self.pins.items() if key not in keys}
+            if pinned:
+                now = self.clock()
+                pins.update({key: {'server': key[0], 'host': key[1], 'service': key[2], 'seen': now} for key in keys})
+            self.save(self.snoozes, pins)
+
+    def is_pinned(self, server, host, service):
+        return (server, host, service) in self.pins
+
+
+_marks = {}
+_marks_lock = threading.Lock()
+
+
+def get_marks(config_dir):
+    """
+    the same marks for the window and all threads
+    """
+    with _marks_lock:
+        if config_dir not in _marks:
+            _marks[config_dir] = AlertMarks(config_dir)
+        return _marks[config_dir]

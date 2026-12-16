@@ -28,6 +28,7 @@ from Nagstamon.qui.dialogs.downtime import DialogDowntime
 from Nagstamon.qui.dialogs.server import DialogServer
 from Nagstamon.qui.dialogs.server_missing import DialogServerMissing
 from Nagstamon.qui.dialogs.settings import DialogSettings
+from Nagstamon.qui.dialogs.snooze import DialogSnooze, DialogSnoozed
 from Nagstamon.qui.dialogs.submit import DialogSubmit
 from Nagstamon.qui.dialogs.weblogin import DialogWebLogin
 from Nagstamon.qui.helpers import hide_macos_dock_icon
@@ -49,6 +50,8 @@ class Dialogs(QObject):
     server = None
     server_missing = None
     settings = None
+    snooze = None
+    snoozed = None
     weblogin = None
     windows = list()
 
@@ -96,6 +99,14 @@ class Dialogs(QObject):
         # close first - settings must not become a child window of the closing dialog
         self.downtime.window.button_change_defaults_downtime.clicked.connect(self.downtime.window.close)
         self.downtime.window.button_change_defaults_downtime.clicked.connect(self.settings.show_defaults)
+
+    def initialize_dialog_snooze(self, dialog):
+        self.snooze = dialog
+        self.windows.append(self.snooze.window)
+
+    def initialize_dialog_snoozed(self, dialog):
+        self.snoozed = dialog
+        self.windows.append(self.snoozed.window)
 
     def initialize_dialog_submit(self, dialog):
         self.submit = dialog
@@ -167,6 +178,8 @@ dialogs.initialize_dialog_acknowledge(DialogAcknowledge())
 dialogs.initialize_dialog_action(DialogAction())
 dialogs.initialize_dialog_comments(DialogComments())
 dialogs.initialize_dialog_downtime(DialogDowntime())
+dialogs.initialize_dialog_snooze(DialogSnooze())
+dialogs.initialize_dialog_snoozed(DialogSnoozed())
 dialogs.initialize_dialog_submit(DialogSubmit())
 dialogs.initialize_dialog_authentication(DialogAuthentication())
 dialogs.initialize_dialog_server_missing(DialogServerMissing())

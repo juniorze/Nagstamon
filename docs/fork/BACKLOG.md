@@ -667,7 +667,7 @@ Fase 4A · P1 · S · IMPLEMENTADO
 ## Fase 4B — Produtividade e detalhes
 
 ### B-038 — Filtros favoritos
-Fase 4B · P1 · M · PROPOSTO
+Fase 4B · P1 · M · IMPLEMENTADO
 - **Problema:** combinações de filtro precisam ser refeitas.
 - **Comportamento esperado:** salvar, editar, remover e reaplicar filtros nomeados por perfil.
 - **Limites:** sem compartilhamento entre usuários.
@@ -677,11 +677,11 @@ Fase 4B · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** reabrir restaura as regras; filtro inválido é informado e ignorado.
 - **Testes futuros:** persistência, edição e valor corrompido.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `saved_views.py`, `qui/widgets/saved_views.py` e `tests/test_saved_views.py`.
 - **Origem:** B09 · Estudo: RM05, RM08
 
 ### B-041 — Snooze local
-Fase 4B · P1 · M · PROPOSTO
+Fase 4B · P1 · M · IMPLEMENTADO
 - **Problema:** só existe silenciar por ACK ou downtime no monitor.
 - **Comportamento esperado:** ocultar ou silenciar localmente por prazo, com motivo e escopo.
 - **Limites:** não envia ACK nem downtime; crítico nunca é silenciado sem aviso.
@@ -691,11 +691,11 @@ Fase 4B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; pode esconder problema.
 - **Aceite:** expiração e agravamento trazem o alerta de volta; tudo auditado.
 - **Testes futuros:** relógio simulado, agravamento e reinício.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `alert_marks.py`, `qui/dialogs/snooze.py`, `tests/test_alert_marks.py` e `tests/test_snooze.py`; registro em `agent_actions.log`.
 - **Origem:** B12 · Estudo: RM03
 
 ### B-042 — Painel de detalhes do alerta
-Fase 4B · P1 · M · PROPOSTO
+Fase 4B · P1 · M · IMPLEMENTADO
 - **Problema:** a mensagem completa e os metadados não cabem na tabela.
 - **Comportamento esperado:** painel ou diálogo com mensagem, metadados, ações existentes, link nativo e estado da fonte.
 - **Limites:** começa só com dados já carregados.
@@ -705,11 +705,11 @@ Fase 4B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio no foco da janela.
 - **Aceite:** abrir não fecha a tabela, não muda o foco nem espera a rede.
 - **Testes futuros:** atualização da lista com o painel aberto.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `qui/widgets/details.py` e `tests/test_details.py`.
 - **Origem:** B16 · Estudo: RM05
 
 ### B-007 — Variáveis no tooltip de ações
-Fase 4B · P2 · S · PROPOSTO
+Fase 4B · P2 · S · IMPLEMENTADO
 - **Problema:** `$STATUS$` e `$DURATION$` funcionam, mas não aparecem no tooltip.
 - **Comportamento esperado:** o tooltip lista todas as variáveis aceitas.
 - **Limites:** fora do escopo: criar variáveis.
@@ -719,11 +719,11 @@ Fase 4B · P2 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** tooltip e variáveis aceitas conferem.
 - **Testes futuros:** comparação automática entre as duas listas.
-- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Evidência:** `settings_action.ui` e a comparação automática em `tests/test_long_messages.py`.
 - **Origem:** roadmap anterior ou inspeção de 2026-12-13
 
 ### B-039 — Workspaces locais
-Fase 4B · P2 · M · PROPOSTO
+Fase 4B · P2 · M · IMPLEMENTADO
 - **Problema:** um só arranjo serve a todas as situações.
 - **Comportamento esperado:** conjuntos de conectores visíveis, filtros, colunas e layout.
 - **Limites:** trocar de visão não desconecta monitor.
@@ -733,11 +733,11 @@ Fase 4B · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; convive com as chaves atuais.
 - **Aceite:** credenciais isoladas; perfil antigo vira o workspace padrão.
 - **Testes futuros:** migração, troca e remoção.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `saved_views.py`, `qui/widgets/saved_views.py` e `tests/test_saved_views.py`; só guarda chaves de uma lista fixa, sem credenciais.
 - **Origem:** B10 · Estudo: RM05
 
 ### B-040 — Fixar alertas
-Fase 4B · P2 · S · PROPOSTO
+Fase 4B · P2 · S · IMPLEMENTADO
 - **Problema:** um alerta acompanhado se perde na ordenação.
 - **Comportamento esperado:** fixar no topo, com marca visível.
 - **Limites:** não muda a severidade nem a prioridade.
@@ -747,11 +747,11 @@ Fase 4B · P2 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** persiste pela identidade; alerta resolvido não vira fantasma.
 - **Testes futuros:** resolução, retorno e reinício.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `alert_marks.py`, `tests/test_alert_marks.py` e `tests/test_pins.py`. Um alerta fixado que some por 30 dias é esquecido.
 - **Origem:** B11 · Estudo: RM05
 
 ### B-044 — Mensagens longas legíveis
-Fase 4B · P2 · S · A VERIFICAR
+Fase 4B · P2 · S · IMPLEMENTADO
 - **Problema:** mensagens extensas são cortadas na linha.
 - **Comportamento esperado:** quebra, expansão ou tooltip, com densidade configurável.
 - **Limites:** altura padrão da linha mantida.
@@ -761,11 +761,11 @@ Fase 4B · P2 · S · A VERIFICAR
 - **Risco de regressão:** baixo.
 - **Aceite:** texto integral acessível sem travar a rolagem, nos dois temas.
 - **Testes futuros:** mensagens de 10 mil caracteres e sem espaços.
-- **Evidência:** existe opção de tooltips; a cobertura não foi conferida.
+- **Evidência:** `alert_text.py` e `tests/test_long_messages.py`; opção *Lines per alert* em *Display*.
 - **Origem:** F21 · Estudo: RF14
 
 ### B-045 — Atalhos configuráveis
-Fase 4B · P2 · M · PROPOSTO
+Fase 4B · P2 · M · IMPLEMENTADO
 - **Problema:** quase toda operação exige mouse.
 - **Comportamento esperado:** atalhos para pesquisa, navegação, atualização e ações.
 - **Limites:** ação que altera estado sempre pede confirmação.
@@ -775,7 +775,7 @@ Fase 4B · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; conflito com atalhos do sistema.
 - **Aceite:** conflitos detectados; atalho respeita o foco e o alvo selecionado.
 - **Testes futuros:** teclado em tabela, pesquisa e diálogos.
-- **Evidência:** só há tratamento fixo de teclas em `treeview.py`, como `Ctrl+C`.
+- **Evidência:** `shortcuts.py`, aba *Shortcuts* e `tests/test_shortcuts.py`.
 - **Origem:** B19
 
 ## Fase 4C — Visões opcionais

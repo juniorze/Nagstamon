@@ -34,6 +34,7 @@ from Nagstamon.qui.widgets.labels import (ClosingLabel,
                                           ServerStatusLabel)
 from Nagstamon.qui.widgets.layout import HBoxLayout
 from Nagstamon.qui.widgets.treeview import TreeView
+from Nagstamon.saved_views import hidden_monitors
 
 
 class ServerVBox(QVBoxLayout):
@@ -193,6 +194,9 @@ class ServerVBox(QVBoxLayout):
         """
         return summarized real height of hbox items and table
         """
+        # monitors hidden by the workspace need no space
+        if self.server.name in hidden_monitors(conf.hidden_monitors):
+            return 0
         # the window must not jump while the search hides alerts
         height = self.table.get_real_height(len(self.table.model().all_rows))
         if self.label.isVisible() and self.button_monitor.isVisible():
@@ -221,6 +225,14 @@ class ServerVBox(QVBoxLayout):
         # special table treatment
         self.table.show()
         # self.table.is_shown = True
+
+    def needs_attention(self):
+        """
+        there are alerts, or the monitor can not be asked
+        """
+        server = self.server
+        return not server.all_ok or server.status != '' or server.refresh_authentication or server.tls_error or \
+            server.source_state == 'UNKNOWN'
 
     @Slot()
     def show_only_header(self):

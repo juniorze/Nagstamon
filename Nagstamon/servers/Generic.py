@@ -35,7 +35,8 @@ from urllib.request import getproxies
 from bs4 import BeautifulSoup
 import requests
 
-from Nagstamon.alert_occurrences import record_alert_occurrences
+from Nagstamon.alert_marks import get_marks, is_worse
+from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
 from Nagstamon.automation import get_engine as get_automation_engine
 from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
@@ -1298,6 +1299,28 @@ class GenericServer:
         return duration_is_hidden(item.duration, conf) or \
             self.HAS_ATTEMPTS and attempt_is_hidden(item.attempt, conf)
 
+    def is_snoozed(self, item):
+        """
+        the user does not want to see this alert for a while
+        """
+        return get_marks(conf.configdir).is_snoozed(self.name, item.get_host_name(),
+                                                    '' if item.is_host() else item.get_service_name(), item.status)
+
+    def update_marks(self):
+        """
+        end the snoozes of alerts which are over or got worse
+        """
+        alerts = {}
+        for host in self.new_hosts.values():
+            for item in [host] + list(host.services.values()):
+                if item.status in NON_ALERT_STATES:
+                    continue
+                key = item.get_host_name(), '' if item.is_host() else item.get_service_name()
+                # the worst one counts if several have the same name
+                if key not in alerts or is_worse(item.status, alerts[key]):
+                    alerts[key] = item.status
+        get_marks(conf.configdir).update(self.name, alerts)
+
     def process_status(self, status):
         """
         filter and count what has been collected
@@ -1382,6 +1405,11 @@ class GenericServer:
                 if self.is_hidden_by_numbers(host):
                     if conf.debug_mode:
                         self.debug(server=self.get_name(), debug='Filter: DURATION OR ATTEMPT ' + str(host.name))
+                    host.visible = False
+
+                if self.is_snoozed(host):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(), debug='Filter: SNOOZED ' + str(host.name))
                     host.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.
@@ -1569,6 +1597,12 @@ class GenericServer:
                     if conf.debug_mode:
                         self.debug(server=self.get_name(),
                                    debug='Filter: DURATION OR ATTEMPT ' + str(host.name) + ';' + str(service.name))
+                    service.visible = False
+
+                if self.is_snoozed(service):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(),
+                                   debug='Filter: SNOOZED ' + str(host.name) + ';' + str(service.name))
                     service.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.
@@ -1760,6 +1794,11 @@ class GenericServer:
 
         try:
             record_alert_occurrences(conf.configdir, self.name, self.new_hosts, conf.alert_occurrence_hours)
+        except Exception:
+            self.error(sys.exc_info())
+
+        try:
+            self.update_marks()
         except Exception:
             self.error(sys.exc_info())
 

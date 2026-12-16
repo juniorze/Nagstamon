@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 
 from Nagstamon import agent_api, telegram_bot
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
+from Nagstamon.alert_text import MAX_LINES, message_lines
 from Nagstamon.automatic_downtime import (DowntimeRule,
                                           GmudRule,
                                           MAX_GMUDS,
@@ -45,6 +46,8 @@ from Nagstamon.qui.qt import (QApplication,
                               QGridLayout,
                               QGroupBox,
                               QHBoxLayout,
+                              QKeySequence,
+                              QKeySequenceEdit,
                               QLabel,
                               QLineEdit,
                               QListWidget,
@@ -60,6 +63,7 @@ from Nagstamon.qui.qt import (QApplication,
                               QVBoxLayout,
                               QWidget)
 from Nagstamon.servers import servers
+from Nagstamon.shortcuts import find_problem, load_shortcuts, save_shortcuts, SHORTCUTS
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
 THEMES = (('noc', 'NOC (dark)'), ('classic', 'Classic'))
@@ -193,6 +197,13 @@ class IntegrationSettings:
         occurrence_label.setBuddy(self.occurrence_hours)
         layout.addWidget(occurrence_label, row + 1, 0)
         layout.addWidget(self.occurrence_hours, row + 1, 1)
+        self.message_lines = QSpinBox()
+        self.message_lines.setRange(1, MAX_LINES)
+        self.message_lines.setToolTip('More lines show more of a long status information, but fewer alerts at once.')
+        lines_label = QLabel('Lines per alert:')
+        lines_label.setBuddy(self.message_lines)
+        layout.addWidget(lines_label, row + 2, 0)
+        layout.addWidget(self.message_lines, row + 2, 1)
 
         # --- secondary sorting, below the default sorting of the Display tab ---
         layout = window.gridLayout_15
@@ -245,6 +256,32 @@ class IntegrationSettings:
             buttons.addWidget(button)
         columns_layout.addLayout(buttons)
         window.tabs.addTab(self.columns_tab, 'Columns')
+
+        # --- Shortcuts tab ---
+        self.shortcuts_tab = QWidget()
+        shortcuts_layout = QFormLayout(self.shortcuts_tab)
+        shortcuts_note = QLabel('Click into a field and press the keys. Alert actions work on the selected alerts '
+                                'of the focused monitor. An empty field switches the shortcut off.')
+        shortcuts_note.setWordWrap(True)
+        shortcuts_layout.addRow(shortcuts_note)
+        self.shortcut_fields = {}
+        for key, (text, _) in SHORTCUTS.items():
+            field = QKeySequenceEdit()
+            clear = QPushButton('Clear')
+            clear.setAccessibleName(f'Clear shortcut: {text}')
+            clear.clicked.connect(field.clear)
+            row = QHBoxLayout()
+            row.addWidget(field, 1)
+            row.addWidget(clear)
+            label = QLabel(f'{text}:')
+            label.setBuddy(field)
+            field.setAccessibleName(text)
+            shortcuts_layout.addRow(label, row)
+            self.shortcut_fields[key] = field
+        self.shortcuts_default = QPushButton('Restore default')
+        self.shortcuts_default.clicked.connect(lambda: self.fill_shortcuts(''))
+        shortcuts_layout.addRow(self.shortcuts_default)
+        window.tabs.addTab(self.shortcuts_tab, 'Shortcuts')
 
         # --- Integrations tab ---
         tab = QWidget()
@@ -374,12 +411,22 @@ class IntegrationSettings:
         index = self.theme.findData(str(conf.ui_theme).lower())
         self.theme.setCurrentIndex(max(index, 0))
         self.occurrence_hours.setValue(window_hours(conf.alert_occurrence_hours))
+        self.message_lines.setValue(message_lines(conf.message_lines))
         for combo, value in ((self.secondary_sort_field, conf.secondary_sort_field),
                              (self.secondary_sort_order, str(conf.secondary_sort_order).lower())):
             combo.setCurrentIndex(max(combo.findData(value), 0))
         self.fill_columns(conf.table_columns)
+        self.fill_shortcuts(conf.shortcuts)
         self.duration_filter.load()
         self.attempt_filter.load()
+
+    def fill_shortcuts(self, text):
+        for key, keys in load_shortcuts(text).items():
+            self.shortcut_fields[key].setKeySequence(QKeySequence(keys))
+
+    def selected_shortcuts(self):
+        # the portable text is the same for all languages
+        return {key: field.keySequence().toString() for key, field in self.shortcut_fields.items()}
 
     def fill_columns(self, text):
         self.columns.clear()
@@ -449,6 +496,15 @@ class IntegrationSettings:
             QMessageBox.warning(self.window, 'Columns', 'Choose at least one column to be shown.')
             return False
 
+        conflict = find_problem(self.selected_shortcuts())
+        if conflict:
+            key, problem = conflict
+            self.window.tabs.setCurrentWidget(self.shortcuts_tab)
+            self.shortcut_fields[key].setFocus()
+            QMessageBox.warning(self.window, 'Shortcuts',
+                                f'The shortcut for "{SHORTCUTS[key][0]}" can not be used: {problem}.')
+            return False
+
         rule = self.downtime_rule()
         if rule.enabled and (not rule.server or not rule.services or rule.start == rule.end):
             self.window.tabs.setCurrentWidget(self.automation_tab)
@@ -484,9 +540,11 @@ class IntegrationSettings:
         old_theme = str(conf.ui_theme).lower()
         conf.ui_theme = self.theme.currentData()
         conf.alert_occurrence_hours = self.occurrence_hours.value()
+        conf.message_lines = self.message_lines.value()
         conf.secondary_sort_field = self.secondary_sort_field.currentData()
         conf.secondary_sort_order = self.secondary_sort_order.currentData()
         conf.table_columns = save_columns(self.selected_columns())
+        conf.shortcuts = save_shortcuts(self.selected_shortcuts())
         self.duration_filter.save()
         self.attempt_filter.save()
         conf.agent_api_enabled = self.mcp_enabled.isChecked()

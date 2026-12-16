@@ -19,6 +19,7 @@ from os import sep
 
 from collections import OrderedDict
 
+from Nagstamon.alert_marks import get_marks
 from Nagstamon.config import (conf,
                               RESOURCES)
 from Nagstamon.qui import theme as noc_theme
@@ -93,6 +94,14 @@ class StatusBarLabel(DraggableLabel):
                                color: {conf.__dict__[f'color_{self.state.lower()}_text']};
                                background-color: {conf.__dict__[f'color_{self.state.lower()}_background']};
                             ''')
+
+
+def count_snoozed():
+    """
+    number of alerts of the enabled monitors which are hidden by the user for a while
+    """
+    enabled = {server.name for server in servers.values() if server.enabled}
+    return sum(entry['server'] in enabled for entry in get_marks(conf.configdir).snoozed())
 
 
 class StatusBar(QWidget):
@@ -181,6 +190,8 @@ class StatusBar(QWidget):
                 all_numbers += label.number
 
         if all_numbers == 0 and not get_errors() and not get_unasked() and not self.label_message.isVisible():
+            snoozed = count_snoozed()
+            self.color_labels['OK'].setText(f'OK, {snoozed} snoozed' if snoozed else 'OK')
             self.color_labels['OK'].show()
             self.color_labels['OK'].adjustSize()
         else:

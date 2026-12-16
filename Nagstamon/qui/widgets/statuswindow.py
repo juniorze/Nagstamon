@@ -15,6 +15,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
+from functools import partial
 from os import sep
 from pathlib import Path
 from subprocess import Popen
@@ -44,10 +45,12 @@ from Nagstamon.qui.helpers import (get_screen_geometry,
                                    hide_macos_dock_icon)
 from Nagstamon.qui.qt import (QCursor,
                               QIcon,
+                              QKeySequence,
                               QMessageBox,
                               QObject,
                               QVBoxLayout,
                               QScrollArea,
+                              QShortcut,
                               QSizePolicy,
                               QSpacerItem,
                               QThread,
@@ -59,14 +62,20 @@ from Nagstamon.qui.qt import (QCursor,
                               Signal,
                               Slot)
 from Nagstamon.qui.widgets.app import app
+from Nagstamon.qui.widgets.details import (DetailsPanel,
+                                           HEIGHT as DETAILS_HEIGHT)
 from Nagstamon.qui.widgets.labels import LabelAllOK
+from Nagstamon.qui.widgets.layout import HBoxLayout
 from Nagstamon.qui.widgets.server_vbox import ServerVBox
-from Nagstamon.qui.widgets.statusbar import StatusBar
+from Nagstamon.qui.widgets.statusbar import (count_snoozed,
+                                             StatusBar)
 from Nagstamon.qui.widgets.toparea import TopArea
 from Nagstamon.qui.widgets.treeview import (stop_worker_thread,
                                              stop_worker_threads,
                                              WORKER_THREAD_WAIT_TIMEOUT,
                                             treeviews)
+from Nagstamon.saved_views import hidden_monitors
+from Nagstamon.shortcuts import load_shortcuts, SHORTCUTS
 from Nagstamon.shutdown import stop_services
 from Nagstamon.health import (CHECK_SECONDS,
                               MAX_RESTARTS,
@@ -90,6 +99,9 @@ if OS not in OS_NON_LINUX and not DESKTOP_WAYLAND:
         open(xauthority_file, 'a').close()
 
     from Nagstamon.thirdparty.ewmh import EWMH
+
+# alerts named when asking for a confirmation
+MAX_NAMES = 8
 
 
 class StatusWindow(QWidget):
@@ -179,16 +191,23 @@ class StatusWindow(QWidget):
         # no need to be seen first
         self.toparea.hide()
 
-        self.servers_scrollarea = QScrollArea(self)  # scrollable area for server vboxes
+        # tables and details beside of them
+        self.content = QWidget(self)
+        content_layout = HBoxLayout(parent=self.content)
+        self.servers_scrollarea = QScrollArea(self.content)  # scrollable area for server vboxes
+        self.details = DetailsPanel(self.content)
+        self.details.setVisible(conf.details_panel is True)
+        content_layout.addWidget(self.servers_scrollarea, 1)
+        content_layout.addWidget(self.details)
         # avoid horizontal scrollbars
         self.servers_scrollarea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         # necessary widget to contain vbox for servers
         self.servers_scrollarea_widget = QWidget(self.servers_scrollarea)
-        self.servers_scrollarea.hide()
+        self.content.hide()
 
         self.vbox.addWidget(self.statusbar)
         self.vbox.addWidget(self.toparea)
-        self.vbox.addWidget(self.servers_scrollarea)
+        self.vbox.addWidget(self.content)
 
         self.servers_vbox = QVBoxLayout(self.servers_scrollarea)  # VBox full of servers
         self.servers_vbox.setSpacing(0)
@@ -270,6 +289,33 @@ class StatusWindow(QWidget):
 
         # search field in toparea
         self.toparea.search_changed.connect(self.search_alerts)
+
+        # panel beside the tables
+        self.toparea.button_details.toggled.connect(self.show_details)
+
+        # named filters and workspaces
+        for menu in (self.toparea.favorites, self.toparea.workspaces):
+            menu.applied.connect(self.apply_view)
+            menu.changed.connect(self.show_views)
+            menu.asking.connect(self.hide_window)
+        self.toparea.workspaces.changed.connect(self.update_window)
+        self.toparea.search_changed.connect(self.show_views)
+        self.injected_dialogs.settings.changed.connect(self.show_views)
+        self.show_views()
+
+        # keyboard shortcuts
+        self.shortcuts = {}
+        for key in SHORTCUTS:
+            self.shortcuts[key] = QShortcut(self)
+            self.shortcuts[key].activated.connect(partial(self.run_shortcut, key))
+        self.injected_dialogs.settings.changed.connect(self.set_shortcuts)
+        self.set_shortcuts()
+
+        # alerts hidden for a while
+        self.toparea.button_snoozed.clicked.connect(self.hide_window)
+        self.toparea.button_snoozed.clicked.connect(self.injected_dialogs.snoozed.show)
+        self.injected_dialogs.snooze.changed.connect(self.show_snoozed_count)
+        self.injected_dialogs.snoozed.changed.connect(self.show_snoozed_count)
 
         # if monitor was selected in combobox its monitor window is opened
         self.toparea.combobox_servers.monitor_opened.connect(self.hide_window)
@@ -368,6 +414,7 @@ class StatusWindow(QWidget):
         delete volatile widgets and initialize them again
         """
         pairs = []
+        self.details.forget()
         # stop both workers
         if hasattr(self, 'worker'):
             pairs.append((self.worker, self.worker_thread))
@@ -409,7 +456,7 @@ class StatusWindow(QWidget):
         self.hide()
         self.statusbar.hide()
         self.toparea.hide()
-        self.servers_scrollarea.hide()
+        self.content.hide()
 
         # restore to normal window in case it was fullscreen
         self.showNormal()
@@ -492,7 +539,7 @@ class StatusWindow(QWidget):
 
             # needed permanently
             self.toparea.show()
-            self.servers_scrollarea.show()
+            self.content.show()
 
             # get screen geometry to get right screen to position window on
             screen_geometry = get_screen_geometry(conf.fullscreen_display)
@@ -529,7 +576,7 @@ class StatusWindow(QWidget):
             # no need for close button
             self.toparea.button_close.hide()
             self.toparea.show()
-            self.servers_scrollarea.show()
+            self.content.show()
 
             # keep window entry in taskbar and thus no Qt.Tool
             self.setWindowFlags(Qt.WindowType.Widget)
@@ -656,6 +703,13 @@ class StatusWindow(QWidget):
             server_vbox.table.model().set_search(self.toparea.search_words)
             server_vbox.table.model().model_data_array_filled.connect(self.count_found_alerts)
 
+            # the details follow the selection and the data
+            server_vbox.table.alert_selected.connect(self.details.show_alert)
+            server_vbox.table.model().model_data_array_filled.connect(self.details.refresh)
+            server_vbox.table.model().model_data_array_filled.connect(self.show_snoozed_count)
+            server_vbox.table.model().model_data_array_filled.connect(self.show_views)
+            server_vbox.table.worker.new_status.connect(self.show_views)
+
             # tell statusbar to summarize after table was refreshed
             server_vbox.table.worker.new_status.connect(self.statusbar.summarize_states)
             server_vbox.table.worker.new_status.connect(self.raise_window_on_all_desktops)
@@ -772,6 +826,7 @@ class StatusWindow(QWidget):
         for vbox in self.servers_vbox.children():
             if getattr(vbox, 'server', None) is not None and vbox.server.name == name:
                 vbox.server.enabled = False
+                self.details.forget(vbox.table)
                 vbox.table.finish_worker_thread()
                 self.servers_vbox.removeItem(vbox)
                 vbox.delete()
@@ -893,7 +948,9 @@ class StatusWindow(QWidget):
                     break
 
             # here we should check if scroll_area should be shown at all
-            if not statuswindow_properties.status_ok:
+            # a popup has to open too if there are only snoozed alerts, which could not be reached otherwise
+            if not statuswindow_properties.status_ok or \
+                    (count_snoozed() and not conf.fullscreen and not conf.windowed):
                 # store timestamp to avoid flickering as in https://github.com/HenriWahl/Nagstamon/issues/184
                 statuswindow_properties.is_shown_timestamp = time()
 
@@ -904,16 +961,21 @@ class StatusWindow(QWidget):
                     self.statusbar.hide()
                     # show the other status window components
                     self.toparea.show()
-                    self.servers_scrollarea.show()
+                    self.content.show()
                 else:
                     self.label_all_ok.hide()
 
+                hidden_vboxes = self.get_hidden_vboxes()
+                self.show_views()
                 for vbox in self.servers_vbox.children():
+                    # the top area tells about the hidden ones
+                    if vbox in hidden_vboxes:
+                        vbox.hide_all()
+                        continue
                     if not vbox.server.all_ok:
                         vbox.show_all()
                     # show at least server vbox header to notify about connection or other errors
-                    elif vbox.server.status != '' or vbox.server.refresh_authentication or vbox.server.tls_error or \
-                            vbox.server.source_state == 'UNKNOWN':
+                    elif vbox.needs_attention():
                         vbox.show_only_header()
                     elif vbox.server.all_ok and vbox.server.status == '':
                         vbox.hide_all()
@@ -1037,7 +1099,7 @@ class StatusWindow(QWidget):
                     if conf.statusbar_floating:
                         self.statusbar.show()
                     self.toparea.hide()
-                    self.servers_scrollarea.hide()
+                    self.content.hide()
                     # macOS needs this since Qt6 to avoid statuswindow size changeability
                     # looks silly but works to force using the own hint as hint
                     if OS == OS_MACOS:
@@ -1262,9 +1324,109 @@ class StatusWindow(QWidget):
             vbox.table.model().set_search(words)
         self.count_found_alerts()
 
+    @Slot(dict)
+    def apply_view(self, values):
+        """
+        the configuration has been changed by a favorite or workspace
+        """
+        self.toparea.search.setText(values['search'])
+        self.toparea.search_now()
+        if 'details_panel' in values:
+            self.toparea.button_details.setChecked(values['details_panel'])
+        conf.save_config()
+        self.injected_dialogs.settings.changed.emit()
+        self.show_views()
+        self.update_window()
+
+    @Slot()
+    def set_shortcuts(self):
+        for key, keys in load_shortcuts(conf.shortcuts).items():
+            self.shortcuts[key].setKey(QKeySequence(keys))
+            if key == 'search':
+                self.toparea.show_search_shortcut(keys)
+
+    def run_shortcut(self, key):
+        # the statusbar alone has nothing to work with
+        if self.toparea.isHidden():
+            return
+        general = {'search': self.toparea.focus_search,
+                   'refresh': self.refresh,
+                   'next_monitor': self.focus_next_table,
+                   'details': self.toparea.button_details.click}
+        if key in general:
+            general[key]()
+            return
+        table = self.get_target_table()
+        if table is None:
+            return
+        alerts = [table.model().get_alert(row) for row in sorted({index.row() for index in table.selectedIndexes()})]
+        method = next((method for name, _, method in table.get_actions(alerts) if name == key), None)
+        # all other ones which change something open a dialog
+        if method and (key != 'recheck' or self.confirm_recheck(table.server.name, alerts)):
+            method()
+
+    def confirm_recheck(self, name, alerts):
+        names = [f'{host}: {service}' if service else host for host, service in alerts[:MAX_NAMES]]
+        if len(alerts) > MAX_NAMES:
+            names.append(f'... and {len(alerts) - MAX_NAMES} more')
+        return QMessageBox.question(self, 'Recheck', f'Recheck on {name}?\n\n' + '\n'.join(names)) == \
+            QMessageBox.StandardButton.Yes
+
+    def get_tables(self):
+        """
+        visible tables from top to bottom
+        """
+        return [vbox.table for vbox in sorted(self.servers_vbox.children(), key=lambda vbox: vbox.server.name)
+                if vbox.table.isVisible()]
+
+    def get_target_table(self):
+        """
+        the focused table, or the only one with selected alerts - never guess between several
+        """
+        tables = [table for table in self.get_tables() if table.selectedIndexes()]
+        focused = [table for table in self.get_tables() if table.hasFocus()]
+        if focused:
+            return focused[0] if focused[0] in tables else None
+        return tables[0] if len(tables) == 1 else None
+
+    def focus_next_table(self):
+        tables = self.get_tables()
+        if tables:
+            focused = next((number for number, table in enumerate(tables) if table.hasFocus()), -1)
+            table = tables[(focused + 1) % len(tables)]
+            table.setFocus(Qt.FocusReason.ShortcutFocusReason)
+            self.servers_scrollarea.ensureWidgetVisible(table, 0, 0)
+
+    def get_hidden_vboxes(self):
+        hidden = hidden_monitors(conf.hidden_monitors)
+        return [vbox for vbox in self.servers_vbox.children() if vbox.server.name in hidden]
+
+    @Slot()
+    def show_views(self):
+        hidden = self.get_hidden_vboxes()
+        self.count_found_alerts()
+        self.toparea.button_favorites.setText(self.toparea.favorites.get_text())
+        self.toparea.button_workspaces.setText(
+            self.toparea.workspaces.get_text(len(hidden), sum(vbox.needs_attention() for vbox in hidden)))
+        self.toparea.fit()
+
+    @Slot()
+    def show_snoozed_count(self):
+        number = count_snoozed()
+        self.toparea.show_snoozed_count(number)
+        self.label_all_ok.show_snoozed_count(number)
+
+    @Slot(bool)
+    def show_details(self, visible):
+        self.details.setVisible(visible)
+        conf.details_panel = visible
+        conf.save_config()
+        self.adjust_size()
+
     @Slot()
     def count_found_alerts(self):
-        models = [vbox.table.model() for vbox in self.servers_vbox.children()]
+        hidden = self.get_hidden_vboxes()
+        models = [vbox.table.model() for vbox in self.servers_vbox.children() if vbox not in hidden]
         self.toparea.show_search_count(sum(model.row_count for model in models),
                                        sum(len(model.all_rows) for model in models))
 
@@ -1346,6 +1508,10 @@ class StatusWindow(QWidget):
         # isHidden() instead of isVisible() because the latter is False before the window is shown at all
         return conf.statusbar_floating and self.statusbar.isHidden()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.toparea.fit()
+
     def leaveEvent(self, event):
         """
         check if popup has to be hidden depending on mouse position
@@ -1393,6 +1559,8 @@ class StatusWindow(QWidget):
             # if header in server vbox is wider than width adjust the latter
             if server.header.sizeHint().width() > width:
                 width = server.header.sizeHint().width()
+        if not self.details.isHidden():
+            width += self.details.width()
         return width
 
     def get_real_height(self):
@@ -1402,6 +1570,8 @@ class StatusWindow(QWidget):
         height = 0
         for vbox in self.servers_vbox.children():
             height += vbox.get_real_height()
+        if not self.details.isHidden():
+            height = max(height, DETAILS_HEIGHT)
 
         # add size of toparea and 2 times the MARGIN (top and bottom)
         height += self.toparea.sizeHint().height() + 2

@@ -132,3 +132,15 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Comentários:** coluna opcional, desligada por padrão, e janela sob demanda.
 - **Alternativas recusadas:** pesquisa só após Ctrl+F; condições escritas no campo de pesquisa; só a janela, sem coluna.
 - **Consequência:** a coluna ligada custa consultas a mais por coleta. "Menos de N tentativas" esconde também serviços com máximo menor que N; o guia do usuário avisa.
+
+## D25 — Marcas locais, visões salvas e atalhos (2026-12-16)
+- **Contexto:** pacote 4B. Não havia como silenciar sem agir no monitor, nem guardar filtros e arranjos da janela.
+- **Decisão, escolhida pelo dono:**
+  - **Snooze:** oculta e silencia, com contagem sempre visível na barra superior.
+  - **Detalhes:** painel lateral opcional, sem janela extra.
+- **Decisão técnica:**
+  - **Marcas de alerta** (snooze e fixação) ficam em `alert_marks.json`, na pasta de configuração, pela identidade monitor, host e serviço. Arquivo ilegível nunca oculta alerta.
+  - **Favoritos, workspaces e atalhos** ficam em `nagstamon.conf`, em chaves novas. Só entram chaves de uma lista fixa, sem credenciais nem conexões.
+  - **Estado atual é o workspace ativo:** ele só é gravado ao sair dele, e o perfil antigo vira *Default*.
+- **Alternativas recusadas:** só silenciar, com o alerta ainda na tabela; diálogo de detalhes separado.
+- **Consequência:** o snooze também tira o alerta do Telegram e dos agentes de IA, que leem a mesma lista. Coleta que falha não encerra snooze. Ctrl+Alt é recusado nos atalhos, porque teclados brasileiros o usam como AltGr.
