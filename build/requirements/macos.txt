@@ -4,7 +4,6 @@ keyring
 lxml
 packaging
 psutil
-pyinstaller==6.22.2
 pyobjc-framework-ApplicationServices
 # AppKit comes from Cocoa - it was only pulled in transitively before
 pyobjc-framework-Cocoa

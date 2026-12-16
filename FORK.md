@@ -60,11 +60,8 @@ Para toda implementação futura:
 ```powershell
 ..\.venv\Scripts\python.exe -m pytest -q tests
 ..\.venv\Scripts\python.exe nagstamon.py C:\Users\<usuario>\.nagstamon-teste
-Push-Location .\build
-try { ..\..\.venv\Scripts\python.exe .\build.py } finally { Pop-Location }
 ```
-- O build roda o PyInstaller como módulo (`python -m PyInstaller`), porque o Device Guard bloqueia `pyinstaller.exe`.
-- Teste o exe gerado num caminho curto: caminhos longos estouram o MAX_PATH ao carregar `python314.dll`.
+- O fork roda só pelo código-fonte. Os scripts de build e instalador foram removidos; a compilação é o último passo (decisão D23).
 - Rodando pelo código-fonte, o aviso `No QtMultimedia backends found` é esperado (o som pode não tocar).
 
 ## Mapa do que é do fork
@@ -88,5 +85,5 @@ try { ..\..\.venv\Scripts\python.exe .\build.py } finally { Pop-Location }
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*` e token no keyring em `config.py` |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Aba Integrações + tema | `qui/dialogs/settings_integrations.py`, ligação em `qui/dialogs/settings.py`, widgets em `qui/qt.py` |
-| Build | `build/build.py`, `build/requirements/*` |
+| Dependências e CI | `build/requirements/*`, `.github/workflows/fork-ci.yml`, `.github/dependabot.yml` |
 | Documentos | `FORK.md`, `CLAUDE.md`, `docs/fork/` |

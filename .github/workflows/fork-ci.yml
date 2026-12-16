@@ -1,5 +1,4 @@
 # tests of the fork: the same suite as on the developer's machine, with the same versions
-# the inherited build-release-*.yml only run in the official repository
 name: fork-ci
 on:
   push:

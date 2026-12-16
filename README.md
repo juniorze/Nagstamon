@@ -14,7 +14,7 @@ Existing profiles can be reused. Entries for connectors that are unavailable in 
 
 ## Getting started
 
-If you have a Windows installer or portable build of this fork, launch `nagstamon.exe` and add a monitor under **Settings → Servers**. See the [user guide](docs/fork-user-guide.md) for instructions on running from source, building the Windows package, and configuring each feature.
+This fork has no installer yet: run it from source with Python, then add a monitor under **Settings → Servers**. See the [user guide](docs/fork-user-guide.md) for instructions on running from source and configuring each feature.
 
 ## Features in this fork
 

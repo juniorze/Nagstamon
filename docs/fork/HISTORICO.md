@@ -13,8 +13,9 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
   - **Downtime no Zabbix (B-139):** vale só para o problema escolhido, começa na hora e termina no fim pedido. A tabela marca como em downtime só o que o Zabbix suprimiu. Exige Zabbix 6.2 ou mais novo.
 - **Pacote 3A (B-003, B-032, B-033):**
   - **CI do fork:** `fork-ci.yml` roda no Windows a mesma suíte local, com as mesmas versões, e audita as dependências. Só tem permissão de leitura.
-  - **Workflows herdados:** os de build do projeto oficial não rodam mais no fork, pois publicariam no registro de lá.
+  - **Workflows herdados:** os de build do projeto oficial foram removidos; publicariam no registro de lá.
   - **Dependências:** versões testadas fixadas em `windows-lock.txt`; Dependabot mensal.
+- **Instaladores removidos (pedido do dono, D23):** scripts de build, arquivos de empacotamento de todas as plataformas, `setup.py` e PyInstaller. O fork roda pelo código-fonte, e o pacote 3B passou para o fim.
 - **Tela de downtime (pedido do dono):** editar a data de fim atualiza a duração, e a duração continua atualizando o fim. Mudar o início desloca o fim e mantém a duração. O formato de data do Zabbix, sem segundos, passou a ser reconhecido; antes, a duração era ignorada nele, inclusive por agentes e Telegram.
 
 ## 2026-12-14

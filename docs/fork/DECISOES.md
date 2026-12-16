@@ -112,8 +112,14 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 ## D22 — CI, dependências e promoção (2026-12-15)
 - **Contexto:** o CI herdado usa `unittest`, que não coleta os testes do fork, e publica imagens no registro do projeto oficial. A maioria das dependências não tinha versão fixada.
 - **Decisão, ferramentas escolhidas pelo dono:**
-  - **CI próprio:** um workflow separado, só com leitura e com as ações fixadas por commit. Os herdados ficam no repositório, limitados ao projeto oficial, para facilitar merges.
+  - **CI próprio:** um workflow separado, só com leitura e com as ações fixadas por commit. Os herdados de build foram removidos (D23).
   - **Dependências:** versões testadas em `windows-lock.txt`, `pip-audit` só no CI e Dependabot mensal.
   - **Promoção:** o trabalho sai de uma branch `feature/` ou `fix/` e chega à branch padrão por PR, com os jobs `test` e `audit` aprovados e revisão do dono. Código de terceiros nunca roda com permissão de escrita; nada é promovido sozinho.
-- **Alternativas recusadas:** alterar os workflows oficiais por inteiro, que geraria conflito a cada merge; só `pip check`, que não vê falhas de segurança.
+- **Alternativas recusadas:** adaptar os workflows oficiais; só `pip check`, que não vê falhas de segurança.
 - **Consequência:** uma falha nova numa dependência deixa o CI vermelho mesmo sem mudança de código. As ações do GitHub são atualizadas à mão.
+
+## D23 — Compilação por último, sem instaladores no fork (2026-12-15)
+- **Contexto:** enquanto o código muda, cada executável fica velho logo, e não há assinatura digital.
+- **Decisão do dono:** testar tudo pelo código-fonte e compilar só no fim. Tudo o que se refere a instaladores sai do repositório.
+- **Alternativas recusadas:** manter os scripts sem uso; gerar builds intermediários.
+- **Consequência:** para compilar, recuperar os arquivos do commit `5a3996df` ou do oficial. Merges do oficial vão acusar conflito nesses arquivos; a resolução é mantê-los removidos. `build/requirements` fica, porque lista as dependências de execução.

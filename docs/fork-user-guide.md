@@ -20,12 +20,7 @@ The default profile folder is `%USERPROFILE%\.nagstamon`. If `nagstamon.config` 
 
 On Windows, Nagstamon shows a warning if another instance is already using the same profile. Close that instance before reopening the profile, or choose another profile folder.
 
-To build the Windows package, run the build script from `build/`. The portable files go to `build/dist/`. If the script finds Inno Setup 6 or 7, it also builds a setup executable. A new build is required to include changes made in a source checkout in the packaged application.
-
-```powershell
-Set-Location .\build
-..\.venv\Scripts\python.exe .\build.py
-```
+This fork has no installer or packaged version yet. Run it from source.
 
 ## Add a monitor
 

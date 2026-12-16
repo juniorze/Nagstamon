@@ -530,6 +530,8 @@ Fase 3A · P2 · S · PARCIAL
 
 ## Fase 3B — Build, instalador e distribuição
 
+Adiada para o fim do roadmap (decisão D23). Os scripts citados nas evidências foram removidos e continuam no histórico do Git, até o commit `5a3996df`.
+
 ### B-008 — Empacotamento Qt e som no executável
 Fase 3B · P1 · S · A VERIFICAR
 - **Problema:** pelo código-fonte aparece aviso de QtMultimedia; não se sabe se o som toca no exe.

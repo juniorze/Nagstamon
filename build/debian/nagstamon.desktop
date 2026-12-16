@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Nagstamon
-Comment=Nagios status monitor 
-Icon=nagstamon
-Exec=nagstamon
-Terminal=false
-Categories=System;Monitor;

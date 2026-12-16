@@ -67,6 +67,8 @@ python -m pytest tests/
 
 ## Build System
 
+> **Fork:** build scripts, packaging files and `setup.py` were removed here; only `build/requirements/` remains. The text below describes the official project.
+
 **Multi-platform builds** (see `build/build.py`):
 - **Windows**: PyInstaller → exe (optional code signing)
 - **macOS**: PyInstaller → app bundle or DMG

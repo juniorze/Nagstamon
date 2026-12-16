@@ -164,6 +164,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Resultado demonstrável:** execução do CI no fork, ligada ao commit.
 
 ### 3B — Build, instalador e distribuição
+- **Situação:** adiado pelo dono para o fim do roadmap (decisão D23).
 - **Objetivo:** Pacote Windows verificável e reversível.
 - **Itens:** B-008, B-029, B-030, B-031
 - **Complexidade:** L
