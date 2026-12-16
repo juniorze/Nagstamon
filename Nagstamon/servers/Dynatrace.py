@@ -85,6 +85,7 @@ class DynatraceServer(GenericServer):
     """
 
     TYPE = 'Dynatrace'
+    HAS_ATTEMPTS = False
 
     # Dynatrace has no recheck, downtime or submit check result for problems
     MENU_ACTIONS = ['Monitor', 'Acknowledge']

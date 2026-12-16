@@ -581,7 +581,8 @@ SORT_COLUMNS_FUNCTIONS = {0: compare_host,
         7: compare_attempt,
         8: compare_status_information,
         9: int,
-        10: compare_status_information}
+        10: compare_status_information,
+        11: compare_status_information}
 
 
 # date formats of the Nagios/Icinga CGIs (date_format = us, euro, iso8601, strict-iso8601) and of Zabbix

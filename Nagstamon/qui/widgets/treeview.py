@@ -15,12 +15,14 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 import sys
+from collections import Counter
 from copy import deepcopy
 from functools import wraps
 from time import monotonic
 from subprocess import Popen
 from sys import stdout
 
+from Nagstamon.comments import latest_comment
 from Nagstamon.config import conf
 from Nagstamon.custom_actions import fill
 from Nagstamon.helpers import (is_found_by_re,
@@ -30,14 +32,11 @@ from Nagstamon.helpers import (is_found_by_re,
                                webbrowser_open)
 from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.qui.constants import (COLORS,
+                                     COMMENT_COLUMN,
                                      HEADERS,
                                      HEADERS_HEADERS_COLUMNS,
                                      HEADERS_KEYS_COLUMNS,
                                      OCCURRENCES_COLUMN,
-                                     ROW_BACKGROUND_BRUSH,
-                                     ROW_BACKGROUND_COLOR,
-                                     ROW_TEXT_BRUSH,
-                                     ROW_TEXT_COLOR,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
 from Nagstamon.qui.dialogs.weblogin import DialogWebLogin
@@ -52,6 +51,7 @@ from Nagstamon.qui.qt import (get_sort_order_value,
                               QColor,
                               QEvent,
                               QHeaderView,
+                              QItemSelectionModel,
                               QKeySequence,
                               QMenu,
                               QObject,
@@ -84,7 +84,7 @@ from Nagstamon.qui.widgets import noc_painter
 from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.model import Model
 from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
-from Nagstamon.table_columns import load_columns
+from Nagstamon.table_columns import is_shown, load_columns
 
 STATUS_INFORMATION_COLUMN = list(HEADERS).index('status_information')
 # the monitor itself does not tell anybody
@@ -192,6 +192,7 @@ class StatusAwareDelegate(QStyledItemDelegate):
     def __init__(self, view):
         super().__init__(view)
         self._hover_row = -1
+        self._measuring = False
         self._view = view
         # Track hovered row via signal so initStyleOption has a stable value
         # during model-reset repaints (when State_MouseOver is transiently absent)
@@ -226,7 +227,10 @@ class StatusAwareDelegate(QStyledItemDelegate):
         super().paint(painter, option, index)
 
     def sizeHint(self, option, index):
+        # thousands of cells get measured at once and their colors do not matter
+        self._measuring = True
         base = super().sizeHint(option, index)
+        self._measuring = False
         if noc_theme.enabled():
             return noc_painter.size_hint(base, index, self._view.first_column)
         return base
@@ -243,6 +247,8 @@ class StatusAwareDelegate(QStyledItemDelegate):
 
     def initStyleOption(self, option, index):
         super().initStyleOption(option, index)
+        if self._measuring:
+            return
 
         is_hovered = bool(option.state & _STATE_HOVER)
         is_selected = bool(option.state & _STATE_SELECTED)
@@ -288,6 +294,9 @@ class TreeView(QTreeView):
     # tell worker to get status after a recheck has been solicited
     recheck = Signal(dict)
 
+    # tell worker to get all comments of a host or service
+    get_comments = Signal(str, str)
+
     # tell worker to remove the silences suppressing an alert - Alertmanager only
     remove_silence = Signal(dict)
 
@@ -303,6 +312,9 @@ class TreeView(QTreeView):
 
     # tell worker that the configured sorting has to be applied
     default_sorting_changed = Signal()
+
+    # height of one row as soon as there was one
+    row_height = 0
 
     # logical index of the leftmost displayed column
     first_column = 0
@@ -419,6 +431,17 @@ class TreeView(QTreeView):
         self.setModel(Model(server=self.server, parent=self))
         self.apply_columns()
         self.model().model_data_array_filled.connect(self.adjust_table)
+        # has to come after setModel() because the view itself forgets its selection at a reset
+        self.selected_alerts, self.current_alert = Counter(), None
+        self.model().modelAboutToBeReset.connect(self.remember_selection)
+        self.model().modelReset.connect(self.restore_selection)
+        # column widths are made for all alerts and not only for the ones found by the search
+        self.measured_all = False
+        self.model().modelReset.connect(self.measure_columns)
+        # data which arrived while the action menu was open
+        self.waiting_data = None
+        # an action is triggered after the menu was hidden and needs the rows the menu was opened for
+        self.action_menu.aboutToHide.connect(lambda: QTimer.singleShot(0, self.show_waiting_data))
         self.model().hosts_flags_column_needed.connect(self.show_hosts_flags_column)
         self.model().services_flags_column_needed.connect(self.show_services_flags_column)
 
@@ -433,10 +456,10 @@ class TreeView(QTreeView):
 
         # if worker got new status data from monitor server get_status
         # the treeview model has to be updated
-        self.worker.worker_data_array_filled.connect(self.model().fill_data_array)
+        self.worker.worker_data_array_filled.connect(self.show_data)
 
         # fill array again if data has been sorted after a header column click
-        self.worker.data_array_sorted.connect(self.model().fill_data_array)
+        self.worker.data_array_sorted.connect(self.show_data)
 
         # tell worker to sort data_array depending on sort_column and sort_order
         self.sort_data_array_for_columns.connect(self.worker.sort_data_array)
@@ -475,6 +498,10 @@ class TreeView(QTreeView):
 
         # connect signal for removing silences - only Alertmanager knows them
         self.remove_silence.connect(self.worker.remove_silence)
+
+        # connect signals for showing comments
+        self.get_comments.connect(self.worker.get_comments)
+        self.worker.comments_available.connect(self.parent_statuswindow.injected_dialogs.comments.show_comments)
 
         # execute action by worker
         self.request_action.connect(self.worker.execute_action)
@@ -593,20 +620,26 @@ class TreeView(QTreeView):
                 header.moveSection(header.visualIndex(logical), position)
                 position += 1
 
-    def get_real_height(self):
+    def get_real_height(self, rows=None):
         """
-        calculate real table height as there is no method included
+        calculate real table height as there is no method included, for other than the displayed rows if wanted
         """
         height = 0
+        if rows is None:
+            rows = self.model().row_count
+
+        # all rows have the same height, needed too if the search has found none
+        if self.model().row_count > 0:
+            self.row_height = self.indexRowSizeHint(self.model().index(0, 0))
 
         # only count if there is anything to display - there is no use of the headers only
-        if self.model().rowCount(self) > 0:
+        if rows > 0:
             # height summary starts with headers' height
             # apparently height works better/without scrollbar if some pixels are added
             height = self.header().sizeHint().height() + 2
 
             # maybe simply take nagitems_filtered_count?
-            height += self.indexRowSizeHint(self.model().index(0, 0)) * self.model().rowCount(self)
+            height += self.row_height * rows
 
         return height
 
@@ -616,6 +649,61 @@ class TreeView(QTreeView):
         for column in range(len(HEADERS) - 1):
             width += self.columnWidth(column)
         return width
+
+    @Slot(list, dict)
+    def show_data(self, data_array, info):
+        """
+        hand new data over to the model, but never change the rows below an open action menu
+        """
+        if self.action_menu.isVisible():
+            self.waiting_data = (data_array, info)
+        else:
+            self.waiting_data = None
+            self.model().fill_data_array(data_array, info)
+
+    def show_waiting_data(self):
+        if self.waiting_data is not None:
+            self.show_data(*self.waiting_data)
+
+    @Slot()
+    def remember_selection(self):
+        """
+        rows move whenever the data changes, so alerts are remembered by what they are
+        """
+        self.selected_alerts = Counter(self.model().get_alert(index.row())
+                                       for index in {index.row(): index for index in self.selectedIndexes()}.values())
+        current = self.currentIndex()
+        self.current_alert = self.model().get_alert(current.row()) if current.isValid() else None
+
+    @Slot()
+    def restore_selection(self):
+        """
+        select the remembered alerts again - the ones which are gone leave nothing selected
+        """
+        if not self.selected_alerts and self.current_alert is None:
+            return
+        flags = QItemSelectionModel.SelectionFlag
+        for row in range(self.model().row_count):
+            alert = self.model().get_alert(row)
+            index = self.model().index(row, 0)
+            if alert == self.current_alert:
+                self.selectionModel().setCurrentIndex(index, flags.NoUpdate)
+                self.current_alert = None
+            # several alerts may have the same name, never select more of them than before
+            if self.selected_alerts[alert] > 0:
+                self.selected_alerts[alert] -= 1
+                self.selectionModel().select(index, flags.Select | flags.Rows)
+
+    @Slot()
+    def measure_columns(self):
+        """
+        measuring takes long with thousands of alerts and the columns should not jump while typing a search
+        """
+        if self.model().just_searched and self.measured_all:
+            self.header().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
+        else:
+            self.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+            self.measured_all = not self.model().search_words
 
     @Slot()
     def adjust_table(self):
@@ -823,6 +911,11 @@ class TreeView(QTreeView):
             action_monitor.triggered.connect(self.action_monitor)
             self.action_menu.addAction(action_monitor)
 
+        if self.server.HAS_COMMENTS and len(list_rows) == 1:
+            action_comments = QAction('Comments', self)
+            action_comments.triggered.connect(self.action_comments)
+            self.action_menu.addAction(action_comments)
+
         if 'Recheck' in self.server.MENU_ACTIONS:
             action_recheck = QAction('Recheck', self)
             action_recheck.triggered.connect(self.action_recheck)
@@ -955,6 +1048,17 @@ class TreeView(QTreeView):
 
             # open host/service monitor in browser
             self.server.open_monitor(miserable_host, miserable_service)
+
+    @action_response_decorator
+    def action_comments(self):
+        # only on 1 row
+        indexes = self.selectedIndexes()
+        if len(indexes) > 0:
+            host, service = self.model().get_alert(indexes[0].row())
+            dialog = self.parent_statuswindow.injected_dialogs.comments
+            dialog.initialize(self.server, host, service)
+            dialog.show()
+            self.get_comments.emit(host, service)
 
     @action_response_decorator
     def action_recheck(self):
@@ -1211,6 +1315,9 @@ class TreeView(QTreeView):
             occurrences = self.model().data(occurrence_index, Qt.ItemDataRole.DisplayRole)
             text += f'Occurrences: {occurrences}\n'
             text += 'Status information: {0}\n'.format(item.status_information)
+            # not asked for if the column is hidden
+            if is_shown(conf.table_columns, 'comment'):
+                text += f'Comment: {self.model().data_array[list_rows[line_number]][COMMENT_COLUMN]}\n'
             if line_number + 1 < len(list_host):
                 text += '\n'
 
@@ -1266,6 +1373,9 @@ class TreeView(QTreeView):
         # send signal if monitor server has new status data
         new_status = Signal()
         get_status_successful = Signal(str)
+
+        # answer with all comments of a host or service: monitor, host, service, list or None
+        comments_available = Signal(str, str, str, object)
 
         # send signal if next cell can be filled
         next_cell = Signal(int, int, str, str, str, list, str)
@@ -1446,6 +1556,23 @@ class TreeView(QTreeView):
                     # tell news about new status available
                     self.new_status.emit()
 
+                    # the table does not have to wait for the comments
+                    if not self.server.has_error and is_shown(conf.table_columns, 'comment'):
+                        self.update_comments()
+
+        def update_comments(self):
+            """
+            fill the column of comments after the table already shows the new status
+            """
+            before = self.server.comments, self.server.comments_failed
+            self.server.collect_comments()
+            if self.running and before != (self.server.comments, self.server.comments_failed):
+                self.fill_data_array(self.sort_column, self.sort_order)
+
+        @Slot(str, str)
+        def get_comments(self, host, service):
+            self.comments_available.emit(self.server.name, host, service, self.server.get_comments(host, service))
+
         def show_failure(self, text, style):
             """
             tell how old the still shown status is
@@ -1468,56 +1595,52 @@ class TreeView(QTreeView):
             self.info = {'hosts_flags_column_needed': False,
                          'services_flags_column_needed': False, }
 
-            # only refresh table if there is no popup opened
-            if not app.activePopupWidget():
-                # avoid race condition when waiting for password dialog
-                if len(qbrushes[0]) > 0:
-                    # cruising the whole nagitems structure
-                    for category in ('hosts', 'services'):
-                        for state in self.server.nagitems_filtered[category].values():
-                            for item in state:
-                                self.data_array.append(list(item.get_columns(HEADERS)))
-                                if item.escalated:
-                                    self.data_array[-1][STATUS_INFORMATION_COLUMN] = \
-                                        ESCALATION_TEXT + self.data_array[-1][STATUS_INFORMATION_COLUMN]
+            show_comments = is_shown(conf.table_columns, 'comment')
 
-                                # hash for freshness comparison
-                                hash = item.get_hash()
+            # avoid race condition when waiting for password dialog
+            if len(qbrushes[0]) > 0:
+                # cruising the whole nagitems structure
+                for category in ('hosts', 'services'):
+                    for state in self.server.nagitems_filtered[category].values():
+                        for item in state:
+                            self.data_array.append(list(item.get_columns(HEADERS)))
+                            if item.escalated:
+                                self.data_array[-1][STATUS_INFORMATION_COLUMN] = \
+                                    ESCALATION_TEXT + self.data_array[-1][STATUS_INFORMATION_COLUMN]
 
-                                if item.is_host():
-                                    if hash in self.server.events_history and \
-                                            self.server.events_history[hash] is True:
-                                        # second item in last data_array line is host flags
-                                        self.data_array[-1][1] += 'N'
-                                else:
-                                    if hash in self.server.events_history and \
-                                            self.server.events_history[hash] is True:
-                                        # fourth item in last data_array line is service flags
-                                        self.data_array[-1][3] += 'N'
-                                # add text color as QBrush from status
-                                self.data_array[-1].append(
-                                    qbrushes[len(self.data_array) % 2][COLORS[item.status] + 'text'])
-                                # add background color as QBrush from status
-                                self.data_array[-1].append(
-                                    qbrushes[len(self.data_array) % 2][COLORS[item.status] + 'background'])
-                                # add text color name for sorting data
-                                self.data_array[-1].append(COLORS[item.status] + 'text')
-                                # add background color name for sorting data
-                                self.data_array[-1].append(COLORS[item.status] + 'background')
+                            if show_comments:
+                                self.data_array[-1][COMMENT_COLUMN] = latest_comment(self.server, item)
 
-                                # check if hosts and services flags should be shown
-                                if self.data_array[-1][1] != '':
-                                    self.info['hosts_flags_column_needed'] = True
-                                if self.data_array[-1][3] != '':
-                                    self.info['services_flags_column_needed'] = True
+                            # hash for freshness comparison
+                            hash = item.get_hash()
 
-                                self.data_array[-1].append('X')
+                            if item.is_host():
+                                if hash in self.server.events_history and \
+                                        self.server.events_history[hash] is True:
+                                    # second item in last data_array line is host flags
+                                    self.data_array[-1][1] += 'N'
+                            else:
+                                if hash in self.server.events_history and \
+                                        self.server.events_history[hash] is True:
+                                    # fourth item in last data_array line is service flags
+                                    self.data_array[-1][3] += 'N'
+                            # add text color name
+                            self.data_array[-1].append(COLORS[item.status] + 'text')
+                            # add background color name
+                            self.data_array[-1].append(COLORS[item.status] + 'background')
 
-                # sort data before it gets transmitted to treeview model
-                self.sort_data_array(self.sort_column, self.sort_order, False)
+                            # check if hosts and services flags should be shown
+                            if self.data_array[-1][1] != '':
+                                self.info['hosts_flags_column_needed'] = True
+                            if self.data_array[-1][3] != '':
+                                self.info['services_flags_column_needed'] = True
 
-                # give sorted data to model
-                self.worker_data_array_filled.emit(self.data_array, self.info)
+
+            # sort data before it gets transmitted to treeview model
+            self.sort_data_array(self.sort_column, self.sort_order, False)
+
+            # give sorted data to model
+            self.worker_data_array_filled.emit(self.data_array, self.info)
 
         @Slot()
         def apply_default_sorting(self):
@@ -1553,13 +1676,6 @@ class TreeView(QTreeView):
                                      key=lambda row: SORT_COLUMNS_FUNCTIONS[self.sort_column](
                                          row[SORT_COLUMNS_INDEX[self.sort_column]]),
                                      reverse=self.sort_order)
-
-            # fix alternating colors
-            for count, row in enumerate(self.data_array):
-                # change text color of sorted rows
-                row[ROW_TEXT_BRUSH] = qbrushes[count % 2][row[ROW_TEXT_COLOR]]
-                # change background color of sorted rows
-                row[ROW_BACKGROUND_BRUSH] = qbrushes[count % 2][row[ROW_BACKGROUND_COLOR]]
 
             # if header was clicked tell model to use new data_array
             if header_clicked:

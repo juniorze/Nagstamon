@@ -22,6 +22,7 @@ from Nagstamon.qui.dialogs.about import DialogAbout
 from Nagstamon.qui.dialogs.acknowledge import DialogAcknowledge
 from Nagstamon.qui.dialogs.action import DialogAction
 from Nagstamon.qui.dialogs.authentication import DialogAuthentication
+from Nagstamon.qui.dialogs.comments import DialogComments
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.dialogs.downtime import DialogDowntime
 from Nagstamon.qui.dialogs.server import DialogServer
@@ -42,6 +43,7 @@ class Dialogs(QObject):
     acknowledge = None
     action = None
     authentication = None
+    comments = None
     downtime = None
     submit = None
     server = None
@@ -82,6 +84,10 @@ class Dialogs(QObject):
         # close first - settings must not become a child window of the closing dialog
         self.acknowledge.window.button_change_defaults_acknowledge.clicked.connect(self.acknowledge.window.close)
         self.acknowledge.window.button_change_defaults_acknowledge.clicked.connect(self.settings.show_defaults)
+
+    def initialize_dialog_comments(self, dialog):
+        self.comments = dialog
+        self.windows.append(self.comments.window)
 
     def initialize_dialog_downtime(self, dialog):
         self.downtime = dialog
@@ -159,6 +165,7 @@ dialogs.initialize_dialog_settings(DialogSettings())
 dialogs.initialize_dialog_about(DialogAbout())
 dialogs.initialize_dialog_acknowledge(DialogAcknowledge())
 dialogs.initialize_dialog_action(DialogAction())
+dialogs.initialize_dialog_comments(DialogComments())
 dialogs.initialize_dialog_downtime(DialogDowntime())
 dialogs.initialize_dialog_submit(DialogSubmit())
 dialogs.initialize_dialog_authentication(DialogAuthentication())

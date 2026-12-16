@@ -32,6 +32,8 @@ class GenericObject:
         self.duration = ''
         self.attempt = ''
         self.alert_occurrences = 0
+        # only filled for the table
+        self.comment = ''
         self.passiveonly = False
         self.acknowledged = False
         self.notifications_disabled = False

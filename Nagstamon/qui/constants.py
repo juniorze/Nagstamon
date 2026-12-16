@@ -74,12 +74,18 @@ HEADERS = OrderedDict([('host', {'header': 'Host',
                                                'column': 8}),
                        ('alert_occurrences', {'header': 'Occurrences',
                                               'column': 9}),
+                       ('comment', {'header': 'Comment',
+                                    'column': 10}),
                        ('dummy_column', {'header': '',
                                          'column': 8})])
 
 OCCURRENCES_COLUMN = HEADERS['alert_occurrences']['column']
+COMMENT_COLUMN = HEADERS['comment']['column']
 DUMMY_COLUMN = len(HEADERS) - 1
-ROW_TEXT_BRUSH, ROW_BACKGROUND_BRUSH, ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR = range(len(HEADERS), len(HEADERS) + 4)
+# extra items of a row, not displayed
+ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR = range(len(HEADERS), len(HEADERS) + 2)
+# what the search field looks at
+SEARCH_COLUMNS = [HEADERS[key]['column'] for key in ('host', 'service', 'status', 'status_information', 'comment')]
 
 # various headers-key-columns variations needed in different parts
 HEADERS_HEADERS = list()
@@ -116,7 +122,8 @@ SORT_COLUMNS_INDEX = {0: 0,
                       7: 7,
                       8: 8,
                       9: 9,
-                      10: 8}
+                      10: 10,
+                      11: 8}
 
 # space used in LayoutBoxes
 SPACE = 10

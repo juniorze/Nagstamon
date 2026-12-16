@@ -17,6 +17,7 @@
 from base64 import b64encode
 from os import sep
 
+from Nagstamon.alert_search import split_words
 from Nagstamon.config import AppInfo, RESOURCES
 from Nagstamon.qui.constants import SPACE
 from Nagstamon.qui.globals import app
@@ -24,12 +25,17 @@ from Nagstamon.qui.qt import (QAction,
                               QByteArray,
                               QHBoxLayout,
                               QIcon,
+                              QKeySequence,
+                              QLabel,
+                              QLineEdit,
                               QPainter,
                               QPixmap,
                               QPalette,
+                              QShortcut,
                               QSizePolicy,
                               QSvgRenderer,
                               Qt,
+                              QTimer,
                               QXmlStreamReader,
                               QWidget,
                               Signal,
@@ -44,12 +50,31 @@ from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.nagstamon_logo import NagstamonLogo
 
 
+# milliseconds without a key pressed before the tables are searched
+SEARCH_DELAY = 200
+
+
+class SearchField(QLineEdit):
+    """
+    search in all tables
+    """
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.clear()
+        else:
+            super().keyPressEvent(event)
+
+
 class TopArea(QWidget):
     """
     top area of status window
     """
 
     mouse_entered = Signal()
+
+    # words to be found in all tables
+    search_changed = Signal(tuple)
 
     def __init__(self, parent=None):
         QWidget.__init__(self)
@@ -71,6 +96,25 @@ class TopArea(QWidget):
         self.button_refresh = Button("Refresh", parent=self)
         self.button_settings = Button("Settings", parent=self)
 
+        # search field and what it hides
+        self.search_words = ()
+        self.search = SearchField(self)
+        self.search.setPlaceholderText('Search (Ctrl+F)')
+        self.search.setToolTip('Search monitor, host, service, status, status information and shown comments of all alerts')
+        self.search.setAccessibleName('Search alerts')
+        self.search.setClearButtonEnabled(True)
+        self.search.setMinimumWidth(180)
+        self.search_count = QLabel(self)
+        self.search_count.hide()
+        self.search_timer = QTimer(self)
+        self.search_timer.setSingleShot(True)
+        self.search_timer.setInterval(SEARCH_DELAY)
+        self.search_timer.timeout.connect(self.search_now)
+        self.search.textChanged.connect(self.search_timer.start)
+        self.search.returnPressed.connect(self.search_now)
+        self.shortcut_search = QShortcut(QKeySequence(QKeySequence.StandardKey.Find), self)
+        self.shortcut_search.activated.connect(self.focus_search)
+
         # fill default order fields combobox with server names
         self.combobox_servers.fill()
 
@@ -89,6 +133,8 @@ class TopArea(QWidget):
 
         self.hbox.addWidget(self.logo)
         self.hbox.addWidget(self.label_version)
+        self.hbox.addWidget(self.search)
+        self.hbox.addWidget(self.search_count)
         self.hbox.addWidget(self.label_empty_space)
         self.hbox.addWidget(self.combobox_servers)
         self.hbox.addWidget(self.button_filters)
@@ -103,6 +149,26 @@ class TopArea(QWidget):
     def enterEvent(self, event):
         # unlock statuswindow if pointer touches statusbar
         self.mouse_entered.emit()
+
+    @Slot()
+    def focus_search(self):
+        self.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.search.selectAll()
+
+    @Slot()
+    def search_now(self):
+        self.search_timer.stop()
+        words = split_words(self.search.text())
+        if words != self.search_words:
+            self.search_words = words
+            self.search_changed.emit(words)
+
+    def show_search_count(self, found, total):
+        """
+        never hide an alert without telling it
+        """
+        self.search_count.setText(f'{found} of {total}, {total - found} hidden' if self.search_words else '')
+        self.search_count.setVisible(bool(self.search_words))
 
     @Slot()
     def create_icons(self):

@@ -11,6 +11,7 @@ from packaging import version
 
 from Nagstamon.helpers import (human_readable_duration_from_timestamp,
                                webbrowser_open)
+from Nagstamon.comments import zabbix_comments
 from Nagstamon.config import conf
 from Nagstamon.objects import (GenericHost,
                                GenericService,
@@ -30,6 +31,8 @@ class ZabbixServer(GenericServer):
        special treatment for Zabbix, taken from Check_MK Multisite JSON API
     """
     TYPE = 'Zabbix'
+    HAS_ATTEMPTS = False
+    HAS_COMMENTS = True
 
     def __init__(self, **kwds):
         GenericServer.__init__(self, **kwds)
@@ -465,6 +468,14 @@ class ZabbixServer(GenericServer):
             'maintenance_type': 0,
             'timeperiods': [{'timeperiod_type': 0, 'start_date': stime, 'period': etime - stime}]}))
         return Result(result=data, status_code=200)
+
+    def comment_key(self, item):
+        return str(getattr(item, 'eventid', ''))
+
+    def _get_comments(self, items):
+        # hosts have no events
+        return zabbix_comments([item for item in items if not item.is_host()], self.api_version,
+                               lambda method, params: self.api_request(self.generate_cgi_data(method, params))['result'])
 
     def suppress_problem(self, hostname, service, comment, stime, etime):
         """

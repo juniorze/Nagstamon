@@ -66,6 +66,7 @@ from Nagstamon.helpers import (attempt_is_filtered_out_by_re,
                                USER_AGENT,
                                webbrowser_open)
 from Nagstamon.log_sanitizer import print_exc, sanitize
+from Nagstamon.numeric_filters import attempt_is_hidden, duration_is_hidden
 from Nagstamon.objects import (GenericService,
                                GenericHost,
                                Result)
@@ -169,6 +170,12 @@ class GenericServer:
                       'downtime.gif': 'scheduled_downtime',
                       'flapping.gif': 'flapping'}
 
+    # False if the monitor knows no attempts, the ones shown are made up then
+    HAS_ATTEMPTS = True
+
+    # True if the connector is able to read the comments of hosts and services
+    HAS_COMMENTS = False
+
     # Entries for monitor default actions in context menu
     MENU_ACTIONS = ['Monitor', 'Recheck', 'Acknowledge', 'Submit check result', 'Downtime']
 
@@ -212,6 +219,9 @@ class GenericServer:
         self.CheckingForNewVersion = False
         # store current, last and difference of worst state for notification
         self.worst_status_diff = self.worst_status_current = self.worst_status_last = 'UP'
+        # comments of the last collection, None if there are none
+        self.comments = None
+        self.comments_failed = False
         self.nagitems_filtered_list = list()
         self.nagitems_filtered = {'services': {'DISASTER': [], 'CRITICAL': [], 'HIGH': [],
             'AVERAGE': [], 'WARNING': [], 'INFORMATION': [], 'UNKNOWN': []},
@@ -1235,6 +1245,59 @@ class GenericServer:
             self.__dict__.update(last_valid)
             return self.keep_failure(Result(result=result, error=error))
 
+    def comment_key(self, item):
+        """
+        what comments are sorted by in the result of _get_comments()
+        """
+        return item.get_host_name(), '' if item.is_host() else item.get_service_name()
+
+    def _get_comments(self, items):
+        """
+        dictionary with lists of comments of at least these hosts and services, newest first - any exception means
+        that they are not available
+        """
+        raise NotImplementedError
+
+    def collect_comments(self):
+        """
+        get the comments of all displayed hosts and services - says nothing about the status of the monitor
+        """
+        if not self.HAS_COMMENTS:
+            return
+        try:
+            self.comments = self._get_comments([item for category in self.nagitems_filtered.values()
+                                                for state in category.values() for item in state])
+            self.comments_failed = False
+        except Exception:
+            self.error(sys.exc_info())
+            self.comments, self.comments_failed = None, True
+
+    def get_comments(self, host, service=''):
+        """
+        all comments of one host or service by the names shown in the table, None if they are not available
+        """
+        if not self.HAS_COMMENTS:
+            return None
+        items = []
+        for item in list(self.hosts.values()):
+            if item.get_host_name() == host:
+                items.extend([item] if service == '' else
+                             [entry for entry in item.services.values() if entry.get_service_name() == service])
+        try:
+            comments = self._get_comments(items)
+            return [comment for key in dict.fromkeys(self.comment_key(item) for item in items)
+                    for comment in comments.get(key, ())]
+        except Exception:
+            self.error(sys.exc_info())
+            return None
+
+    def is_hidden_by_numbers(self, item):
+        """
+        compare duration and attempt of a host or service with the limits of the user
+        """
+        return duration_is_hidden(item.duration, conf) or \
+            self.HAS_ATTEMPTS and attempt_is_hidden(item.attempt, conf)
+
     def process_status(self, status):
         """
         filter and count what has been collected
@@ -1314,6 +1377,11 @@ class GenericServer:
                 if status_information_is_filtered_out_by_re(host.status_information, conf) is True:
                     if conf.debug_mode:
                         self.debug(server=self.get_name(), debug='Filter: REGEXP ' + str(host.name))
+                    host.visible = False
+
+                if self.is_hidden_by_numbers(host):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(), debug='Filter: DURATION OR ATTEMPT ' + str(host.name))
                     host.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.
@@ -1495,6 +1563,12 @@ class GenericServer:
                     if conf.debug_mode:
                         self.debug(server=self.get_name(),
                                    debug='Filter: REGEXP ' + str(host.name) + ';' + str(service.name))
+                    service.visible = False
+
+                if self.is_hidden_by_numbers(service):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(),
+                                   debug='Filter: DURATION OR ATTEMPT ' + str(host.name) + ';' + str(service.name))
                     service.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.

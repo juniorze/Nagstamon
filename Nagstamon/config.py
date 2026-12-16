@@ -275,6 +275,14 @@ class Config:
         self.re_groups_enabled = False
         self.re_groups_pattern = ''
         self.re_groups_reverse = False
+        # filters comparing numbers
+        self.filter_duration_enabled = False
+        self.filter_duration_operator = 'less'
+        self.filter_duration_value = 5
+        self.filter_duration_unit = 'minutes'
+        self.filter_attempt_enabled = False
+        self.filter_attempt_operator = 'less'
+        self.filter_attempt_value = 2
         self.color_ok_text = self.default_color_ok_text = '#FFFFFF'
         self.color_ok_background = self.default_color_ok_background = '#006400'
         self.color_information_text = self.default_color_information_text = "#000000"

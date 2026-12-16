@@ -34,6 +34,7 @@ from Nagstamon.automatic_downtime import (DowntimeRule,
                                           matching_alerts,
                                           save_gmud_rules)
 from Nagstamon.config import conf
+from Nagstamon.numeric_filters import UNITS
 from Nagstamon.qui.constants import HEADERS_KEYS_HEADERS
 from Nagstamon.qui.qt import (QApplication,
                               QCheckBox,
@@ -41,6 +42,7 @@ from Nagstamon.qui.qt import (QApplication,
                               QDateTime,
                               QDateTimeEdit,
                               QFormLayout,
+                              QGridLayout,
                               QGroupBox,
                               QHBoxLayout,
                               QLabel,
@@ -131,6 +133,47 @@ class GmudSlot(QWidget):
         return GmudRule(enabled=enabled, server=server, number=number, keywords=keywords, end=end)
 
 
+class NumericFilter:
+    """
+    one row to hide alerts with less or more than a limit, stored as conf.filter_<name>_*
+    """
+    MAX_LIMIT = 9999
+
+    def __init__(self, name, text, tooltip, units=()):
+        self.name = name
+        self.enabled = QCheckBox(text)
+        self.operator = QComboBox()
+        for operator in ('less', 'more'):
+            self.operator.addItem(f'{operator} than', operator)
+        self.value = QSpinBox()
+        self.value.setRange(1, self.MAX_LIMIT)
+        self.unit = QComboBox()
+        for unit in units:
+            self.unit.addItem(unit, unit)
+        self.widgets = [self.operator, self.value] + ([self.unit] if units else [])
+        for widget in [self.enabled] + self.widgets:
+            widget.setToolTip(tooltip)
+            widget.setAccessibleName(text)
+        for widget in self.widgets:
+            widget.setEnabled(False)
+            self.enabled.toggled.connect(widget.setEnabled)
+
+    def load(self):
+        self.enabled.setChecked(conf.__dict__[f'filter_{self.name}_enabled'] is True)
+        self.operator.setCurrentIndex(max(0, self.operator.findData(conf.__dict__[f'filter_{self.name}_operator'])))
+        value = str(conf.__dict__[f'filter_{self.name}_value'])
+        self.value.setValue(int(value) if value.isdecimal() else 1)
+        if self.unit in self.widgets:
+            self.unit.setCurrentIndex(max(0, self.unit.findData(conf.__dict__[f'filter_{self.name}_unit'])))
+
+    def save(self):
+        conf.__dict__[f'filter_{self.name}_enabled'] = self.enabled.isChecked()
+        conf.__dict__[f'filter_{self.name}_operator'] = self.operator.currentData()
+        conf.__dict__[f'filter_{self.name}_value'] = self.value.value()
+        if self.unit in self.widgets:
+            conf.__dict__[f'filter_{self.name}_unit'] = self.unit.currentData()
+
+
 class IntegrationSettings:
     def __init__(self, window):
         self.window = window
@@ -167,11 +210,26 @@ class IntegrationSettings:
             layout.addWidget(label, row, 0)
             layout.addWidget(combo, row, 1)
 
+        # --- numeric filters, in the empty row below the regular expressions of the Filters tab ---
+        self.duration_filter = NumericFilter('duration', 'Hide by duration',
+                                             'Applies to hosts and services. Alerts without a known duration are '
+                                             'always shown.', UNITS)
+        self.attempt_filter = NumericFilter('attempt', 'Hide by attempt',
+                                            'Applies to hosts and services of Nagios. Attention: "less than" also '
+                                            'hides alerts of checks which are never tried that often.')
+        numeric = QGridLayout()
+        for row, numeric_filter in enumerate((self.duration_filter, self.attempt_filter)):
+            for column, widget in enumerate([numeric_filter.enabled] + numeric_filter.widgets):
+                numeric.addWidget(widget, row, column)
+        numeric.setColumnStretch(4, 1)
+        window.gridLayout_4.addLayout(numeric, 22, 0)
+
         # --- Columns tab ---
         self.columns_tab = QWidget()
         columns_layout = QVBoxLayout(self.columns_tab)
         columns_note = QLabel('Checked columns are shown in the alert table, from left to right in this order. '
-                              'Copying "All information" always includes the hidden ones.')
+                              'Copying "All information" always includes the hidden ones, except comments: '
+                              'they need one more request per refresh and are only read while the column is shown.')
         columns_note.setWordWrap(True)
         columns_layout.addWidget(columns_note)
         self.columns = QListWidget()
@@ -320,6 +378,8 @@ class IntegrationSettings:
                              (self.secondary_sort_order, str(conf.secondary_sort_order).lower())):
             combo.setCurrentIndex(max(combo.findData(value), 0))
         self.fill_columns(conf.table_columns)
+        self.duration_filter.load()
+        self.attempt_filter.load()
 
     def fill_columns(self, text):
         self.columns.clear()
@@ -427,6 +487,8 @@ class IntegrationSettings:
         conf.secondary_sort_field = self.secondary_sort_field.currentData()
         conf.secondary_sort_order = self.secondary_sort_order.currentData()
         conf.table_columns = save_columns(self.selected_columns())
+        self.duration_filter.save()
+        self.attempt_filter.save()
         conf.agent_api_enabled = self.mcp_enabled.isChecked()
         conf.telegram_enabled = self.tg_enabled.isChecked()
         conf.telegram_bot_token = self.tg_token.text().strip()

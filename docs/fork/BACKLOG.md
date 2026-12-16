@@ -592,7 +592,7 @@ Fase 3B · P1 · S · PARCIAL
 ## Fase 4A — Pesquisa, filtros, comentários e tabela
 
 ### B-034 — Comentários e histórico do monitor
-Fase 4A · P1 · L · PROPOSTO
+Fase 4A · P1 · L · IMPLEMENTADO
 - **Problema:** para ler comentários, o analista precisa abrir o monitor.
 - **Comportamento esperado:** coluna opcional com o último comentário e painel com autor, data, link e cópia sanitizada.
 - **Limites:** só leitura; notas locais ficam separadas; autor desconhecido não é inventado.
@@ -602,12 +602,12 @@ Fase 4A · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; mais consultas ao monitor.
 - **Aceite:** distingue "sem comentário" de "indisponível"; carregar não trava a tabela.
 - **Testes futuros:** conectores simulados com, sem e sem suporte a comentários.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `comments.py`, `qui/dialogs/comments.py` e `tests/test_comments.py`; lido em Nagios 4.5.11 e 4.5.15 e Zabbix 7.0 e 7.4 em 2026-12-16. Dynatrace aparece como sem suporte.
 - **Auditoria de cobertura:** ordenar por data, mostrar link da origem ou do chamado. A coluna usa o snapshot atual; o painel completo entra quando B-042 existir.
 - **Origem:** F06 · Estudo: RF08
 
 ### B-036 — Filtros por duração, tentativas e grupos
-Fase 4A · P1 · M · PARCIAL
+Fase 4A · P1 · M · IMPLEMENTADO
 - **Problema:** duração e tentativa só são filtradas por regex, sem comparação numérica.
 - **Comportamento esperado:** comparar com operador e unidade, incluir e excluir, e combinar com grupos.
 - **Limites:** filtra só a visão local; regex validada e limitada.
@@ -617,11 +617,11 @@ Fase 4A · P1 · M · PARCIAL
 - **Risco de regressão:** médio; filtros existentes precisam manter o resultado.
 - **Aceite:** combinações corretas; estado sem suporte é distinto de vazio.
 - **Testes futuros:** tabela de casos por operador, unidade e conector.
-- **Evidência:** regex de duração, tentativa e grupos existem em `config.py` (`re_duration_*`, `re_attempt_*`, `re_groups_*`).
+- **Evidência:** `numeric_filters.py` e `tests/test_numeric_filters.py`; as regex continuam como eram.
 - **Origem:** F16 · Estudo: RF10, RF28
 
 ### B-037 — Pesquisa global
-Fase 4A · P1 · M · PROPOSTO
+Fase 4A · P1 · M · IMPLEMENTADO
 - **Problema:** não há busca na tabela de alertas.
 - **Comportamento esperado:** buscar em host, serviço, mensagem, origem, ambiente, tags e responsável, quando existirem.
 - **Limites:** não altera filtros salvos.
@@ -631,12 +631,12 @@ Fase 4A · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** resposta fluida com 5 mil linhas; quantidade oculta sempre visível.
 - **Testes futuros:** conjunto grande, termos acentuados e combinação com filtros.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `alert_search.py` e `tests/test_alert_table.py`; cerca de 10 ms com 5 mil linhas. Busca em monitor, host, serviço, status, mensagem e comentário visível; ambiente, tags e responsável ainda não existem na tabela.
 - **Auditoria de cobertura:** com debounce; funciona sobre os dados já carregados, sem banco novo.
 - **Origem:** B08 · Estudo: RM04, RM05, RM08
 
 ### B-043 — Estabilidade de seleção e foco na atualização
-Fase 4A · P1 · M · PARCIAL
+Fase 4A · P1 · M · IMPLEMENTADO
 - **Problema:** atualizar a tabela pode deslocar seleção ou foco.
 - **Comportamento esperado:** preservar seleção e foco por identidade.
 - **Limites:** sem mudar o visual.
@@ -646,12 +646,12 @@ Fase 4A · P1 · M · PARCIAL
 - **Risco de regressão:** médio.
 - **Aceite:** atualizar com menu aberto ou linha selecionada nunca troca o alvo.
 - **Testes futuros:** atualização simulada com inserção, remoção e reordenação.
-- **Evidência:** os PRs oficiais #1218, #1222 e #1226 já estão na base; o foco por identidade não foi conferido.
+- **Evidência:** `treeview.py` (`remember_selection`, `restore_selection`, `show_data`) e `tests/test_alert_table.py`, com inserção, remoção, reordenação e menu aberto.
 - **Auditoria de cobertura:** inclui cintilação, hover, margens e deslocamento de texto, com teste visual no Windows.
 - **Origem:** F20 · Estudo: RF13
 
 ### B-046 — Padrão de UX incremental
-Fase 4A · P1 · S · PROPOSTO
+Fase 4A · P1 · S · IMPLEMENTADO
 - **Problema:** recursos novos podem fragmentar a interface.
 - **Comportamento esperado:** critérios comuns para atualidade, filtros ativos, retorno de ações, teclado e confirmação.
 - **Limites:** sem reescrita nem telas vazias.
@@ -661,7 +661,7 @@ Fase 4A · P1 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** cada entrega com tela traz comparação com a base, sem regressão de bandeja e barra compacta.
 - **Testes futuros:** roteiro visual nos temas NOC e clássico.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** capturas dos temas NOC e clássico comparadas com a base em 2026-12-16; barra compacta em `tests/test_alert_table.py`. Falta o teste manual do dono.
 - **Origem:** T18 · Estudo: RM05
 
 ## Fase 4B — Produtividade e detalhes

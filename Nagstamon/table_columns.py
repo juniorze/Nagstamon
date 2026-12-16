@@ -26,7 +26,10 @@ No GUI imports here: this module must stay importable without Qt.
 
 # flag icons (acknowledged, downtime, new...) always accompany the column they belong to
 COLUMNS = ('host', 'service', 'status', 'last_check', 'duration', 'attempt',
-           'status_information', 'alert_occurrences')
+           'status_information', 'alert_occurrences', 'comment')
+
+# columns which have to be asked for because they need extra requests to the monitor
+HIDDEN_BY_DEFAULT = ('comment',)
 
 
 def load_columns(text):
@@ -41,12 +44,16 @@ def load_columns(text):
         if key in COLUMNS and key not in columns:
             columns[key] = not part.startswith('-')
     for key in COLUMNS:
-        columns.setdefault(key, True)
+        columns.setdefault(key, key not in HIDDEN_BY_DEFAULT)
     # a table without any column would be useless
     if not any(columns.values()):
-        return [(key, True) for key in COLUMNS]
+        return [(key, key not in HIDDEN_BY_DEFAULT) for key in COLUMNS]
     return list(columns.items())
 
 
 def save_columns(columns):
     return ','.join(key if visible else f'-{key}' for key, visible in columns)
+
+
+def is_shown(text, key):
+    return (key, True) in load_columns(text)

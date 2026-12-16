@@ -14,7 +14,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F03 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
 | F04 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO | saúde do backend (T11) no mesmo item |
 | F05 | B-063 Token de API do Zabbix | 6A | PARCIAL | modo `bearer` já existe |
-| F06 | B-034 Comentários e histórico do monitor | 4A | PROPOSTO |  |
+| F06 | B-034 Comentários e histórico do monitor | 4A | IMPLEMENTADO |  |
 | F07 | B-122 Execução headless | 10A | PROPOSTO |  |
 | F08 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | F22 é o mesmo encerramento |
 | F09 | B-029 Build Windows independente | 3B | PARCIAL |  |
@@ -24,11 +24,11 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F13 | B-033 Promoção entre branches | 3A | PROPOSTO |  |
 | F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
 | F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
-| F16 | B-036 Filtros por duração, tentativas e grupos | 4A | PARCIAL | filtros por regex já existem |
+| F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
 | F17 | B-069 Atualização orientada a evento | 6B | PROPOSTO |  |
 | F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | severidade já lida do evento; falta conferir |
 | F19 | B-050 Revisão de conteúdo do alerta | 5A | PROPOSTO |  |
-| F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | PARCIAL | correções oficiais já na base; falta conferir o foco |
+| F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | IMPLEMENTADO |  |
 | F21 | B-044 Mensagens longas legíveis | 4B | A VERIFICAR |  |
 | F22 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | consolidado com F08 |
 | F23 | B-017 Segredos em repouso e gravação no keyring | 1C | IMPLEMENTADO | consolidado com T02 |
@@ -48,7 +48,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B05 | B-087 Inibição por dependência | 7C | PROPOSTO |  |
 | B06 | B-088 Detecção própria de flapping | 7A | PROPOSTO |  |
 | B07 | B-089 Incidentes semelhantes | 7D | PROPOSTO |  |
-| B08 | B-037 Pesquisa global | 4A | PROPOSTO |  |
+| B08 | B-037 Pesquisa global | 4A | IMPLEMENTADO |  |
 | B09 | B-038 Filtros favoritos | 4B | PROPOSTO |  |
 | B10 | B-039 Workspaces locais | 4B | PROPOSTO |  |
 | B11 | B-040 Fixar alertas | 4B | PROPOSTO |  |
@@ -132,7 +132,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T15 | B-008 Empacotamento Qt e som no executável | 3B | A VERIFICAR |  |
 | T16 | B-003 CI executar os testes do fork | 3A | A VERIFICAR |  |
 | T17 | B-030 Distribuição rastreável e rollback | 3B | PROPOSTO |  |
-| T18 | B-046 Padrão de UX incremental | 4A | PROPOSTO |  |
+| T18 | B-046 Padrão de UX incremental | 4A | IMPLEMENTADO |  |
 | T19 | B-048 Modelo canônico mínimo de eventos | 5A | PROPOSTO |  |
 | T20 | B-049 Histórico local persistente | 5A | PARCIAL |  |
 | T21 | B-060 Dashboard operacional opcional | 5D | PROPOSTO |  |

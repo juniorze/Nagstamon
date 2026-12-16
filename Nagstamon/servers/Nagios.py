@@ -17,6 +17,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
+from Nagstamon.comments import nagios_comments
 from Nagstamon.servers.Generic import GenericServer
 
 
@@ -28,3 +29,11 @@ class NagiosServer(GenericServer):
     """
 
     TYPE = u'Nagios'
+    HAS_COMMENTS = True
+
+    def _get_comments(self, items):
+        # one page has the comments of all hosts and services
+        answer = self.fetch_url(f'{self.monitor_cgi_url}/extinfo.cgi?type=3')
+        if answer.error or answer.status_code >= 400:
+            raise RuntimeError(answer.error or f'HTTP {answer.status_code}')
+        return nagios_comments(answer.result)

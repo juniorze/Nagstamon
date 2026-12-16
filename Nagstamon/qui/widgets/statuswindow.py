@@ -268,6 +268,9 @@ class StatusWindow(QWidget):
         self.toparea.button_settings.clicked.connect(self.hide_window)
         self.toparea.button_close.clicked.connect(self.hide_window)
 
+        # search field in toparea
+        self.toparea.search_changed.connect(self.search_alerts)
+
         # if monitor was selected in combobox its monitor window is opened
         self.toparea.combobox_servers.monitor_opened.connect(self.hide_window)
 
@@ -648,6 +651,10 @@ class StatusWindow(QWidget):
 
             # connect to global resize signal
             server_vbox.table.ready_to_resize.connect(self.adjust_size)
+
+            # the search applies to all tables, including the ones of new monitors
+            server_vbox.table.model().set_search(self.toparea.search_words)
+            server_vbox.table.model().model_data_array_filled.connect(self.count_found_alerts)
 
             # tell statusbar to summarize after table was refreshed
             server_vbox.table.worker.new_status.connect(self.statusbar.summarize_states)
@@ -1159,6 +1166,10 @@ class StatusWindow(QWidget):
             if width < self.toparea.sizeHint().width():
                 width = self.toparea.sizeHint().width()
 
+            # fewer displayed alerts may have narrower columns, but the window must not jump while searching
+            if self.toparea.search_words and statuswindow_properties.is_shown:
+                width = min(max(width, self.width()), available_width)
+
             # always take the stored width of the statusbar into account
             x -= int(width // 2) + int(self.stored_width // 2)
 
@@ -1241,6 +1252,21 @@ class StatusWindow(QWidget):
         helper for move by QTimer.singleShot - attempt to avoid flickering on Windows
         """
         self.move(self.move_to_x, self.move_to_y)
+
+    @Slot(tuple)
+    def search_alerts(self, words):
+        """
+        show only the alerts found by the search field
+        """
+        for vbox in self.servers_vbox.children():
+            vbox.table.model().set_search(words)
+        self.count_found_alerts()
+
+    @Slot()
+    def count_found_alerts(self):
+        models = [vbox.table.model() for vbox in self.servers_vbox.children()]
+        self.toparea.show_search_count(sum(model.row_count for model in models),
+                                       sum(len(model.all_rows) for model in models))
 
     @Slot()
     def adjust_size(self):

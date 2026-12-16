@@ -25,7 +25,10 @@ import sys
 # Differences in *.ui files between PyQt5 and PyQt6, will be replaced when UI files are loaded
 UI_FILE_QT6_QT5_DOWNGRADES = {
     'AnyTerritory': 'AnyCountry',
+    'QAbstractItemView::EditTrigger::NoEditTriggers': 'QAbstractItemView::NoEditTriggers',
+    'QAbstractItemView::SelectionBehavior::SelectRows': 'QAbstractItemView::SelectRows',
     'QDialogButtonBox::StandardButton::Cancel': 'QDialogButtonBox::Cancel',
+    'QDialogButtonBox::StandardButton::Close': 'QDialogButtonBox::Close',
     'QDialogButtonBox::StandardButton::Ok': 'QDialogButtonBox::Ok',
     'QFrame::Shadow::Sunken': 'QFrame::Sunken',
     'QFrame::Shape::Box': 'QFrame::Box',
@@ -39,6 +42,7 @@ UI_FILE_QT6_QT5_DOWNGRADES = {
     'Qt::AlignmentFlag::AlignVCenter': 'Qt::AlignVCenter',
     'Qt::Orientation::Horizontal': 'Qt::Horizontal',
     'Qt::Orientation::Vertical': 'Qt::Vertical',
+    'Qt::TextFormat::PlainText': 'Qt::PlainText',
     'Qt::TextInteractionFlag::TextBrowserInteraction': 'Qt::TextBrowserInteraction',
     'QTabWidget::TabShape::Rounded': 'QTabWidget::Rounded'
 }
@@ -107,6 +111,7 @@ if QT_FLAVOR == 'PyQt5':
         QByteArray, \
         QDateTime, \
         QEvent, \
+        QItemSelectionModel, \
         QModelIndex, \
         QObject, \
         QPoint, \
@@ -150,6 +155,7 @@ if QT_FLAVOR == 'PyQt5':
         QCheckBox, \
         QDateTimeEdit, \
         QFormLayout, \
+        QGridLayout, \
         QGroupBox, \
         QLineEdit, \
         QPlainTextEdit, \
@@ -167,9 +173,11 @@ if QT_FLAVOR == 'PyQt5':
         QProxyStyle, \
         QPushButton, \
         QScrollArea, \
+        QShortcut, \
         QSizePolicy, \
         QSpacerItem, \
         QSpinBox, \
+        QTableWidgetItem, \
         QTabWidget, \
         QTimeEdit, \
         QToolButton, \
@@ -261,6 +269,7 @@ elif QT_FLAVOR == 'PyQt6':
                               QByteArray,
                               QDateTime,
                               QEvent,
+                              QItemSelectionModel,
                               QModelIndex,
                               QObject,
                               QPoint,
@@ -283,6 +292,7 @@ elif QT_FLAVOR == 'PyQt6':
                              QPainter,
                              QPalette,
                              QPixmap, \
+                             QShortcut,
                              QWindow)
     from PyQt6.QtMultimedia import (QAudioOutput,
                                     QMediaDevices,
@@ -304,6 +314,7 @@ elif QT_FLAVOR == 'PyQt6':
                                  QCheckBox,
                                  QDateTimeEdit,
                                  QFormLayout,
+                                 QGridLayout,
                                  QGroupBox,
                                  QLineEdit,
                                  QPlainTextEdit,
@@ -324,6 +335,7 @@ elif QT_FLAVOR == 'PyQt6':
                                  QSizePolicy,
                                  QSpacerItem,
                                  QSpinBox,
+                                 QTableWidgetItem,
                                  QTabWidget,
                                  QTimeEdit,
                                  QToolButton,

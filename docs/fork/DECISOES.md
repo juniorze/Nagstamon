@@ -123,3 +123,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 - **Decisão do dono:** testar tudo pelo código-fonte e compilar só no fim. Tudo o que se refere a instaladores sai do repositório.
 - **Alternativas recusadas:** manter os scripts sem uso; gerar builds intermediários.
 - **Consequência:** para compilar, recuperar os arquivos do commit `5a3996df` ou do oficial. Merges do oficial vão acusar conflito nesses arquivos; a resolução é mantê-los removidos. `build/requirements` fica, porque lista as dependências de execução.
+
+## D24 — Pesquisa, filtros numéricos e comentários (2026-12-16)
+- **Contexto:** pacote 4A. Não havia busca nem comparação numérica, e os comentários só eram lidos no monitor.
+- **Decisão, escolhida pelo dono:**
+  - **Pesquisa:** campo fixo na barra superior; muda só a tabela, nunca contadores ou notificações.
+  - **Filtros numéricos:** em *Settings → Filters*, com o mesmo alcance dos filtros atuais.
+  - **Comentários:** coluna opcional, desligada por padrão, e janela sob demanda.
+- **Alternativas recusadas:** pesquisa só após Ctrl+F; condições escritas no campo de pesquisa; só a janela, sem coluna.
+- **Consequência:** a coluna ligada custa consultas a mais por coleta. "Menos de N tentativas" esconde também serviços com máximo menor que N; o guia do usuário avisa.

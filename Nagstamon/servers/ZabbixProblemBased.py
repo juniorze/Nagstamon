@@ -8,6 +8,7 @@ import requests
 from packaging import version
 
 from Nagstamon.helpers import human_readable_duration_from_timestamp
+from Nagstamon.comments import zabbix_comments
 from Nagstamon.config import conf
 from Nagstamon.http_session import MonitorSession
 from Nagstamon.log_sanitizer import SanitizingFilter
@@ -136,6 +137,8 @@ class ZabbixLightApiException(Exception):
 class ZabbixProblemBasedServer(GenericServer):
 
     TYPE = 'ZabbixProblemBased'
+    HAS_ATTEMPTS = False
+    HAS_COMMENTS = True
     zlapi = None
     zbx_version = ""
 
@@ -271,6 +274,7 @@ class ZabbixProblemBasedServer(GenericServer):
                 #service to report, its trigger may come without items
                 items = trigger[0]['items']
                 self.new_hosts[host_id].services[service_id] = GenericService()
+                self.new_hosts[host_id].services[service_id].eventid = service_id
                 self.new_hosts[host_id].services[service_id].host = trigger[0]['hosts'][0]['name']
                 self.new_hosts[host_id].services[service_id].status = self.statemap.get(problem['severity'], problem['severity'])
                 self.new_hosts[host_id].services[service_id].duration = human_readable_duration_from_timestamp(problem['clock'])
@@ -301,6 +305,14 @@ class ZabbixProblemBasedServer(GenericServer):
             return Result(result=result, error=error, status_code=status_code)
 
         return Result()
+
+    def comment_key(self, item):
+        return str(getattr(item, 'eventid', ''))
+
+    def _get_comments(self, items):
+        # hosts have no events
+        return zabbix_comments([item for item in items if not item.is_host()], self.zbx_version,
+                               self.zlapi.do_request)
 
     # Disable set_recheck (nosense in Zabbix)
     def set_recheck(self, info_dict):

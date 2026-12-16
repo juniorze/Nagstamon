@@ -13,9 +13,14 @@ import pytest
 
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
+# comments need extra requests, so they have to be asked for
+DEFAULT = [(key, key != 'comment') for key in COLUMNS]
+
 
 def test_default_and_round_trip():
-    assert load_columns('') == [(key, True) for key in COLUMNS]
+    assert load_columns('') == DEFAULT
+    # a configuration made before there were comments stays as it was
+    assert ('comment', False) in load_columns('status,-attempt,host')
     columns = load_columns('status,-attempt,host')
     assert columns[:3] == [('status', True), ('attempt', False), ('host', True)]
     assert {key for key, _ in columns} == set(COLUMNS)
@@ -26,7 +31,7 @@ def test_broken_values_stay_usable():
     assert load_columns('nonsense,host,host,-host')[0] == ('host', True)
     assert len(load_columns('nonsense,host,host')) == len(COLUMNS)
     # never hide everything
-    assert all(visible for _, visible in load_columns(','.join(f'-{key}' for key in COLUMNS)))
+    assert load_columns(','.join(f'-{key}' for key in COLUMNS)) == DEFAULT
 
 
 SCRIPT = '''
@@ -78,7 +83,7 @@ def expect(order):
 def shown():
     header = table.header()
     logical = [header.logicalIndex(i) for i in range(header.count())]
-    return [c for c in logical if not header.isSectionHidden(c) and c != 10]
+    return [c for c in logical if not header.isSectionHidden(c) and c != 11]
 
 statuswindow.show()
 worker.fill_data_array(worker.sort_column, worker.sort_order)

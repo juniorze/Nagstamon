@@ -50,11 +50,38 @@ If the answer to an acknowledgement or downtime gets lost, the result is *unknow
 
 Opening the alert window from the tray, a notification, or the taskbar keeps any open dialog in front. **Change defaults** in the Acknowledge and Downtime dialogs opens Settings after closing the current dialog.
 
+## Search alerts
+
+Type into **Search** in the top bar, or press `Ctrl+F`. The search covers the alerts of all monitors: monitor name, host, service, status, status information, and comments while their column is shown. Every word has to be found; upper case and accents do not matter. Next to the field, a text such as `3 of 41, 38 hidden` always tells how many alerts the search hides. `Esc` or the clear button shows all alerts again.
+
+The search only changes what the tables display. Counters, notifications, sounds and saved filters stay as they are.
+
+## Hide alerts by duration or attempt
+
+**Settings → Filters** has two filters which compare numbers, for example **Hide by duration** *less than 5 minutes* or **Hide by attempt** *less than 2*. Like the other filters, they apply to hosts and services in the tables, counters and notifications, and can be combined with the regular expressions.
+
+- An alert without a known duration or attempt is always shown.
+- The attempt filter works for Nagios only, because Zabbix and Dynatrace do not count attempts.
+- *Less than 3* also hides the alerts of checks which Nagios tries only once or twice, as long as they last. To skip unconfirmed problems, use **Services in soft state** instead.
+
+## Read comments of the monitor
+
+Right-click an alert of Nagios or Zabbix and choose **Comments** to see who wrote what and when, newest first. **Copy** copies the list as plain text and **Open in monitor** opens the alert in the browser. Nagstamon only reads comments here; to write one, acknowledge the alert.
+
+To see the latest comment in the table, check **Comment** under **Settings → Columns**. It is off by default because it needs additional requests at every refresh. The table is updated first and the comments follow.
+
+- `-`: there is no comment.
+- `(unavailable)`: the monitor did not answer the question for comments.
+- `(not supported)`: the connector cannot read comments, such as Dynatrace.
+- `(unknown)`: the monitor does not tell who wrote it. Zabbix hides the names of other users from ordinary users.
+
+Dates are shown as the Nagios server writes them; for Zabbix they are in local time.
+
 ## Count recent alert occurrences
 
 The **Occurrences** column shows how often Nagstamon observed the current alert in the last **5 hours** by default. Change the window under **Settings → Display → Appearance → Alert occurrence window** (1–720 hours).
 
-Alerts are sorted by status, worst first, and by duration, newest first, within the same status. Change both levels under **Settings → Display** (**Default sort field** and **Then sort by**). Choose and arrange the visible columns under **Settings → Columns**. **Copy to clipboard → All information** and `Ctrl+C` always include hidden columns.
+Alerts are sorted by status, worst first, and by duration, newest first, within the same status. Change both levels under **Settings → Display** (**Default sort field** and **Then sort by**). Choose and arrange the visible columns under **Settings → Columns**. **Copy to clipboard → All information** and `Ctrl+C` always include hidden columns, except comments.
 
 A continuous alert counts once. If a service leaves `WARNING` and later returns to `WARNING`, the new occurrence is counted separately. `CRITICAL` has its own count. The history stays in the local profile and survives restarts. Nagstamon counts alerts it observes during successful polls, starting when this feature is first run. Events that age out of the selected window disappear from the count, even while an alert remains open.
 

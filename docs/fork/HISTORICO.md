@@ -2,6 +2,15 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-16
+
+- **Pacote 4A (B-034, B-036, B-037, B-043, B-046):**
+  - **Pesquisa:** campo na barra superior para todos os monitores (Ctrl+F), com a quantidade de alertas ocultos sempre visível. Com 5 mil linhas, cerca de 10 ms; as colunas e a janela não mudam de tamanho enquanto se digita.
+  - **Filtros:** ocultar por duração e por tentativas, com operador e unidade, em hosts e serviços. Alerta sem valor legível nunca é oculto; o de tentativas ignora Zabbix e Dynatrace, que não as têm.
+  - **Comentários:** coluna opcional, desligada por padrão, e janela com a lista completa, em Nagios, Zabbix e Zabbix (problem based). A tabela aparece antes; "sem comentário", "indisponível" e "sem suporte" são distintos.
+  - **Seleção e foco:** seguem o alerta, não a linha. Com o menu aberto, a tabela espera; antes, o clique podia cair em outro alerta.
+  - **Validação:** suíte completa (821 aprovados, 1 pulado), capturas nos temas NOC e clássico comparadas com a base e comentários lidos em Nagios 4.5.11 e 4.5.15 e Zabbix 7.0 e 7.4 do laboratório. Não executados: teste manual do dono, Zabbix anterior ao 7.0 e bandeja real.
+
 ## 2026-12-15
 
 - **Pacote 2E, verificação (B-006):** laboratório local com Nagios 4.5.11 e 4.5.15 e Zabbix 7.0 e 7.4. Cinco falhas viraram os itens B-134 a B-138; a [matriz](BASELINE.md#compatibilidade-com-versões-dos-monitores) tem o resultado por versão. Pendentes: Telegram com bot real (B-013) e Nagios XI.

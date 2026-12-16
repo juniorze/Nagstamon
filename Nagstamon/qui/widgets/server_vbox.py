@@ -193,7 +193,8 @@ class ServerVBox(QVBoxLayout):
         """
         return summarized real height of hbox items and table
         """
-        height = self.table.get_real_height()
+        # the window must not jump while the search hides alerts
+        height = self.table.get_real_height(len(self.table.model().all_rows))
         if self.label.isVisible() and self.button_monitor.isVisible():
             # compare item heights, decide to take the largest and add 2 time the MARGIN (top and bottom)
             if self.label.sizeHint().height() > self.button_monitor.sizeHint().height():

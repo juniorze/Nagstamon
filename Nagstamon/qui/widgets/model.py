@@ -17,8 +17,13 @@
 
 from Nagstamon.config import conf
 from Nagstamon.alert_occurrences import window_hours
-from Nagstamon.qui.constants import HEADERS_HEADERS, OCCURRENCES_COLUMN, ROW_BACKGROUND_BRUSH, ROW_TEXT_BRUSH
-from Nagstamon.qui.globals import font_icons
+from Nagstamon.alert_search import find_rows, simplify
+from Nagstamon.qui.constants import (HEADERS_HEADERS,
+                                     OCCURRENCES_COLUMN,
+                                     ROW_BACKGROUND_COLOR,
+                                     ROW_TEXT_COLOR,
+                                     SEARCH_COLUMNS)
+from Nagstamon.qui.globals import font_icons, qbrushes
 from Nagstamon.qui.qt import (QAbstractTableModel,
                               Qt,
                               QVariant,
@@ -33,8 +38,15 @@ class Model(QAbstractTableModel):
 
     model_data_array_filled = Signal()
 
-    # list of lists for storage of status data
+    # list of lists for storage of status data - only the rows found by the search
     data_array = list()
+
+    # the rows of all alerts and their texts to be searched, which are only made if needed
+    all_rows = list()
+    search_texts = None
+    search_words = ()
+    # the last change only picked other rows out of the same data
+    just_searched = False
 
     # cache row and column count
     row_count = 0
@@ -66,6 +78,12 @@ class Model(QAbstractTableModel):
         """
         return any(row[column] != '' for row in self.data_array)
 
+    def get_alert(self, row):
+        """
+        host and service of a row - what an alert is, no matter where it moves to
+        """
+        return self.data_array[row][0], self.data_array[row][2]
+
     def headerData(self, column, orientation, role):
         """
         overridden method to get headers of columns
@@ -84,14 +102,11 @@ class Model(QAbstractTableModel):
         # otherwise new number of rows would not be applied
         self.beginResetModel()
 
-        # first empty the data storage
-        del self.data_array[:]
-
         # use delivered data array
-        self.data_array = data_array
-
-        # cache row_count
-        self.row_count = len(self.data_array)
+        self.all_rows = data_array
+        self.search_texts = None
+        self.just_searched = False
+        self.find_rows()
 
         # tell treeview if flags columns are needed
         self.hosts_flags_column_needed.emit(info['hosts_flags_column_needed'])
@@ -102,6 +117,33 @@ class Model(QAbstractTableModel):
 
         self.model_data_array_filled.emit()
 
+    def set_search(self, words):
+        """
+        show only alerts which contain all of these words
+        """
+        if words != self.search_words:
+            self.beginResetModel()
+            self.search_words = words
+            self.just_searched = True
+            self.find_rows()
+            self.endResetModel()
+            self.model_data_array_filled.emit()
+
+    def find_rows(self):
+        """
+        take the rows to be displayed out of all rows
+        """
+        if self.search_words:
+            if self.search_texts is None:
+                # separated by something nobody can search for
+                self.search_texts = [simplify('\n'.join([self.server.name] + [row[column] for column in SEARCH_COLUMNS]))
+                                     for row in self.all_rows]
+            self.data_array = [self.all_rows[number] for number in find_rows(self.search_words, self.search_texts)]
+        else:
+            self.data_array = self.all_rows
+        # cache row_count
+        self.row_count = len(self.data_array)
+
     def data(self, index, role):
         """
         overridden method for data delivery for treeview
@@ -110,10 +152,11 @@ class Model(QAbstractTableModel):
             return self.data_array[index.row()][index.column()]
 
         elif role == Qt.ItemDataRole.ForegroundRole:
-            return self.data_array[index.row()][ROW_TEXT_BRUSH]
+            # alternating colors
+            return qbrushes[index.row() % 2][self.data_array[index.row()][ROW_TEXT_COLOR]]
 
         elif role == Qt.ItemDataRole.BackgroundRole:
-            return self.data_array[index.row()][ROW_BACKGROUND_BRUSH]
+            return qbrushes[index.row() % 2][self.data_array[index.row()][ROW_BACKGROUND_COLOR]]
 
         elif role == Qt.ItemDataRole.FontRole:
             if index.column() == 1:
@@ -122,15 +165,6 @@ class Model(QAbstractTableModel):
                 return font_icons
             else:
                 return QVariant
-        # provide icons via Qt.UserRole
-        elif role == Qt.ItemDataRole.UserRole:
-            # depending on host or service column return host or service icon list
-            offset = 7 + index.column()
-            if offset >= OCCURRENCES_COLUMN:
-                offset += 1
-            row = self.data_array[index.row()]
-            return row[offset] if offset < len(row) else None
-
         elif role == Qt.ItemDataRole.ToolTipRole:
             # only if tooltips are wanted show them, combining host + service + status_info
             if conf.show_tooltips:
