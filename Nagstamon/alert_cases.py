@@ -74,6 +74,8 @@ def open_case(incident, event, gap):
             'service': incident['service'], 'incident': incident['id'], 'observed': observed,
             # it did not exist at the observation before
             'new': before is not None,
+            # somebody looked shortly before, so the time is known
+            'seen_begin': seen_begin,
             'start': observed if source_time is None else min(source_time, observed),
             'start_known': source_time is not None or seen_begin,
             'states': [(observed, event['status'])], 'revisions': [], 'downtimes': [], 'priority': None,

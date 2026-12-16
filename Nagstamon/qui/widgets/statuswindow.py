@@ -287,6 +287,8 @@ class StatusWindow(QWidget):
         self.toparea.button_settings.clicked.connect(self.hide_window)
         self.toparea.button_close.clicked.connect(self.hide_window)
 
+        self.injected_dialogs.dashboard.get_tables = self.get_all_tables
+
         # search field in toparea
         self.toparea.search_changed.connect(self.search_alerts)
 
@@ -750,6 +752,9 @@ class StatusWindow(QWidget):
 
             # refresh table after changed settings
             self.injected_dialogs.settings.changed.connect(server_vbox.table.refresh)
+
+            # the dashboard shows the same alerts
+            server_vbox.table.model().model_data_array_filled.connect(self.injected_dialogs.dashboard.expect_news)
             self.injected_dialogs.weblogin.page_loaded.connect(server_vbox.table.worker.get_status)
 
             # listen if statuswindow cries for event history clearance
@@ -1396,6 +1401,9 @@ class StatusWindow(QWidget):
             table = tables[(focused + 1) % len(tables)]
             table.setFocus(Qt.FocusReason.ShortcutFocusReason)
             self.servers_scrollarea.ensureWidgetVisible(table, 0, 0)
+
+    def get_all_tables(self):
+        return [vbox.table for vbox in sorted(self.servers_vbox.children(), key=lambda vbox: vbox.server.name.lower())]
 
     def get_hidden_vboxes(self):
         hidden = hidden_monitors(conf.hidden_monitors)

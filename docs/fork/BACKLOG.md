@@ -496,7 +496,7 @@ Fase 3A · P1 · M · PARCIAL
 - **Risco de regressão:** baixo; não altera o aplicativo.
 - **Aceite:** a contagem de testes do CI confere com a local, descontados os pulos documentados por plataforma.
 - **Testes futuros:** execução do workflow em branch.
-- **Evidência:** `fork-ci.yml`. Primeira execução em 2026-12-16 (commit `0c1c3bcd`): auditoria aprovada; testes com 986 aprovados, 1 pulado e 1 falha, um teste que pesquisava o histórico antes de o disco terminar. O teste foi corrigido; falta uma execução toda verde.
+- **Evidência:** `fork-ci.yml`. Primeira execução em 2026-12-16 (commit `0c1c3bcd`): auditoria aprovada; testes com 986 aprovados, 1 pulado e 1 falha, um teste que pesquisava o histórico antes de o disco terminar. O teste foi corrigido, e a execução seguinte (commit `f0038261`) passou inteira, com a mesma contagem local: 1056 aprovados e 1 pulado. Falta decidir sobre o `ruff`.
 - **Complemento do catálogo:** inclui lint existente, `pip check`, varredura de CVEs e revisão das actions, com fixtures determinísticas. Falha crítica derruba o pipeline; pulos são documentados; testes não mudam para esconder erro.
 - **Origem:** T16
 
@@ -940,7 +940,7 @@ Fase 5C · P1 · M · IMPLEMENTADO
 - **Risco de regressão:** baixo.
 - **Aceite:** casos sem ACK ou abertos não viram zero; média e mediana visíveis.
 - **Testes futuros:** ciclos múltiplos, abertos e com lacunas.
-- **Evidência:** relatório *Response times* em `reports.py` e `tests/test_reports.py`. Os cartões no dashboard dependem do B-060 (5D).
+- **Evidência:** relatório *Response times* em `reports.py` e `tests/test_reports.py`. Os mesmos números aparecem no dashboard (B-060).
 - **Origem:** B22, B23 · Estudo: RM06
 
 ### B-057 — Relatório de turno
@@ -988,7 +988,7 @@ Fase 5C · P2 · M · IMPLEMENTADO
 ## Fase 5D — Agregações e dashboard
 
 ### B-060 — Dashboard operacional opcional
-Fase 5D · P1 · L · PROPOSTO
+Fase 5D · P1 · L · IMPLEMENTADO
 - **Problema:** indicadores ficariam espalhados.
 - **Comportamento esperado:** ativos por severidade, prioridade e fonte, volume, recorrência, tempos e cobertura, com acesso ao detalhe.
 - **Limites:** sem gráfico decorativo nem redesenho.
@@ -998,11 +998,11 @@ Fase 5D · P1 · L · PROPOSTO
 - **Risco de regressão:** médio no desempenho.
 - **Aceite:** números conferem com fixtures; lacunas explícitas.
 - **Testes futuros:** histórico grande e filtros.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `dashboard.py`, `qui/dialogs/dashboard.py`, `tests/test_dashboard.py` (números iguais aos dos relatórios) e `tests/test_dashboard_window.py`. Janela separada, aberta pelo menu; fechada, não faz nada.
 - **Origem:** T21 · Estudo: RM04, RM06, RM19
 
 ### B-056 — Heatmap de ocorrências
-Fase 5D · P2 · S · PROPOSTO
+Fase 5D · P2 · S · IMPLEMENTADO
 - **Problema:** padrões por dia e hora não aparecem.
 - **Comportamento esperado:** mapa por dia e hora, com fuso e métrica selecionáveis.
 - **Limites:** falta de coleta não é zero.
@@ -1012,7 +1012,7 @@ Fase 5D · P2 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** soma confere com o histórico; lacunas marcadas.
 - **Testes futuros:** fuso, virada de horário e lacunas.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** mapa por dia e hora no dashboard, em hora local ou UTC, para alertas novos ou reconhecimentos; `tests/test_dashboard.py` (soma, fuso, virada de horário e lacunas).
 - **Origem:** B25 · Estudo: RM19
 
 ## Fase 6A — Conectores principais

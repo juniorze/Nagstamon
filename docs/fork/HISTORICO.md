@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Pacote 5D (B-060, B-056):**
+  - **Dashboard:** janela separada, aberta pelo menu, que não bloqueia as outras. Mostra os alertas ativos por prioridade, severidade e monitor, ao vivo. O clique num número lista os alertas dele, e o clique no alerta abre os eventos.
+  - **Histórico:** volume, tempos de resposta, recorrência e percentual observado, recalculados a cada 5 minutos. Os números vêm das mesmas funções dos relatórios.
+  - **Heatmap:** alertas novos ou reconhecimentos por dia da semana e hora, em hora local ou UTC. Hora não observada é hachurada, nunca zero; o que chegou numa lacuna é contado à parte.
+  - **Validação:** suíte completa (1071 aprovados, 1 pulado). Capturas nos temas NOC e clássico. Com 5 mil alertas, a parte ao vivo leva cerca de 30 ms; com 30 mil incidentes simulados, 12 semanas de histórico levam 6 segundos, fora da thread da janela. Não executados: teste manual do dono e monitores reais.
 - **Pacote 5B (B-055):**
   - **Recorrência:** ranking por alerta, host, serviço e monitor. Conta reaparições, nunca coletas, mudanças de estado ou mensagens; alerta que já existia quando a observação começou fica de fora, com aviso. O clique no host abre os eventos.
   - **Cobertura:** o histórico passa a guardar quando cada monitor foi observado. Todo relatório mostra o percentual e as lacunas. O banco migra sozinho, com cópia; o tempo anterior à migração conta como não observado.

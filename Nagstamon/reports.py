@@ -97,6 +97,14 @@ def get_end(case, until):
     return case['ended'][1] if case['ended'] else until
 
 
+def describe_coverage(coverage, since, until):
+    """
+    observed part of the period
+    """
+    observed = sum(total(spans) for spans in coverage.values())
+    return percent(observed, (until - since) * len(coverage)) if coverage else 'nothing observed'
+
+
 def observed_table(coverage, since, until):
     rows = []
     for monitor, spans in coverage.items():
@@ -229,20 +237,30 @@ def availability(cases, coverage, since, until, rules, settings, actions):
                    [alert for _, alert, _ in rows])]
 
 
-def shift(cases, coverage, since, until, rules, settings, actions):
+def find_acknowledged(cases, since):
+    """
+    acknowledged within the period and not already when they were first seen
+    """
+    return [case for case in cases if case['acknowledged'] and
+            case['acknowledged'][1] >= since and case['acknowledged'][1] > case['observed']]
+
+
+def summarize(cases, since):
     came = [case for case in cases if case['observed'] >= since]
+    ended = sum(case['ended'] is not None for case in cases)
+    return (('Open at the beginning', len(cases) - len(came)),
+            ('New', sum(case['new'] for case in came)),
+            ('First seen, may be older', sum(not case['new'] for case in came)),
+            ('Acknowledged', len(find_acknowledged(cases, since))),
+            ('Status changes', sum(moment >= since for case in cases for moment, _ in case['states'][1:])),
+            ('Changed messages', sum(moment >= since for case in cases for moment in case['revisions'])),
+            ('Recovered or not reported anymore', ended),
+            ('Open at the end', len(cases) - ended))
+
+
+def shift(cases, coverage, since, until, rules, settings, actions):
     ended = [case for case in cases if case['ended']]
     still_open = [case for case in cases if not case['ended']]
-    acknowledged = [case for case in cases if case['acknowledged'] and
-                    case['acknowledged'][1] >= since and case['acknowledged'][1] > case['observed']]
-    summary = (('Open at the beginning', len(cases) - len(came)),
-               ('New', sum(case['new'] for case in came)),
-               ('First seen, may be older', sum(not case['new'] for case in came)),
-               ('Acknowledged', len(acknowledged)),
-               ('Status changes', sum(moment >= since for case in cases for moment, _ in case['states'][1:])),
-               ('Changed messages', sum(moment >= since for case in cases for moment in case['revisions'])),
-               ('Recovered or not reported anymore', len(ended)),
-               ('Open at the end', len(still_open)))
 
     def list_cases(title, found, *others):
         found = sorted(found, key=lambda case: (get_priority(case, rules), case['start'], get_alert(case)))
@@ -256,7 +274,7 @@ def shift(cases, coverage, since, until, rules, settings, actions):
     return 'Shift report', [
         'Open at the beginning + new + first seen - recovered = open at the end.',
         'The priority follows the current rules and the worst status.'], [
-        make_table('Summary', ('What', 'Number'), summary),
+        make_table('Summary', ('What', 'Number'), summarize(cases, since)),
         list_cases('Open at the end', still_open,
                    ('Acknowledged', lambda case: 'yes' if case['acknowledged'] else 'no'),
                    ('Downtime', lambda case: 'yes' if case['downtimes'] and case['downtimes'][-1][1] is None else 'no')),
@@ -278,12 +296,11 @@ def make_report(history, kind, since, until, monitor, conf):
     title, notes, tables = REPORTS[kind](history.cases(since, until, monitor), coverage, since, until,
                                          load_rules(conf.priority_rules), get_settings(conf),
                                          history.actions(since, until, monitor) if kind == 'shift' else ())
-    observed = sum(total(spans) for spans in coverage.values())
     return {'title': title,
             'period': f'{format_minute(since)} to {format_minute(until)}',
             'time_zone': format_zone(until),
             'generated': format_minute(time.time()),
             'monitor': monitor or 'All monitors',
-            'coverage': percent(observed, (until - since) * len(coverage)) if coverage else 'nothing observed',
+            'coverage': describe_coverage(coverage, since, until),
             'notes': notes,
             'tables': tables + [observed_table(coverage, since, until)]}

@@ -72,6 +72,8 @@ class Dialog(QObject):
     VOLATILE_WIDGETS = {}
     # names of widgets and their defaults
     WIDGET_NAMES = {}
+    # window which stays open while this dialog is shown and must not cover it
+    opener = None
     # style stuff used by settings dialog for servers/actions listwidget
     GRAY = QBrush(Qt.GlobalColor.gray)
 
@@ -128,7 +130,9 @@ class Dialog(QObject):
             # reshown while already being modal, keep what was set before
             return
         # the statusbar and the systray popup stay on top of everything, dialogs should not inherit that
-        if below is None and (conf.windowed or conf.fullscreen):
+        if below is None and self.opener is not None and self.opener.isVisible():
+            below = self.opener
+        elif below is None and (conf.windowed or conf.fullscreen):
             below = self.main_window
         # make sure there is a native window to work with
         self.window.winId()

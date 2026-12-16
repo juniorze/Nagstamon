@@ -29,6 +29,7 @@ from Nagstamon.qui.dialogs.server import DialogServer
 from Nagstamon.qui.dialogs.server_missing import DialogServerMissing
 from Nagstamon.qui.dialogs.settings import DialogSettings
 from Nagstamon.qui.dialogs.history import DialogHistory
+from Nagstamon.qui.dialogs.dashboard import DialogDashboard
 from Nagstamon.qui.dialogs.priority import DialogPriority
 from Nagstamon.qui.dialogs.reports import DialogReports
 from Nagstamon.qui.dialogs.snooze import DialogSnooze, DialogSnoozed
@@ -58,6 +59,7 @@ class Dialogs(QObject):
     history = None
     priority = None
     reports = None
+    dashboard = None
     weblogin = None
     windows = list()
 
@@ -119,6 +121,19 @@ class Dialogs(QObject):
         self.windows.append(self.reports.window)
         # one modal window after the other
         self.reports.alert_wanted.connect(self.show_alert_history)
+
+    def initialize_dialog_dashboard(self, dialog):
+        # blocks nothing, so it is not one of the windows which keep the popup from being shown
+        self.dashboard = dialog
+        self.dashboard.alert_wanted.connect(self.show_dashboard_alert)
+        self.priority.changed.connect(self.dashboard.expect_news)
+        self.settings.changed.connect(self.dashboard.refresh)
+
+    @Slot(str, str, str)
+    def show_dashboard_alert(self, monitor, host, service):
+        self.history.opener = self.dashboard.window
+        self.show_alert_history(monitor, host, service)
+        self.history.opener = None
 
     @Slot(str, str, str)
     def show_alert_history(self, monitor, host, service):
@@ -206,6 +221,7 @@ dialogs.initialize_dialog_downtime(DialogDowntime())
 dialogs.initialize_dialog_history(DialogHistory())
 dialogs.initialize_dialog_priority(DialogPriority())
 dialogs.initialize_dialog_reports(DialogReports())
+dialogs.initialize_dialog_dashboard(DialogDashboard())
 dialogs.initialize_dialog_snooze(DialogSnooze())
 dialogs.initialize_dialog_snoozed(DialogSnoozed())
 dialogs.initialize_dialog_submit(DialogSubmit())

@@ -110,6 +110,14 @@ Nagstamon only knows what it has seen while it was running. Every report tells h
 
 **Export...** writes CSV, JSON or PDF. Messages and comments are never part of a report, but host and service names are.
 
+## Dashboard
+
+Choose **Dashboard...** in the main menu. It is a window of its own which can stay open beside the others.
+
+- **Now** counts the same alerts as the main window, after every refresh. Click on a priority or a status to list only these alerts, click again to list all, and click on an alert to see its events. *Not handled* are alerts which are neither acknowledged nor in a downtime. A `?` means that the monitor did not deliver any valid data yet.
+- **History** summarizes the chosen period with the same numbers as the reports. It is updated every 5 minutes and with **Refresh**.
+- **By weekday and hour** shows when new alerts were seen or acknowledged, in local time or UTC. `-` means that Nagstamon was not observing at that time, which is not the same as no alert; `*` means that it observed only a part of it.
+
 ## Priority and SLA
 
 Both columns are off by default. Switch on **Priority** and **SLA** in **Settings → Columns**, and define them in **Settings → Priority and SLA**.

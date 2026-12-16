@@ -109,6 +109,11 @@ class MenuContext(MenuAtCursor):
         self.action_recheck.triggered.connect(self.parent_statuswindow.recheck_all)
         self.addAction(self.action_recheck)
 
+        self.action_dashboard = QAction('Dashboard...', self)
+        self.action_dashboard.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_dashboard.triggered.connect(self.parent_statuswindow.injected_dialogs.dashboard.show_all)
+        self.addAction(self.action_dashboard)
+
         self.action_history = QAction('History...', self)
         self.action_history.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_history.triggered.connect(self.parent_statuswindow.injected_dialogs.history.show_all)

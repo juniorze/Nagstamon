@@ -173,3 +173,16 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **PDF:** gerado pelo Qt, sem dependência nova.
 - **Alternativas recusadas:** regra que dá o P direto; prazos de exemplo já ligados; só 24x7; turnos cadastrados.
 - **Consequência:** relatórios antigos usam as regras de hoje e o pior estado do alerta, enquanto a coluna usa o estado atual. Prioridade e SLA não geram notificação.
+
+## D28 — Dashboard e heatmap (2026-12-16)
+- **Contexto:** pacote 5D. Os indicadores estavam espalhados entre a tabela e os relatórios.
+- **Decisão, escolhida pelo dono:**
+  - **Atualização:** alertas ativos a cada coleta; histórico a cada 5 minutos e em *Refresh*.
+  - **Clique:** lista dentro do dashboard, sem mexer na tabela principal.
+  - **Heatmap:** alertas novos e reconhecimentos.
+- **Decisão técnica:**
+  - **Janela não modal:** fica aberta ao lado das outras e não conta como diálogo, para não impedir o popup de alertas.
+  - **Fonte:** os ativos são as linhas da tabela, sem o efeito da pesquisa; snooze e filtros valem. Monitor sem nenhum dado válido mostra `?`, não zero.
+  - **Períodos:** semanas inteiras, para cada dia da semana pesar igual.
+- **Alternativas recusadas:** atualizar só ao clicar; filtrar a tabela principal; métrica de tempo em alerta.
+- **Consequência:** monitor oculto por um workspace continua contado, como já ocorre na barra de estado.

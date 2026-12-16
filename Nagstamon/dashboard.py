@@ -1,0 +1,133 @@
+# encoding: utf-8
+
+# Nagstamon - Nagios status monitor for your desktop
+# Copyright (C) 2008-2026 Henri Wahl <henri@nagstamon.de> et al.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+
+"""
+Numbers of the dashboard: the alerts of this moment and a summary of the local history
+
+Whatever is taken from the history is made by the functions of the reports, so both tell the same.
+
+No GUI imports here: this module must stay importable without Qt.
+"""
+
+from collections import Counter, namedtuple
+from datetime import datetime, timezone
+from functools import lru_cache
+import math
+
+from Nagstamon.alert_cases import is_exact
+from Nagstamon.helpers import STATES
+from Nagstamon.priority import decide, load_rules
+from Nagstamon.reports import describe_coverage, find_acknowledged, recurrence, response, summarize
+from Nagstamon.sla import get_settings
+
+HOUR = 3600
+ZONES = {'local': None, 'utc': timezone.utc}
+
+# handled is acknowledged or in downtime
+Alert = namedtuple('Alert', ('monitor', 'host', 'service', 'status', 'priority', 'handled'))
+
+
+# --- active alerts
+
+@lru_cache(20000)
+def get_priority(rules, monitor, host, service, status):
+    """
+    rules as they are configured - most alerts stay the same from one collection to the next
+    """
+    return decide(load_rules(rules), monitor, host, service, status)[0]
+
+
+def count_alerts(alerts):
+    return {**{kind: Counter(getattr(alert, kind) for alert in alerts) for kind in ('status', 'priority', 'monitor')},
+            'unhandled': Counter(alert.monitor for alert in alerts if not alert.handled)}
+
+
+def get_severity(status):
+    return STATES.index(status) if status in STATES else len(STATES)
+
+
+def pick(alerts, group):
+    """
+    alerts of a group like ('status', 'CRITICAL') or all of them, the most important ones first
+    """
+    return sorted((alert for alert in alerts if group is None or getattr(alert, group[0]) == group[1]),
+                  key=lambda alert: (alert.priority, alert.handled, -get_severity(alert.status), alert[:3]))
+
+
+# --- heatmap
+
+def get_cell(moment, zone):
+    time = datetime.fromtimestamp(moment, zone)
+    return time.weekday(), time.hour
+
+
+def split_hours(begin, end, zone):
+    """
+    weekday and hour with the seconds of every hour between two times - steps are made in real time, so an hour may be
+    missing or come twice when the clock changes
+    """
+    while begin < end:
+        time = datetime.fromtimestamp(begin, zone)
+        stop = min(end, begin + HOUR - time.minute * 60 - time.second - time.microsecond / 1e6)
+        if stop <= begin:
+            # too close to the next hour to be represented
+            stop = min(end, math.floor(begin) + 1)
+        yield (time.weekday(), time.hour), stop - begin
+        begin = stop
+
+
+def make_heatmap(moments, unknown, coverage, since, until, zone):
+    """
+    number and observed part of every hour of the week, None if it does not belong to the period - unknown is the
+    number of those which nobody knows the hour of
+    """
+    numbers = Counter(get_cell(moment, zone) for moment in moments)
+    possible, observed = Counter(), Counter()
+    for cell, seconds in split_hours(since, until, zone):
+        possible[cell] += seconds * max(len(coverage), 1)
+    for spans in coverage.values():
+        for begin, end in spans:
+            for cell, seconds in split_hours(begin, end, zone):
+                observed[cell] += seconds
+    cells = [[{'number': numbers[day, hour],
+               'observed': round(observed[day, hour] / possible[day, hour], 4) if possible[day, hour] else None}
+              for hour in range(24)] for day in range(7)]
+    return {'cells': cells, 'unknown': unknown}
+
+
+# --- history
+
+def make_overview(history, since, until, monitor, conf):
+    """
+    conf has the rules for the priority and the targets
+    """
+    coverage = history.coverage(since, until, monitor)
+    cases = history.cases(since, until, monitor)
+    arguments = cases, coverage, since, until, load_rules(conf.priority_rules), get_settings(conf), ()
+    new = [case for case in cases if case['observed'] >= since and case['new']]
+    acknowledged = find_acknowledged(cases, since)
+    moments = {'new': [case['observed'] for case in new if case['seen_begin']],
+               'acknowledged': [case['acknowledged'][1] for case in acknowledged if is_exact(case['acknowledged'])]}
+    numbers = {'new': len(new), 'acknowledged': len(acknowledged)}
+    return {'coverage': describe_coverage(coverage, since, until),
+            'numbers': dict(summarize(cases, since)),
+            'response': response(*arguments)[2][0],
+            'ranking': recurrence(*arguments)[2][0],
+            'heatmaps': {(metric, name): make_heatmap(found, numbers[metric] - len(found), coverage, since, until, zone)
+                         for metric, found in moments.items() for name, zone in ZONES.items()}}

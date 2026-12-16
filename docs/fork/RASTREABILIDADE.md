@@ -65,7 +65,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B22 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
 | B23 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
 | B24 | B-055 Ranking de recorrência | 5B | IMPLEMENTADO |  |
-| B25 | B-056 Heatmap de ocorrências | 5D | PROPOSTO |  |
+| B25 | B-056 Heatmap de ocorrências | 5D | IMPLEMENTADO |  |
 | B26 | B-057 Relatório de turno | 5C | IMPLEMENTADO |  |
 | B27 | B-058 Exportação CSV, JSON e PDF | 5C | IMPLEMENTADO |  |
 | B28 | B-059 Disponibilidade por serviço | 5C | IMPLEMENTADO |  |
@@ -135,7 +135,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T18 | B-046 Padrão de UX incremental | 4A | IMPLEMENTADO |  |
 | T19 | B-048 Modelo canônico mínimo de eventos | 5A | IMPLEMENTADO |  |
 | T20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO |  |
-| T21 | B-060 Dashboard operacional opcional | 5D | PROPOSTO |  |
+| T21 | B-060 Dashboard operacional opcional | 5D | IMPLEMENTADO |  |
 | T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | PROPOSTO |  |
 | T23 | B-010 Webhook de transições | 6B | PROPOSTO |  |
 | T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
