@@ -42,7 +42,7 @@ from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
-from Nagstamon.history import get_history
+from Nagstamon.history import GAP_SECONDS, get_history
 from Nagstamon.http_session import (MonitorSession,
                                     polling,
                                     RetryLater)
@@ -1331,6 +1331,8 @@ class GenericServer:
             history.pause()
             return []
         history.days, history.megabytes = conf.history_days, conf.history_megabytes
+        # nobody is missed as long as it is just the next collection
+        history.gap = max(GAP_SECONDS, 2.5 * int(conf.update_interval_seconds))
         return history.observe(self.name, self.new_hosts)
 
     def get_events_to_renew(self, revised):

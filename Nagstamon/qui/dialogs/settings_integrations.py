@@ -72,6 +72,7 @@ from Nagstamon.qui.qt import (QApplication,
                               QTimeEdit,
                               QVBoxLayout,
                               QWidget)
+from Nagstamon.qui.widgets.settings_priority import PrioritySettings
 from Nagstamon.servers import servers
 from Nagstamon.shortcuts import find_problem, load_shortcuts, save_shortcuts, SHORTCUTS
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
@@ -334,6 +335,10 @@ class IntegrationSettings:
         history_layout.addRow(self.history_state)
         window.tabs.addTab(self.history_tab, 'History')
 
+        # --- Priority and SLA tab ---
+        self.priority = PrioritySettings()
+        window.tabs.addTab(self.priority, 'Priority and SLA')
+
         # --- Integrations tab ---
         tab = QWidget()
         tab.setObjectName('tab_integrations')
@@ -475,6 +480,7 @@ class IntegrationSettings:
         self.notify_message_change.setChecked(conf.notify_message_change is True)
         self.notify_message_change.setEnabled(conf.history_enabled is True)
         self.show_history_state()
+        self.priority.load()
         self.duration_filter.load()
         self.attempt_filter.load()
 
@@ -600,6 +606,10 @@ class IntegrationSettings:
                                 f'The shortcut for "{SHORTCUTS[key][0]}" can not be used: {problem}.')
             return False
 
+        if not self.priority.validate():
+            self.window.tabs.setCurrentWidget(self.priority)
+            return False
+
         rule = self.downtime_rule()
         if rule.enabled and (not rule.server or not rule.services or rule.start == rule.end):
             self.window.tabs.setCurrentWidget(self.automation_tab)
@@ -644,6 +654,7 @@ class IntegrationSettings:
         conf.history_days = self.history_days.value()
         conf.history_megabytes = self.history_megabytes.value()
         conf.notify_message_change = self.notify_message_change.isChecked()
+        self.priority.save()
         self.duration_filter.save()
         self.attempt_filter.save()
         conf.agent_api_enabled = self.mcp_enabled.isChecked()

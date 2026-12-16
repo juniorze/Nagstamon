@@ -13,16 +13,18 @@ import pytest
 
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
-# comments need extra requests, so they have to be asked for
-DEFAULT = [(key, key != 'comment') for key in COLUMNS]
+# comments need extra requests and the others rules of the user, so they have to be asked for
+DEFAULT = [(key, key not in ('comment', 'priority', 'sla')) for key in COLUMNS]
 
 
 def test_default_and_round_trip():
     assert load_columns('') == DEFAULT
     # a configuration made before there were comments stays as it was
     assert ('comment', False) in load_columns('status,-attempt,host')
+    # new columns come where they belong
+    assert load_columns('status,host')[:3] == [('status', True), ('priority', False), ('sla', False)]
     columns = load_columns('status,-attempt,host')
-    assert columns[:3] == [('status', True), ('attempt', False), ('host', True)]
+    assert [key for key, _ in columns if key in ('status', 'attempt', 'host')] == ['status', 'attempt', 'host']
     assert {key for key, _ in columns} == set(COLUMNS)
     assert load_columns(save_columns(columns)) == columns
 
@@ -83,7 +85,7 @@ def expect(order):
 def shown():
     header = table.header()
     logical = [header.logicalIndex(i) for i in range(header.count())]
-    return [c for c in logical if not header.isSectionHidden(c) and c != 11]
+    return [c for c in logical if not header.isSectionHidden(c) and c != 13]
 
 statuswindow.show()
 worker.fill_data_array(worker.sort_column, worker.sort_order)

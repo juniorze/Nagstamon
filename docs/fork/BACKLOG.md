@@ -486,7 +486,7 @@ Fase 2E · P1 · M · IMPLEMENTADO
 ## Fase 3A — Testes, CI e cadeia de suprimentos
 
 ### B-003 — CI executar os testes do fork
-Fase 3A · P1 · M · A VERIFICAR
+Fase 3A · P1 · M · PARCIAL
 - **Problema:** o workflow usa `unittest`, que não coleta testes no estilo `pytest`. Ele também publica imagens no registro do projeto oficial, o que pode falhar no fork.
 - **Comportamento esperado:** o CI do fork roda a mesma suíte usada localmente, com permissões mínimas.
 - **Limites:** fora do escopo: publicar pacotes ou releases.
@@ -496,7 +496,7 @@ Fase 3A · P1 · M · A VERIFICAR
 - **Risco de regressão:** baixo; não altera o aplicativo.
 - **Aceite:** a contagem de testes do CI confere com a local, descontados os pulos documentados por plataforma.
 - **Testes futuros:** execução do workflow em branch.
-- **Evidência:** `.github/workflows/build-release-latest.yml`. Nenhuma execução apareceu na consulta de 2026-12-13.
+- **Evidência:** `fork-ci.yml`. Primeira execução em 2026-12-16 (commit `0c1c3bcd`): auditoria aprovada; testes com 986 aprovados, 1 pulado e 1 falha, um teste que pesquisava o histórico antes de o disco terminar. O teste foi corrigido; falta uma execução toda verde.
 - **Complemento do catálogo:** inclui lint existente, `pip check`, varredura de CVEs e revisão das actions, com fixtures determinísticas. Falha crítica derruba o pipeline; pulos são documentados; testes não mudam para esconder erro.
 - **Origem:** T16
 
@@ -886,7 +886,7 @@ Fase 5A · P1 · M · PARCIAL
 ## Fase 5B — Recorrência
 
 ### B-055 — Ranking de recorrência
-Fase 5B · P1 · S · PROPOSTO
+Fase 5B · P1 · S · IMPLEMENTADO
 - **Problema:** não se vê o que mais reincide.
 - **Comportamento esperado:** ranking por host, serviço e sistema, por período e ambiente.
 - **Limites:** conta ocorrências, não coletas nem revisões.
@@ -896,13 +896,13 @@ Fase 5B · P1 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** total reproduzível a partir dos eventos.
 - **Testes futuros:** reaparições, revisões e período parcial.
-- **Evidência:** a contagem por alerta existe; o ranking não.
+- **Evidência:** relatório *Recurrence* em `reports.py`, com acesso aos eventos, e `tests/test_reports.py`. "Sistema" e "ambiente" são o monitor, até existir o catálogo (B-091).
 - **Origem:** B24 · Estudo: RM04
 
 ## Fase 5C — Prioridade, SLA, tempos e relatórios
 
 ### B-052 — Prioridade operacional P1–P5
-Fase 5C · P1 · M · PROPOSTO
+Fase 5C · P1 · M · IMPLEMENTADO
 - **Problema:** severidade técnica não expressa impacto no negócio.
 - **Comportamento esperado:** prioridade por impacto e urgência, com regra e ajuste manual justificado.
 - **Limites:** a severidade original não muda.
@@ -912,11 +912,11 @@ Fase 5C · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; confusão com severidade.
 - **Aceite:** `WARNING` pode superar `CRITICAL` por regra, com motivo visível.
 - **Testes futuros:** matriz de regras e ajuste manual.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `priority.py`, `alert_ranking.py`, `qui/dialogs/priority.py` e `tests/test_priority_sla.py`. Ajuste manual em `alert_marks.json`, com justificativa, até o alerta acabar.
 - **Origem:** B14 · Estudo: RM06
 
 ### B-053 — Contagem regressiva de SLA
-Fase 5C · P1 · L · PROPOSTO
+Fase 5C · P1 · L · IMPLEMENTADO
 - **Problema:** prazos são controlados fora da ferramenta.
 - **Comportamento esperado:** prazo de reconhecimento e de resolução por prioridade, com calendário, fuso e pausas.
 - **Limites:** downtime não exclui tempo sem regra explícita.
@@ -926,11 +926,11 @@ Fase 5C · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; cálculo errado engana.
 - **Aceite:** prazo, pausa e violação corretos; dado incompleto é mostrado.
 - **Testes futuros:** feriado, virada de horário e lacuna.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `sla.py`, coluna *SLA*, aba *Priority and SLA* e `tests/test_priority_sla.py` (feriado, virada de horário, turno noturno, lacuna e pausa). O fuso é o do computador.
 - **Origem:** B15 · Estudo: RM06, RM09
 
 ### B-054 — MTTA e MTTR
-Fase 5C · P1 · M · PROPOSTO
+Fase 5C · P1 · M · IMPLEMENTADO
 - **Problema:** não há medida do tempo de resposta.
 - **Comportamento esperado:** tempos até o primeiro ACK confirmado e até a recuperação, com fórmula, amostra e cobertura.
 - **Limites:** recuperação, resolução e fechamento são medidas distintas.
@@ -940,11 +940,11 @@ Fase 5C · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** casos sem ACK ou abertos não viram zero; média e mediana visíveis.
 - **Testes futuros:** ciclos múltiplos, abertos e com lacunas.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** relatório *Response times* em `reports.py` e `tests/test_reports.py`. Os cartões no dashboard dependem do B-060 (5D).
 - **Origem:** B22, B23 · Estudo: RM06
 
 ### B-057 — Relatório de turno
-Fase 5C · P1 · M · PROPOSTO
+Fase 5C · P1 · M · IMPLEMENTADO
 - **Problema:** o resumo do turno é montado à mão.
 - **Comportamento esperado:** abertos, novos, reconhecidos, resolvidos, mudanças, pendências e automações do intervalo.
 - **Limites:** dados sensíveis minimizados.
@@ -954,11 +954,11 @@ Fase 5C · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** totais conferem com filtros e cobertura.
 - **Testes futuros:** intervalo com lacuna e sem eventos.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** *Reports → Shift report*, com prévia, e `tests/test_reports.py` (os totais fecham). Mensagens e comentários não entram.
 - **Origem:** B26 · Estudo: RM09, RM11
 
 ### B-058 — Exportação CSV, JSON e PDF
-Fase 5C · P2 · M · PROPOSTO
+Fase 5C · P2 · M · IMPLEMENTADO
 - **Problema:** só é possível copiar texto.
 - **Comportamento esperado:** exportar os dados permitidos, com filtros, fuso e data de geração.
 - **Limites:** sem segredos; PDF só se a dependência for aprovada.
@@ -968,11 +968,11 @@ Fase 5C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; vazamento de dados.
 - **Aceite:** CSV protegido contra fórmulas; falha não deixa arquivo incompleto como válido.
 - **Testes futuros:** campos hostis fictícios, disco cheio e acentos.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `report_files.py` e `to_pdf()` em `qui/dialogs/reports.py`, com o próprio Qt, sem dependência nova.
 - **Origem:** B27 · Estudo: RM08, RM19
 
 ### B-059 — Disponibilidade por serviço
-Fase 5C · P2 · M · PROPOSTO
+Fase 5C · P2 · M · IMPLEMENTADO
 - **Problema:** não há indicador de disponibilidade.
 - **Comportamento esperado:** percentual por período, com fórmula, exclusões, lacunas e fonte.
 - **Limites:** não é SLA oficial quando a observação local é incompleta.
@@ -982,7 +982,7 @@ Fase 5C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; uso indevido do número.
 - **Aceite:** cobertura sempre exibida junto do valor.
 - **Testes futuros:** manutenção, lacuna e período sem dados.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** relatório *Availability* em `reports.py` e `tests/test_reports.py` (manutenção, lacuna e UNKNOWN). Só lista quem teve alerta no período.
 - **Origem:** B28 · Estudo: RM06, RM08
 
 ## Fase 5D — Agregações e dashboard

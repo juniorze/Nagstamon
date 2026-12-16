@@ -22,11 +22,14 @@ from Nagstamon.alert_text import tooltip
 from Nagstamon.history import format_time
 from Nagstamon.qui.constants import (HEADERS_HEADERS,
                                      OCCURRENCES_COLUMN,
+                                     PRIORITY_COLUMN,
                                      ROW_BACKGROUND_COLOR,
                                      ROW_PINNED,
+                                     ROW_REASON,
                                      ROW_UPDATED,
                                      ROW_TEXT_COLOR,
-                                     SEARCH_COLUMNS)
+                                     SEARCH_COLUMNS,
+                                     SLA_COLUMN)
 from Nagstamon.qui.globals import font_icons, qbrushes
 from Nagstamon.qui.qt import (QAbstractTableModel,
                               Qt,
@@ -185,6 +188,8 @@ class Model(QAbstractTableModel):
                     hours = window_hours(conf.alert_occurrence_hours)
                     return f'Occurrences in the last {hours} h'
                 row = self.data_array[index.row()]
+                if index.column() in (PRIORITY_COLUMN, SLA_COLUMN) and row[ROW_REASON]:
+                    return tooltip(row[0], row[2], row[ROW_REASON])
                 note = f'Message changed at {format_time(row[ROW_UPDATED])}' if row[ROW_UPDATED] else ''
                 return tooltip(row[0], row[2], row[8], note)
             else:

@@ -54,21 +54,21 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B11 | B-040 Fixar alertas | 4B | IMPLEMENTADO |  |
 | B12 | B-041 Snooze local | 4B | IMPLEMENTADO |  |
 | B13 | B-099 Responsável pelo incidente | 8C | PROPOSTO |  |
-| B14 | B-052 Prioridade operacional P1–P5 | 5C | PROPOSTO |  |
-| B15 | B-053 Contagem regressiva de SLA | 5C | PROPOSTO |  |
+| B14 | B-052 Prioridade operacional P1–P5 | 5C | IMPLEMENTADO |  |
+| B15 | B-053 Contagem regressiva de SLA | 5C | IMPLEMENTADO |  |
 | B16 | B-042 Painel de detalhes do alerta | 4B | IMPLEMENTADO |  |
 | B17 | B-090 Árvore de serviços | 4C | PROPOSTO | nível de sistema depende de B-091 |
 | B18 | B-061 Comparação de métricas sob demanda | 4C | PROPOSTO |  |
 | B19 | B-045 Atalhos configuráveis | 4B | IMPLEMENTADO |  |
 | B20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO | T20 detalha o armazenamento |
 | B21 | B-051 Timeline do incidente | 5A | PARCIAL |  |
-| B22 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
-| B23 | B-054 MTTA e MTTR | 5C | PROPOSTO | MTTA e MTTR num só item |
-| B24 | B-055 Ranking de recorrência | 5B | PROPOSTO |  |
+| B22 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
+| B23 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
+| B24 | B-055 Ranking de recorrência | 5B | IMPLEMENTADO |  |
 | B25 | B-056 Heatmap de ocorrências | 5D | PROPOSTO |  |
-| B26 | B-057 Relatório de turno | 5C | PROPOSTO |  |
-| B27 | B-058 Exportação CSV, JSON e PDF | 5C | PROPOSTO |  |
-| B28 | B-059 Disponibilidade por serviço | 5C | PROPOSTO |  |
+| B26 | B-057 Relatório de turno | 5C | IMPLEMENTADO |  |
+| B27 | B-058 Exportação CSV, JSON e PDF | 5C | IMPLEMENTADO |  |
+| B28 | B-059 Disponibilidade por serviço | 5C | IMPLEMENTADO |  |
 | B29 | B-062 Indicadores de automação | 8B | PROPOSTO | depende do histórico de execução |
 | B30 | B-072 Jira | 6C | PROPOSTO |  |
 | B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
@@ -130,7 +130,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T13 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | separadores de nome já tratados |
 | T14 | B-012 Dynatrace: ciclo de vida e ações | 6A | A VERIFICAR |  |
 | T15 | B-008 Empacotamento Qt e som no executável | 3B | A VERIFICAR |  |
-| T16 | B-003 CI executar os testes do fork | 3A | A VERIFICAR |  |
+| T16 | B-003 CI executar os testes do fork | 3A | PARCIAL |  |
 | T17 | B-030 Distribuição rastreável e rollback | 3B | PROPOSTO |  |
 | T18 | B-046 Padrão de UX incremental | 4A | IMPLEMENTADO |  |
 | T19 | B-048 Modelo canônico mínimo de eventos | 5A | IMPLEMENTADO |  |

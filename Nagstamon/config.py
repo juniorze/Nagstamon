@@ -187,6 +187,11 @@ class Config:
         self.history_megabytes = 200
         # notify if only the message of an alert changed
         self.notify_message_change = False
+        # rules for the priority and targets with their service hours, see Nagstamon/priority.py and sla.py
+        self.priority_rules = ''
+        self.sla_targets = ''
+        self.sla_calendar = ''
+        self.sla_pause_downtime = False
         self.default_sort_field = 'status'
         self.default_sort_order = 'descending'
         # order of alerts being equal in the default sort field - newest first

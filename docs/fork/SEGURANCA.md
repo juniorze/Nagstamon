@@ -60,7 +60,7 @@ Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de
 | Origem, replay, frequência e entrada | atendido | B-018 |
 | MCP e Telegram na mesma política | parcial | compartilham a validação e o estado da fonte; cada canal tem a sua chave de acesso |
 | Validar alvo, duração e resultado | atendido | B-002, B-021, `tests/test_action_results.py` |
-| Auditoria sem segredos | atendido | `agent_actions.log`, `automation.log`; textos do `alert_history.sqlite3` também são mascarados |
+| Auditoria sem segredos | atendido | `agent_actions.log`, `automation.log`; textos do `alert_history.sqlite3` também são mascarados; relatórios exportados não levam mensagens nem comentários, e o CSV neutraliza fórmulas |
 | Scripts: argumentos, tempo, saída e concorrência | atendido | B-020 |
 | Scripts: lista de caminhos e ambiente mínimo | parcial | disponíveis, mas opcionais, para preservar automações existentes |
 | Circuit breaker, `dry_run` e idempotência | não atendido | B-112, B-011, B-028 |

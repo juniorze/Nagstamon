@@ -25,17 +25,17 @@ No GUI imports here: this module must stay importable without Qt.
 """
 
 # flag icons (acknowledged, downtime, new...) always accompany the column they belong to
-COLUMNS = ('host', 'service', 'status', 'last_check', 'duration', 'attempt',
+COLUMNS = ('host', 'service', 'status', 'priority', 'sla', 'last_check', 'duration', 'attempt',
            'status_information', 'alert_occurrences', 'comment')
 
-# columns which have to be asked for because they need extra requests to the monitor
-HIDDEN_BY_DEFAULT = ('comment',)
+# columns which have to be asked for: comments need extra requests to the monitor, the others rules of the user
+HIDDEN_BY_DEFAULT = ('comment', 'priority', 'sla')
 
 
 def load_columns(text):
     """
     list of (key, visible) with every known column exactly once - unknown keys are dropped and
-    columns missing in the stored value are appended, so older and newer configs stay usable
+    columns missing in the stored value follow the one they follow by default, so older and newer configs stay usable
     """
     columns = {}
     for part in str(text or '').split(','):
@@ -43,12 +43,15 @@ def load_columns(text):
         key = part.lstrip('-')
         if key in COLUMNS and key not in columns:
             columns[key] = not part.startswith('-')
-    for key in COLUMNS:
-        columns.setdefault(key, key not in HIDDEN_BY_DEFAULT)
+    order = list(columns)
+    for number, key in enumerate(COLUMNS):
+        if key not in columns:
+            columns[key] = key not in HIDDEN_BY_DEFAULT
+            order.insert(order.index(COLUMNS[number - 1]) + 1 if number else 0, key)
     # a table without any column would be useless
     if not any(columns.values()):
         return [(key, key not in HIDDEN_BY_DEFAULT) for key in COLUMNS]
-    return list(columns.items())
+    return [(key, columns[key]) for key in order]
 
 
 def save_columns(columns):

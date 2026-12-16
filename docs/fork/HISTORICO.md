@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Pacote 5B (B-055):**
+  - **Recorrência:** ranking por alerta, host, serviço e monitor. Conta reaparições, nunca coletas, mudanças de estado ou mensagens; alerta que já existia quando a observação começou fica de fora, com aviso. O clique no host abre os eventos.
+  - **Cobertura:** o histórico passa a guardar quando cada monitor foi observado. Todo relatório mostra o percentual e as lacunas. O banco migra sozinho, com cópia; o tempo anterior à migração conta como não observado.
+- **Pacote 5C (B-052 a B-054, B-057 a B-059):**
+  - **Prioridade:** coluna opcional P1 a P5, por impacto (regras do usuário) e urgência (severidade). Ajuste manual com justificativa obrigatória, até o alerta acabar. A severidade não muda, nem as notificações.
+  - **SLA:** coluna opcional com o tempo restante para reconhecer e resolver, por prioridade, 24x7 ou no horário de atendimento, com feriados. Sem prazo definido, não há contagem. Downtime só pausa por opção.
+  - **Relatórios:** janela *Reports* com turno, recorrência, tempos de resposta (média e mediana) e disponibilidade, em período livre. Exporta CSV, JSON e PDF, sem mensagens nem comentários.
+  - **Validação:** suíte completa (1056 aprovados, 1 pulado). Com 30 mil incidentes simulados em 90 dias, cada relatório leva de 2 a 7 segundos, fora da thread da janela. Capturas nos temas NOC e clássico e um PDF conferidos. Não executados: teste manual do dono e monitores reais.
+- **Primeira execução do CI:** auditoria aprovada e 1 falha em 988 testes. A causa era o teste `test_search_dialog`, que não esperava a gravação num disco lento; reproduzida e corrigida no teste.
 - **Pacote 5A (B-048 a B-051):**
   - **Histórico:** banco local com início, mudanças, reconhecimento, downtime, ações e fim de cada alerta. Continua após reiniciar, sem duplicar; arquivo corrompido é separado e recriado, com aviso.
   - **Timeline:** seção no painel de detalhes, com o horário do monitor e o da observação, autor e resultado das ações e intervalos não observados. Tratativas e chamados ainda não existem no aplicativo.

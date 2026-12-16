@@ -40,6 +40,13 @@ def get_name(host, service):
     return f'{host}: {service}' if service else host
 
 
+def list_names(alerts):
+    names = [get_name(host, service)[:MAX_NAME_LENGTH] for host, service, *_ in alerts]
+    if len(names) > MAX_NAMES:
+        names[MAX_NAMES - 1:] = [f'... and {len(names) - MAX_NAMES + 1} more']
+    return '\n'.join(names)
+
+
 class DialogSnooze(Dialog):
     """
     hide alerts for a while, only in this Nagstamon
@@ -62,10 +69,7 @@ class DialogSnooze(Dialog):
         alerts are (host, service, status)
         """
         self.server, self.alerts = server, alerts
-        names = [get_name(host, service)[:MAX_NAME_LENGTH] for host, service, _ in alerts]
-        if len(names) > MAX_NAMES:
-            names[MAX_NAMES - 1:] = [f'... and {len(names) - MAX_NAMES + 1} more']
-        self.window.label_alerts.setText('\n'.join(names))
+        self.window.label_alerts.setText(list_names(alerts))
         critical = sum(is_critical(status) for _, _, status in alerts)
         self.window.label_warning.setText(f'Attention: {critical} of {len(alerts)} alerts are critical. '
                                           'You will not be notified about them while they are snoozed.')

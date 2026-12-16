@@ -516,6 +516,11 @@ def compare_status_information(item):
     return item.lower()
 
 
+def compare_priority(item):
+    # without priority at the end
+    return item or 'P9'
+
+
 def webbrowser_open(url):
     """
         decide if default or custom browser is used for various tasks
@@ -582,7 +587,9 @@ SORT_COLUMNS_FUNCTIONS = {0: compare_host,
         8: compare_status_information,
         9: int,
         10: compare_status_information,
-        11: compare_status_information}
+        11: compare_priority,
+        12: float,
+        13: compare_status_information}
 
 
 # date formats of the Nagios/Icinga CGIs (date_format = us, euro, iso8601, strict-iso8601) and of Zabbix

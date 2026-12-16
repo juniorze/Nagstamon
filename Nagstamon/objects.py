@@ -36,6 +36,8 @@ class GenericObject:
         self.updated_at = 0
         # only filled for the table
         self.comment = ''
+        # filled by the table, see Nagstamon/alert_ranking.py
+        self.priority = self.sla = ''
         self.passiveonly = False
         self.acknowledged = False
         self.notifications_disabled = False

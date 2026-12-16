@@ -26,6 +26,7 @@ from Nagstamon.history import describe, format_time
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_KEYS_COLUMNS,
                                      ROW_PINNED,
+                                     ROW_REASON,
                                      ROW_UPDATED)
 from Nagstamon.qui.qt import (QFormLayout,
                               QGridLayout,
@@ -73,7 +74,7 @@ class DetailsPanel(QWidget):
     """
     never asks the monitor and never takes the focus by itself
     """
-    VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Flags', 'Comment')
+    VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Flags', 'Comment')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -186,10 +187,13 @@ class DetailsPanel(QWidget):
         for name, key in (('Duration', 'duration'), ('Last check', 'last_check'), ('Attempt', 'attempt'),
                           ('Occurrences', 'alert_occurrences'), ('Comment', 'comment')):
             self.values[name].setText(str(row[column[key]]) or '-')
-        # only asked for if the column is shown
-        comments = is_shown(conf.table_columns, 'comment')
-        self.values['Comment'].setVisible(comments)
-        self.form.labelForField(self.values['Comment']).setVisible(comments)
+        # the reason tells the priority and the SLA
+        self.values['Priority'].setText('\n'.join(filter(None, (row[ROW_REASON], row[column['sla']]))) or '-')
+        # only known if the columns are shown
+        for name, keys in (('Comment', ('comment',)), ('Priority', ('priority', 'sla'))):
+            visible = any(is_shown(conf.table_columns, key) for key in keys)
+            self.values[name].setVisible(visible)
+            self.form.labelForField(self.values[name]).setVisible(visible)
         # keep the position while reading
         message = row[column['status_information']]
         if message != self.message.toPlainText():

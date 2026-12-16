@@ -41,6 +41,7 @@ import threading
 import time
 import uuid
 
+from Nagstamon.alert_cases import build_cases, CASE_KINDS
 from Nagstamon.alert_marks import is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES
 from Nagstamon.alert_search import simplify, split_words
@@ -70,6 +71,7 @@ TOO_SLOW = 'The history can not be written fast enough.'
 INCIDENT = ('id', 'monitor', 'site', 'host', 'service', 'native', 'status', 'worst', 'message', 'remembered',
             'revisions', 'updated', 'acknowledged', 'downtime', 'started', 'ended')
 EVENT = ('incident', 'kind', 'observed', 'not_before', 'source_time', 'status', 'previous', 'text', 'author', 'outcome')
+# of the first version
 TABLES = ('events', 'incidents', 'monitors')
 
 # every step leads to the version of its position
@@ -113,10 +115,19 @@ CREATE TABLE events (
     outcome TEXT NOT NULL
 );
 CREATE INDEX events_by_incident ON events(incident, number)
-""",)
+""", """
+CREATE TABLE coverage (
+    monitor TEXT NOT NULL,
+    started REAL NOT NULL,
+    ended REAL NOT NULL
+);
+CREATE INDEX coverage_by_monitor ON coverage(monitor, started)
+""")
+# what belongs to a case, changes of its priority are actions
+CASE_EVENTS = f"(kind IN {CASE_KINDS} OR kind = 'action' AND previous = 'priority')"
 
 ACTIONS = {'acknowledge': 'Acknowledge', 'downtime': 'Downtime', 'recheck': 'Recheck', 'snooze': 'Snooze',
-           'snooze_end': 'End of snooze', 'submit': 'Submit check result'}
+           'snooze_end': 'End of snooze', 'priority': 'Priority', 'submit': 'Submit check result'}
 
 
 class HistoryError(Exception):
@@ -279,6 +290,10 @@ class History:
         self.problem = self.broken = ''
         # monitor: (time of last observation, open incidents)
         self.states = {}
+        # events of open incidents which are needed for their cases, {incident: [event]}
+        self.trails = {}
+        # seconds between two observations after which nobody knows what happened meanwhile
+        self.gap = GAP_SECONDS
         self.lock = threading.RLock()
         # never take the other lock while holding this one
         self.open_lock = threading.Lock()
@@ -354,7 +369,7 @@ class History:
                 return []
             if self.reload:
                 self.reload = False
-                self.states.clear()
+                self.forget_states()
             try:
                 last, known = self.get_state(monitor)
             except (HistoryError, sqlite3.Error, OSError) as error:
@@ -370,9 +385,33 @@ class History:
                 last = None
             still_open, changed, events, revised = compare(monitor, known, items, now, last)
             self.states[monitor] = now, still_open
+            self.follow(events)
             self.mark(items, still_open, now)
             self.put({'monitor': (monitor, now), 'incidents': changed, 'events': events})
             return revised
+
+    def forget_states(self):
+        """
+        the next observation compares with what is stored
+        """
+        self.states.clear()
+        self.trails.clear()
+
+    def follow(self, events):
+        for event in events:
+            if event['kind'] == 'resolved':
+                self.trails.pop(event['incident'], None)
+            elif event['kind'] in CASE_KINDS or event['previous'] == 'priority':
+                self.trails.setdefault(event['incident'], []).append(event)
+
+    def live_case(self, monitor, site, host, service):
+        """
+        what is known about an alert which exists at the moment, None if nothing is
+        """
+        with self.lock:
+            incident = self.states.get(monitor, (None, {}))[1].get((site, host, service))
+            events = incident and self.trails.get(incident['id'])
+            return build_cases(incident, events, self.gap)[-1] if events else None
 
     @staticmethod
     def mark(items, incidents, now):
@@ -391,7 +430,13 @@ class History:
                 found = db.execute('SELECT observed FROM monitors WHERE name = ?', (monitor,)).fetchone()
                 rows = db.execute(f'SELECT {", ".join(INCIDENT)} FROM incidents WHERE monitor = ? AND ended IS NULL',
                                   (monitor,)).fetchall()
+                events = db.execute(f'SELECT {", ".join(EVENT)} FROM events WHERE {CASE_EVENTS} AND incident IN '
+                                    '(SELECT id FROM incidents WHERE monitor = ? AND ended IS NULL) ORDER BY number',
+                                    (monitor,)).fetchall()
             incidents = [read_incident(row) for row in rows]
+            for incident in incidents:
+                self.trails.pop(incident['id'], None)
+            self.follow(dict(zip(EVENT, row)) for row in events)
             self.states[monitor] = (found[0] if found else None,
                                     {(item['site'], item['host'], item['service']): item for item in incidents})
         return self.states[monitor]
@@ -410,6 +455,7 @@ class History:
                                  author=shorten(author), outcome=str(outcome or ''))
                       for (_, *name), incident in self.states[monitor][1].items() if name == [host, service]]
             if events:
+                self.follow(events)
                 self.put({'events': events})
 
     # --- writing
@@ -430,7 +476,7 @@ class History:
         what could not be stored is dropped and the next observation compares with what is stored
         """
         self.problem = problem
-        self.states.clear()
+        self.forget_states()
         while True:
             try:
                 self.jobs.get_nowait()
@@ -461,7 +507,13 @@ class History:
     def write(self, job):
         with closing(self.connect()) as db, db:
             if 'monitor' in job:
-                db.execute('INSERT OR REPLACE INTO monitors VALUES (?, ?)', job['monitor'])
+                name, now = job['monitor']
+                db.execute('INSERT OR REPLACE INTO monitors VALUES (?, ?)', (name, now))
+                # the same span as long as nobody looked away for too long
+                if not db.execute('UPDATE coverage SET ended = ? WHERE rowid = (SELECT rowid FROM coverage WHERE '
+                                  'monitor = ? ORDER BY started DESC LIMIT 1) AND ended BETWEEN ? AND ?',
+                                  (now, name, now - self.gap, now)).rowcount:
+                    db.execute('INSERT INTO coverage VALUES (?, ?, ?)', (name, now, now))
             db.executemany(f'INSERT OR REPLACE INTO incidents ({", ".join(INCIDENT)}) '
                            f'VALUES ({", ".join("?" * len(INCIDENT))})',
                            [to_row(incident, INCIDENT) for incident in job.get('incidents', ())])
@@ -494,7 +546,7 @@ class History:
         switched off - when it gets switched on again the stored state counts
         """
         with self.lock:
-            self.states.clear()
+            self.forget_states()
 
     # --- limits
 
@@ -512,14 +564,17 @@ class History:
                 db.execute('DELETE FROM monitors WHERE observed < ?', (oldest,))
                 db.execute("DELETE FROM events WHERE observed < ? AND kind != 'opened'", (oldest,))
                 self.remove_orphans(db)
+                self.forget_coverage(db, oldest)
             page = db.execute('PRAGMA page_size').fetchone()[0]
             while (db.execute('PRAGMA page_count').fetchone()[0] -
                    db.execute('PRAGMA freelist_count').fetchone()[0]) * page > maximum * 0.9:
                 with db:
                     removed = db.execute('DELETE FROM incidents WHERE id IN (SELECT id FROM incidents '
                                          'WHERE ended IS NOT NULL ORDER BY ended LIMIT '
-                                         '(SELECT COUNT(*) / 10 + 1 FROM incidents))').rowcount
+                                         '(SELECT COUNT(*) / 10 + 1 FROM incidents)) RETURNING ended').fetchall()
                     self.remove_orphans(db)
+                    if removed:
+                        self.forget_coverage(db, max(ended for (ended,) in removed))
                 if not removed:
                     break
             db.execute('PRAGMA incremental_vacuum').fetchall()
@@ -528,6 +583,14 @@ class History:
     @staticmethod
     def remove_orphans(db):
         db.execute('DELETE FROM events WHERE NOT EXISTS (SELECT 1 FROM incidents WHERE id = incident)')
+
+    @staticmethod
+    def forget_coverage(db, until):
+        """
+        times whose alerts were removed must not look like times without alerts
+        """
+        db.execute('DELETE FROM coverage WHERE ended < ?', (until,))
+        db.execute('UPDATE coverage SET started = ? WHERE started < ?', (until, until))
 
     def size(self):
         """
@@ -555,6 +618,47 @@ class History:
     def events(self, identifier):
         return [dict(zip(EVENT, row)) for row in
                 self.read(f'SELECT {", ".join(EVENT)} FROM events WHERE incident = ? ORDER BY number', (identifier,))]
+
+    def coverage(self, since, until, monitor=''):
+        """
+        when the monitors were observed within this time: {monitor: [(begin, end)]}
+        """
+        spans = {}
+        for name, started, ended in self.read(
+                'SELECT monitor, started, ended FROM coverage WHERE started <= ? AND ended >= ? '
+                "AND (? = '' OR monitor = ?) ORDER BY monitor, started", (until, since, monitor, monitor)):
+            spans.setdefault(name, []).append((max(started, since), min(ended, until)))
+        return spans
+
+    def cases(self, since, until, monitor=''):
+        """
+        problems which existed within this time as they were known at its end
+        """
+        condition = "started <= ? AND (ended IS NULL OR ended >= ?) AND (? = '' OR monitor = ?)"
+        values = until, since, monitor, monitor
+        # the messages are not needed and may be long
+        columns = ', '.join('substr(text, 1, 9)' if key == 'text' else key for key in EVENT)
+        with closing(self.connect()) as db:
+            # both answers have to be about the same moment
+            db.execute('BEGIN')
+            incidents = [read_incident(row) for row in db.execute(
+                f'SELECT {", ".join(INCIDENT)} FROM incidents WHERE {condition} ORDER BY started, id', values)]
+            events = {}
+            for row in db.execute(f'SELECT {columns} FROM events WHERE {CASE_EVENTS} AND incident IN '
+                                  f'(SELECT id FROM incidents WHERE {condition}) ORDER BY number', values):
+                events.setdefault(row[0], []).append(dict(zip(EVENT, row)))
+        return [case for incident in incidents
+                for case in build_cases(incident, events.get(incident['id'], ()), self.gap, until)
+                if case['ended'] is None or case['ended'][1] >= since]
+
+    def actions(self, since, until, monitor=''):
+        """
+        how often something was done: [(action, author, outcome, number)]
+        """
+        return self.read('SELECT previous, author, outcome, COUNT(*) FROM events JOIN incidents ON id = incident '
+                         "WHERE kind = 'action' AND observed BETWEEN ? AND ? AND (? = '' OR monitor = ?) "
+                         'GROUP BY previous, author, outcome ORDER BY previous, author, outcome',
+                         (since, until, monitor, monitor))
 
     def search(self, text='', monitor='', since=None, limit=100, before=None, alert=None):
         """
@@ -610,7 +714,7 @@ class History:
                     self.flush(BUSY_SECONDS)
                     with closing(self.connect()) as db:
                         copy.backup(db)
-                    self.states.clear()
+                    self.forget_states()
         except sqlite3.DatabaseError as error:
             raise HistoryError(f'This file is no usable copy of the history: {error}') from error
 
@@ -622,13 +726,13 @@ class History:
             self.flush(BUSY_SECONDS)
             with closing(self.connect()) as db:
                 with db:
-                    for table in TABLES:
+                    for table in (*TABLES, 'coverage'):
                         db.execute(f'DELETE FROM {table}')
                 db.execute('VACUUM')
                 db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall()
             for path in self.config_dir.glob(f'{self.path.stem}.b*.sqlite3'):
                 path.unlink(missing_ok=True)
-            self.states.clear()
+            self.forget_states()
             self.problem = self.broken = ''
 
 

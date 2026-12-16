@@ -158,3 +158,18 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Limites:** 200 MB, 4000 caracteres por mensagem e 50 revisões por incidente. Alerta ainda presente nunca é apagado pela limpeza.
 - **Alternativas recusadas:** ampliar o banco de ocorrências; notificar toda mudança de mensagem.
 - **Consequência:** um alerta que deixa de vir na coleta aparece como "Recovered or not reported anymore", porque a fonte não diz qual dos dois ocorreu. Pasta de configuração em rede fica sem histórico.
+
+## D27 — Recorrência, prioridade, SLA e relatórios (2026-12-16)
+- **Contexto:** pacotes 5B e 5C. O histórico do 5A guardava eventos, mas não quando os monitores foram observados.
+- **Decisão, escolhida pelo dono:**
+  - **Prioridade:** matriz fixa de impacto (regras por monitor, host e serviço; médio sem regra) e urgência (severidade).
+  - **SLA:** sem prazos de fábrica. Cada prioridade conta 24x7 ou no horário de atendimento, que é um só para todas.
+  - **Turno:** início e fim livres, com atalhos, sem cadastro de turnos.
+- **Decisão técnica:**
+  - **Caso:** é a unidade dos relatórios e do SLA. Um incidente vira vários casos quando o monitor relata um problema novo de mesmo nome.
+  - **Tempo observado:** lacuna é o intervalo maior que 10 minutos ou que 2,5 coletas. O que aconteceu numa lacuna fica fora de médias e aparece como desconhecido no SLA. A limpeza do histórico também apaga a cobertura do período removido.
+  - **SLA sem dado completo:** início desconhecido é marcado com `~`; resultado só é "cumprido" se houver certeza.
+  - **Disponibilidade:** indisponível é DOWN, UNREACHABLE, DISASTER, CRITICAL ou HIGH. Downtime e UNKNOWN saem da conta.
+  - **PDF:** gerado pelo Qt, sem dependência nova.
+- **Alternativas recusadas:** regra que dá o P direto; prazos de exemplo já ligados; só 24x7; turnos cadastrados.
+- **Consequência:** relatórios antigos usam as regras de hoje e o pior estado do alerta, enquanto a coluna usa o estado atual. Prioridade e SLA não geram notificação.

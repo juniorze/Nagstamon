@@ -298,7 +298,7 @@ def test_migration_keeps_data_and_a_copy(history, clock, tmp_path, monkeypatch):
     monkeypatch.setattr(module, 'MIGRATIONS', module.MIGRATIONS + ('ALTER TABLE incidents ADD COLUMN extra TEXT',))
     again = History(tmp_path, clock)
     assert kinds(again) == ['opened']
-    assert [path for path in tmp_path.iterdir() if 'before-2' in path.name]
+    assert [path for path in tmp_path.iterdir() if f'before-{len(module.MIGRATIONS)}' in path.name]
 
 
 def test_failed_write_is_caught_up(history, clock, monkeypatch):

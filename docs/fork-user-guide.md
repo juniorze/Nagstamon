@@ -97,6 +97,38 @@ Choose **History...** in the main menu, or **History** in the menu of an alert. 
 
 The history is the file `alert_history.sqlite3` in the configuration folder and never leaves your computer. Passwords and tokens found in messages are masked, but host names and messages are stored as they are, so treat copies accordingly. It does not work if the configuration folder is on a network drive.
 
+## Reports
+
+Choose **Reports...** in the main menu, then the report, the monitor and the period.
+
+- **Shift report:** what was open at the beginning, what came, was acknowledged and went, what is still open, and what was done.
+- **Recurrence:** which alerts, hosts and services came again most often. Alerts which already existed when Nagstamon began to observe are not counted.
+- **Response times:** mean and median time to acknowledge and to recover for every priority, and how many met the SLA. Times which are not known well enough are left out and counted as *Not measurable*.
+- **Availability:** the part of the observed time in which a host or service was not `DOWN`, `UNREACHABLE`, `DISASTER`, `CRITICAL` or `HIGH`. Downtimes and `UNKNOWN` are not counted. Only hosts and services with an alert in the period are listed.
+
+Nagstamon only knows what it has seen while it was running. Every report tells how much of the period was **observed**; do not use it as an official SLA. Click on a host to see the events of an alert.
+
+**Export...** writes CSV, JSON or PDF. Messages and comments are never part of a report, but host and service names are.
+
+## Priority and SLA
+
+Both columns are off by default. Switch on **Priority** and **SLA** in **Settings → Columns**, and define them in **Settings → Priority and SLA**.
+
+The priority comes from impact and urgency. The status itself never changes.
+
+| Impact | `DISASTER`, `CRITICAL`, `HIGH`, `DOWN`, `UNREACHABLE` | `WARNING`, `AVERAGE`, `UNKNOWN` | `INFORMATION` |
+|---|---|---|---|
+| high | P1 | P2 | P3 |
+| medium | P2 | P3 | P4 |
+| low | P3 | P4 | P5 |
+
+- **Rules** give the impact. Monitor, host and service are regular expressions, empty ones fit to everything. The first rule which fits counts; without one the impact is medium. A rule with a service never fits to a host alert.
+- **Priority...** in the menu of an alert sets another priority by hand. It needs a reason, is marked with `*`, and ends when the alert is over.
+- **Targets** are minutes to acknowledge and to resolve. There are none until you enter them. Every priority counts always or only in the service hours, which are local time.
+- **Do not count downtimes** stops the clock during a downtime. It is off by default.
+
+The column **SLA** shows the target with the least time left and is updated with every refresh. `⚠` means that a quarter of the time or less is left, `~` that the alert may be older than Nagstamon knows, and *(paused)* that the time does not count at the moment. The SLA needs the history. Neither of the columns causes notifications.
+
 ## Snooze an alert
 
 Right-click one or more alerts and choose **Snooze...**, then a time of up to 7 days and a reason. The alerts disappear from tables, counters, sounds, notifications, Telegram and AI agents of this Nagstamon. The monitor is not told; use acknowledge or downtime for that.

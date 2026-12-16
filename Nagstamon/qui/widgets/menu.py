@@ -114,6 +114,11 @@ class MenuContext(MenuAtCursor):
         self.action_history.triggered.connect(self.parent_statuswindow.injected_dialogs.history.show_all)
         self.addAction(self.action_history)
 
+        self.action_reports = QAction('Reports...', self)
+        self.action_reports.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_reports.triggered.connect(self.parent_statuswindow.injected_dialogs.reports.show_all)
+        self.addAction(self.action_reports)
+
         self.addSeparator()
 
         # dict to hold all servers - more flexible this way

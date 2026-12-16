@@ -29,6 +29,8 @@ from Nagstamon.qui.dialogs.server import DialogServer
 from Nagstamon.qui.dialogs.server_missing import DialogServerMissing
 from Nagstamon.qui.dialogs.settings import DialogSettings
 from Nagstamon.qui.dialogs.history import DialogHistory
+from Nagstamon.qui.dialogs.priority import DialogPriority
+from Nagstamon.qui.dialogs.reports import DialogReports
 from Nagstamon.qui.dialogs.snooze import DialogSnooze, DialogSnoozed
 from Nagstamon.qui.dialogs.submit import DialogSubmit
 from Nagstamon.qui.dialogs.weblogin import DialogWebLogin
@@ -54,6 +56,8 @@ class Dialogs(QObject):
     snooze = None
     snoozed = None
     history = None
+    priority = None
+    reports = None
     weblogin = None
     windows = list()
 
@@ -105,6 +109,21 @@ class Dialogs(QObject):
     def initialize_dialog_history(self, dialog):
         self.history = dialog
         self.windows.append(self.history.window)
+
+    def initialize_dialog_priority(self, dialog):
+        self.priority = dialog
+        self.windows.append(self.priority.window)
+
+    def initialize_dialog_reports(self, dialog):
+        self.reports = dialog
+        self.windows.append(self.reports.window)
+        # one modal window after the other
+        self.reports.alert_wanted.connect(self.show_alert_history)
+
+    @Slot(str, str, str)
+    def show_alert_history(self, monitor, host, service):
+        self.history.initialize(monitor, host, service)
+        self.history.show()
 
     def initialize_dialog_snooze(self, dialog):
         self.snooze = dialog
@@ -185,6 +204,8 @@ dialogs.initialize_dialog_action(DialogAction())
 dialogs.initialize_dialog_comments(DialogComments())
 dialogs.initialize_dialog_downtime(DialogDowntime())
 dialogs.initialize_dialog_history(DialogHistory())
+dialogs.initialize_dialog_priority(DialogPriority())
+dialogs.initialize_dialog_reports(DialogReports())
 dialogs.initialize_dialog_snooze(DialogSnooze())
 dialogs.initialize_dialog_snoozed(DialogSnoozed())
 dialogs.initialize_dialog_submit(DialogSubmit())

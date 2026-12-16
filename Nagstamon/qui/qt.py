@@ -108,6 +108,7 @@ if QT_FLAVOR == 'PyQt5':
         pyqtSlot as Slot, \
         PYQT_VERSION_STR as QT_VERSION_STR, \
         QAbstractTableModel, \
+        QBuffer, \
         QByteArray, \
         QDateTime, \
         QEvent, \
@@ -132,7 +133,9 @@ if QT_FLAVOR == 'PyQt5':
         QKeySequence, \
         QPainter, \
         QPalette, \
+        QPdfWriter, \
         QPixmap, \
+        QTextDocument, \
         QWindow
     from PyQt5.QtMultimedia import QMediaContent, \
         QMediaPlayer, \
@@ -160,6 +163,7 @@ if QT_FLAVOR == 'PyQt5':
         QLineEdit, \
         QPlainTextEdit, \
         QDialog, \
+        QDialogButtonBox, \
         QFileDialog, \
         QFontDialog, \
         QHBoxLayout, \
@@ -180,7 +184,9 @@ if QT_FLAVOR == 'PyQt5':
         QSpacerItem, \
         QSpinBox, \
         QTableWidgetItem, \
+        QTableWidget, \
         QTabWidget, \
+        QTextBrowser, \
         QTimeEdit, \
         QToolButton, \
         QTreeView, \
@@ -268,6 +274,7 @@ elif QT_FLAVOR == 'PyQt6':
                               pyqtSlot as Slot,
                               PYQT_VERSION_STR as QT_VERSION_STR,
                               QAbstractTableModel,
+                              QBuffer,
                               QByteArray,
                               QDateTime,
                               QEvent,
@@ -293,8 +300,10 @@ elif QT_FLAVOR == 'PyQt6':
                              QKeySequence,
                              QPainter,
                              QPalette,
+                             QPdfWriter,
                              QPixmap, \
                              QShortcut,
+                             QTextDocument,
                              QWindow)
     from PyQt6.QtMultimedia import (QAudioOutput,
                                     QMediaDevices,
@@ -321,6 +330,7 @@ elif QT_FLAVOR == 'PyQt6':
                                  QLineEdit,
                                  QPlainTextEdit,
                                  QDialog,
+                                 QDialogButtonBox,
                                  QFileDialog,
                                  QFontDialog,
                                  QHBoxLayout,
@@ -340,7 +350,9 @@ elif QT_FLAVOR == 'PyQt6':
                                  QSpacerItem,
                                  QSpinBox,
                                  QTableWidgetItem,
+                                 QTableWidget,
                                  QTabWidget,
+                                 QTextBrowser,
                                  QTimeEdit,
                                  QToolButton,
                                  QTreeView,

@@ -18,10 +18,10 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 """
-Alerts snoozed or pinned by the user - only known to this Nagstamon, the monitors are never told
+Alerts snoozed, pinned or given another priority by the user - only known to this Nagstamon, the monitors are never told
 
 An alert is identified by monitor, host and service. Marks are stored in <configdir>/alert_marks.json,
-every start and end of a snooze is written to <configdir>/agent_actions.log.
+every start and end of a snooze and every priority is written to <configdir>/agent_actions.log.
 
 No GUI imports here: this module must stay importable without Qt.
 """
@@ -36,6 +36,7 @@ from Nagstamon.agent_api import append_action_log
 from Nagstamon.health import write_file
 from Nagstamon.helpers import STATES
 from Nagstamon.log_sanitizer import print_exc
+from Nagstamon.priority import PRIORITIES
 
 MARKS_FILE = 'alert_marks.json'
 SOURCE = 'window'
@@ -66,7 +67,7 @@ class AlertMarks:
         self.config_dir = Path(config_dir)
         self.clock = clock
         self.lock = threading.Lock()
-        self.snoozes, self.pins = {}, {}
+        self.snoozes, self.pins, self.priorities = {}, {}, {}
         self.load()
 
     def load(self):
@@ -81,23 +82,29 @@ class AlertMarks:
             return
         for name, marks, texts, numbers in (
                 ('snoozes', self.snoozes, ('server', 'host', 'service', 'status', 'reason'), ('created', 'until')),
-                ('pins', self.pins, ('server', 'host', 'service'), ('seen',))):
+                ('pins', self.pins, ('server', 'host', 'service'), ('seen',)),
+                ('priorities', self.priorities, ('server', 'host', 'service', 'reason'), ('created', 'priority'))):
             entries = data.get(name)
             for entry in entries if isinstance(entries, list) else ():
                 if isinstance(entry, dict) and all(isinstance(entry.get(key), str) for key in texts) and \
-                        all(type(entry.get(key)) in (int, float) for key in numbers):
+                        all(type(entry.get(key)) in (int, float) for key in numbers) and \
+                        entry.get('priority', 1) in PRIORITIES:
                     marks[entry['server'], entry['host'], entry['service']] = entry
 
-    def save(self, snoozes, pins):
+    def save(self, snoozes, pins, priorities=None):
         """
         nothing changes if it can not be stored
         """
-        write_file(self.config_dir / MARKS_FILE, {'snoozes': list(snoozes.values()), 'pins': list(pins.values())})
-        self.snoozes, self.pins = snoozes, pins
+        priorities = self.priorities if priorities is None else priorities
+        write_file(self.config_dir / MARKS_FILE, {'snoozes': list(snoozes.values()), 'pins': list(pins.values()),
+                                                  'priorities': list(priorities.values())})
+        self.snoozes, self.pins, self.priorities = snoozes, pins, priorities
 
     def log(self, action, entry, outcome):
         request = {'action': action, 'server': entry['server'], 'host': entry['host'], 'service': entry['service'],
-                   'minutes': int((entry['until'] - entry['created']) // 60), 'comment': entry['reason']}
+                   'comment': entry['reason']}
+        if 'until' in entry:
+            request['minutes'] = int((entry['until'] - entry['created']) // 60)
         try:
             append_action_log(self.config_dir, request, source=SOURCE, outcome=outcome)
         except OSError:
@@ -163,12 +170,15 @@ class AlertMarks:
                     refresh = True
                 else:
                     pins[key] = entry
-            if ended or refresh:
+            # an adjusted priority belongs to the problem it was made for
+            priorities = {key: entry for key, entry in self.priorities.items()
+                          if key[0] != server or key[1:] in alerts}
+            if ended or refresh or len(priorities) < len(self.priorities):
                 try:
-                    self.save(snoozes, pins)
+                    self.save(snoozes, pins, priorities)
                 except OSError:
                     print_exc(file=sys.stdout)
-                    self.snoozes, self.pins = snoozes, pins
+                    self.snoozes, self.pins, self.priorities = snoozes, pins, priorities
         for entry, outcome in ended:
             self.log('snooze_end', entry, outcome)
 
@@ -179,6 +189,30 @@ class AlertMarks:
                 now = self.clock()
                 pins.update({key: {'server': key[0], 'host': key[1], 'service': key[2], 'seen': now} for key in keys})
             self.save(self.snoozes, pins)
+
+    def set_priority(self, keys, priority, reason):
+        """
+        adjust the priority of alerts, None lets the rules decide again
+        """
+        reason = reason.strip()
+        if priority is not None and (priority not in PRIORITIES or not reason):
+            raise ValueError('An adjusted priority needs a reason.')
+        now = self.clock()
+        with self.lock:
+            keys = [key for key in keys if priority is not None or key in self.priorities]
+            priorities = {key: entry for key, entry in self.priorities.items() if key not in keys}
+            if priority is not None:
+                priorities.update({key: {'server': key[0], 'host': key[1], 'service': key[2], 'priority': priority,
+                                         'reason': reason, 'created': now} for key in keys})
+            if keys:
+                self.save(self.snoozes, self.pins, priorities)
+        for server, host, service in keys:
+            # reports read the priority out of this text
+            self.log('priority', {'server': server, 'host': host, 'service': service,
+                                  'reason': 'automatic' if priority is None else f'P{priority}: {reason}'}, 'confirmed')
+
+    def get_priority(self, server, host, service):
+        return self.priorities.get((server, host, service))
 
     def is_pinned(self, server, host, service):
         return (server, host, service) in self.pins
