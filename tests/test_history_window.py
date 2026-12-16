@@ -89,6 +89,8 @@ for number in range(120):
     history.observe('fake', {}, observed=now - 100000 + 2 * number)
     fill((f'h{number}', 'disk', 'WARNING', 'full'))
     history.observe('fake', server.hosts, observed=now - 100000 + 2 * number + 1)
+    # a slow disk must not be overrun
+    assert history.flush(5)
 collect(A, at=-300)
 collect(B, at=-200, on='other')
 
