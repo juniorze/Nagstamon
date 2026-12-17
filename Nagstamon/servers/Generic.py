@@ -44,6 +44,7 @@ from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
 from Nagstamon.history import GAP_SECONDS, get_history
+from Nagstamon import notifier
 from Nagstamon.status_files import update_status_files
 from Nagstamon.http_session import (MonitorSession,
                                     polling,
@@ -1860,6 +1861,11 @@ class GenericServer:
             self.error(sys.exc_info())
 
         self.update_files()
+
+        try:
+            notifier.observe(self.name, self.new_hosts, conf)
+        except Exception:
+            self.error(sys.exc_info())
 
         # put new informations into respective dictionaries
         self.hosts = copy.deepcopy(self.new_hosts)

@@ -102,6 +102,14 @@ try:
             from Nagstamon.log_sanitizer import print_exc
             print_exc()
 
+        # webhook - same rule, never stop Nagstamon
+        try:
+            from Nagstamon.notifier import apply_webhook
+            apply_webhook()
+        except Exception:
+            from Nagstamon.log_sanitizer import print_exc
+            print_exc()
+
         exit_code = app.exec()
 
         # leave without the Python and Qt teardown: a worker thread which is stuck in a

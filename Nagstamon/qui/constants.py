@@ -80,6 +80,8 @@ HEADERS = OrderedDict([('host', {'header': 'Host',
                                      'column': 11}),
                        ('sla', {'header': 'SLA',
                                 'column': 12}),
+                       ('responsible', {'header': 'Responsible',
+                                        'column': 13}),
                        ('dummy_column', {'header': '',
                                          'column': 8})])
 
@@ -87,12 +89,14 @@ OCCURRENCES_COLUMN = HEADERS['alert_occurrences']['column']
 COMMENT_COLUMN = HEADERS['comment']['column']
 PRIORITY_COLUMN = HEADERS['priority']['column']
 SLA_COLUMN = HEADERS['sla']['column']
+RESPONSIBLE_COLUMN = HEADERS['responsible']['column']
 DUMMY_COLUMN = len(HEADERS) - 1
 # extra items of a row, not displayed
 ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR, ROW_PINNED, ROW_UPDATED, ROW_REMAINING, ROW_REASON = \
     range(len(HEADERS), len(HEADERS) + 6)
 # what the search field looks at
-SEARCH_COLUMNS = [HEADERS[key]['column'] for key in ('host', 'service', 'status', 'status_information', 'comment')]
+SEARCH_COLUMNS = [HEADERS[key]['column']
+                  for key in ('host', 'service', 'status', 'status_information', 'comment', 'responsible')]
 
 # various headers-key-columns variations needed in different parts
 HEADERS_HEADERS = list()
@@ -133,7 +137,8 @@ SORT_COLUMNS_INDEX = {0: 0,
                       11: 11,
                       # the text does not tell the order, but the seconds which are left
                       12: ROW_REMAINING,
-                      13: 8}
+                      13: 13,
+                      14: 8}
 
 # space used in LayoutBoxes
 SPACE = 10

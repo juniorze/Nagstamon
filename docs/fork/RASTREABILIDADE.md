@@ -53,7 +53,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B10 | B-039 Workspaces locais | 4B | IMPLEMENTADO |  |
 | B11 | B-040 Fixar alertas | 4B | IMPLEMENTADO |  |
 | B12 | B-041 Snooze local | 4B | IMPLEMENTADO |  |
-| B13 | B-099 Responsável pelo incidente | 8C | PROPOSTO |  |
+| B13 | B-099 Responsável pelo incidente | 8C | IMPLEMENTADO |  |
 | B14 | B-052 Prioridade operacional P1–P5 | 5C | IMPLEMENTADO |  |
 | B15 | B-053 Contagem regressiva de SLA | 5C | IMPLEMENTADO |  |
 | B16 | B-042 Painel de detalhes do alerta | 4B | IMPLEMENTADO |  |
@@ -75,7 +75,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
 | B33 | B-100 Escalonamento N1, N2 e N3 | 8D | PROPOSTO |  |
 | B34 | B-101 Plantão | 8D | PROPOSTO |  |
-| B35 | B-102 Passagem de turno | 8C | PROPOSTO |  |
+| B35 | B-102 Passagem de turno | 8C | IMPLEMENTADO |  |
 | B36 | B-103 Checklist por tipo de incidente | 8C | PROPOSTO |  |
 | B37 | B-104 Pós-incidente | 8C | PROPOSTO |  |
 | B38 | B-105 Comunicado de indisponibilidade | 8C | PROPOSTO |  |
@@ -104,9 +104,9 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B61 | B-075 Microsoft Teams | 6C | PROPOSTO |  |
 | B62 | B-076 Slack | 6C | PROPOSTO |  |
 | B63 | B-077 E-mail | 6C | PROPOSTO |  |
-| B64 | B-067 Renotificação de não atendidos | 6B | PROPOSTO |  |
-| B65 | B-068 Agrupamento de notificações | 6B | PROPOSTO |  |
-| B66 | B-066 Fila persistente de notificações | 6B | PROPOSTO |  |
+| B64 | B-067 Renotificação de não atendidos | 6B | IMPLEMENTADO |  |
+| B65 | B-068 Agrupamento de notificações | 6B | IMPLEMENTADO |  |
+| B66 | B-066 Fila persistente de notificações | 6B | IMPLEMENTADO |  |
 | B67 | B-027 Heartbeat do aplicativo e dos conectores | 2D | IMPLEMENTADO |  |
 | B68 | B-028 Watchdog de progresso | 2D | IMPLEMENTADO |  |
 | B69 | B-070 Webhook de entrada | 6B | PROPOSTO |  |
@@ -137,7 +137,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO |  |
 | T21 | B-060 Dashboard operacional opcional | 5D | IMPLEMENTADO |  |
 | T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | IMPLEMENTADO |  |
-| T23 | B-010 Webhook de transições | 6B | PROPOSTO |  |
+| T23 | B-010 Webhook de transições | 6B | IMPLEMENTADO |  |
 | T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
 | T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
 | T26 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO |  |

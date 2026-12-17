@@ -85,14 +85,15 @@ Para toda implementação futura:
 | Ocorrências e cópia de alertas | `Nagstamon/alert_occurrences.py`, `Nagstamon/qui/widgets/model.py`, `Nagstamon/qui/widgets/treeview.py` |
 | Tema NOC | `qui/theme.py` (paleta + `stylesheet()` global), `resources/noc_*.svg`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
 | Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
-| Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*` e token no keyring em `config.py` |
+| Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*`; token e demais segredos avulsos em `SECRETS` de `config.py` |
+| Entregas, webhook e lembretes | `Nagstamon/deliveries.py` (fila), `webhook.py`, `notifier.py` (o que é contado), `qui/dialogs/deliveries.py`. Todo aviso externo novo passa pela fila; comando para monitor, nunca |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |
 | Detalhes e mensagens longas | `qui/widgets/details.py`, `Nagstamon/alert_text.py`; ações do menu, do painel e dos atalhos saem de `get_actions()` em `qui/widgets/treeview.py` |
 | Alertas instáveis | `Nagstamon/flapping.py`, chaves `flapping_*`, `UNSTABLE_TEXT` em `qui/widgets/treeview.py` |
-| Snooze e fixação | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
+| Snooze, fixação e responsável | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `qui/dialogs/responsible.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
 | Histórico e timeline | `Nagstamon/history.py`, `qui/dialogs/history.py`, `qui/widgets/history_reader.py`, `update_history()` em `Nagstamon/servers/Generic.py`, `perform()` em `qui/widgets/treeview.py` |
-| Relatórios | `Nagstamon/alert_cases.py` (casos), `reports.py`, `report_files.py`, `qui/dialogs/reports.py` |
+| Relatórios | `Nagstamon/alert_cases.py` (casos), `reports.py`, `report_files.py`, `qui/dialogs/reports.py`; passagem de turno em `handover.py` e `qui/dialogs/handover.py` |
 | Dashboard | `Nagstamon/dashboard.py`, `qui/dialogs/dashboard.py`; números do histórico saem de `reports.py` |
 | Prioridade e SLA | `Nagstamon/priority.py`, `sla.py`, `alert_ranking.py`, `qui/dialogs/priority.py`, `qui/widgets/settings_priority.py` |
 | Favoritos e workspaces | `Nagstamon/saved_views.py`, `qui/widgets/saved_views.py`; filtro novo em `config.py` entra também em `FILTERS` |

@@ -26,7 +26,7 @@ would map them 1:1 to conf, but theme and token need translation.
 from datetime import datetime, timedelta
 import sqlite3
 
-from Nagstamon import agent_api, telegram_bot, flapping
+from Nagstamon import agent_api, flapping, notifier, telegram_bot, webhook
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
 from Nagstamon.alert_text import MAX_LINES, message_lines
 from Nagstamon.automatic_downtime import (DowntimeRule,
@@ -45,6 +45,7 @@ from Nagstamon.history import (bounded,
                                MAX_MEGABYTES,
                                MIN_MEGABYTES)
 from Nagstamon.numeric_filters import UNITS
+from Nagstamon.priority import PRIORITIES
 from Nagstamon.qui.constants import HEADERS_KEYS_HEADERS
 from Nagstamon.qui.qt import (QApplication,
                               QCheckBox,
@@ -65,6 +66,7 @@ from Nagstamon.qui.qt import (QApplication,
                               QMessageBox,
                               QPlainTextEdit,
                               QPushButton,
+                              QScrollArea,
                               QSpinBox,
                               Qt,
                               QTabWidget,
@@ -431,10 +433,22 @@ class IntegrationSettings:
 
         box.addWidget(mcp)
         box.addWidget(telegram)
+        box.addWidget(self.create_webhook())
+        # in front of the empty space at the end
+        notifications = window.tab_notifications.layout()
+        notifications.insertWidget(notifications.count() - 1, self.create_messages())
         box.addWidget(health)
         box.addWidget(exported)
         box.addStretch(1)
-        window.tabs.addTab(tab, 'Integrations')
+        # higher than a small screen
+        self.integrations_tab = QScrollArea()
+        self.integrations_tab.setWidgetResizable(True)
+        self.integrations_tab.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.integrations_tab.setWidget(tab)
+        # the colors of the other tabs
+        self.integrations_tab.viewport().setAutoFillBackground(False)
+        tab.setAutoFillBackground(False)
+        window.tabs.addTab(self.integrations_tab, 'Integrations')
 
         automation = QWidget()
         automation_layout = QVBoxLayout(automation)
@@ -493,6 +507,18 @@ class IntegrationSettings:
         self.tg_users.setText(str(conf.telegram_user_ids or ''))
         self.tg_alerts.setChecked(bool(conf.telegram_alerts))
         self.tg_commands.setChecked(bool(conf.telegram_commands))
+        self.webhook_enabled.setChecked(conf.webhook_enabled is True)
+        self.webhook_url.setText(str(conf.webhook_url or ''))
+        self.webhook_url.setCursorPosition(0)
+        self.webhook_secret.setText(str(conf.webhook_secret or ''))
+        self.webhook_details.setChecked(conf.webhook_details is True)
+        self.group_seconds.setValue(int(conf.notify_group_seconds))
+        self.delivery_minutes.setValue(int(conf.delivery_minutes))
+        rules = notifier.load_reminders(conf.reminder_rules)
+        for priority, (minutes, times) in self.reminders.items():
+            rule = rules.get(priority, {'minutes': 0, 'times': 3})
+            minutes.setValue(rule['minutes'])
+            times.setValue(rule['times'])
         self.heartbeat.setChecked(bool(conf.heartbeat_file))
         self.watchdog.setChecked(bool(conf.watchdog_enabled))
         self.initialize_downtime()
@@ -626,6 +652,75 @@ class IntegrationSettings:
         else:
             QMessageBox.information(self.window, 'Telegram', 'Test message sent.')
 
+    def create_webhook(self):
+        group = QGroupBox('Webhook:')
+        form = QFormLayout(group)
+        self.webhook_enabled = QCheckBox('Send every change of an alert to another program')
+        self.webhook_enabled.setToolTip('Shown alerts with the states which are notified, as JSON by HTTP POST. '
+                                        'Names of hosts and services and the messages leave this computer.')
+        self.webhook_url = QLineEdit()
+        self.webhook_url.setPlaceholderText('https://server/path - http only for this computer')
+        self.webhook_secret = QLineEdit()
+        self.webhook_secret.setEchoMode(QLineEdit.EchoMode.Password)
+        self.webhook_secret.setPlaceholderText('optional, signs every message (HMAC-SHA256)')
+        self.webhook_details = QCheckBox('Also acknowledgements and downtimes')
+        self.webhook_test = QPushButton('Send test event')
+        self.webhook_test.clicked.connect(self.test_webhook)
+        form.addRow(self.webhook_enabled)
+        form.addRow('Address:', self.webhook_url)
+        form.addRow('Secret:', self.webhook_secret)
+        form.addRow(self.webhook_details)
+        form.addRow(self.webhook_test)
+        return group
+
+    def create_messages(self):
+        """
+        how the messages of the Telegram bot and the webhook are sent
+        """
+        group = QGroupBox('Telegram and webhook:')
+        layout = QVBoxLayout(group)
+        form = QFormLayout()
+        self.group_seconds, self.delivery_minutes = QSpinBox(), QSpinBox()
+        self.group_seconds.setRange(0, 3600)
+        self.group_seconds.setSuffix(' s')
+        self.group_seconds.setSpecialValueText('off')
+        self.group_seconds.setToolTip('What comes after a message waits or is added to it. Critical and worse is '
+                                      'always sent at once.')
+        self.delivery_minutes.setRange(1, 1440)
+        self.delivery_minutes.setSuffix(' min')
+        self.delivery_minutes.setToolTip('A message which could not be sent is tried again until it is older.')
+        form.addRow('Group messages for:', self.group_seconds)
+        form.addRow('Try to send for:', self.delivery_minutes)
+        layout.addLayout(form)
+        note = QLabel('Remind of alerts which are neither acknowledged nor in downtime, 0 is off:')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        grid = QGridLayout()
+        grid.addWidget(QLabel('Every'), 1, 0)
+        grid.addWidget(QLabel('At most'), 2, 0)
+        self.reminders = {}
+        for priority in PRIORITIES:
+            minutes, times = QSpinBox(), QSpinBox()
+            minutes.setRange(0, notifier.MAX_REMINDER_MINUTES)
+            minutes.setSuffix(' min')
+            minutes.setAccessibleName(f'Minutes between reminders of P{priority}')
+            times.setRange(1, notifier.MAX_REMINDERS)
+            times.setSuffix('x')
+            times.setAccessibleName(f'Number of reminders of P{priority}')
+            grid.addWidget(QLabel(f'P{priority}'), 0, priority)
+            grid.addWidget(minutes, 1, priority)
+            grid.addWidget(times, 2, priority)
+            self.reminders[priority] = minutes, times
+        layout.addLayout(grid)
+        return group
+
+    def test_webhook(self):
+        error = webhook.send_test(self.webhook_url.text().strip(), self.webhook_secret.text())
+        if error:
+            QMessageBox.warning(self.window, 'Webhook', f'Test failed: {error}')
+        else:
+            QMessageBox.information(self.window, 'Webhook', 'Test event sent.')
+
     def downtime_rule(self):
         names = (line.strip() for line in self.downtime_services.toPlainText().splitlines())
         return DowntimeRule(enabled=self.downtime_enabled.isChecked(),
@@ -647,6 +742,14 @@ class IntegrationSettings:
             self.shortcut_fields[key].setFocus()
             QMessageBox.warning(self.window, 'Shortcuts',
                                 f'The shortcut for "{SHORTCUTS[key][0]}" can not be used: {problem}.')
+            return False
+
+        problem = self.webhook_enabled.isChecked() and webhook.find_problem(self.webhook_url.text().strip())
+        if problem:
+            self.window.tabs.setCurrentWidget(self.integrations_tab)
+            self.webhook_url.setFocus()
+            self.integrations_tab.ensureWidgetVisible(self.webhook_url)
+            QMessageBox.warning(self.window, 'Webhook', problem)
             return False
 
         if not self.priority.validate():
@@ -712,6 +815,15 @@ class IntegrationSettings:
         conf.telegram_user_ids = self.tg_users.text().strip()
         conf.telegram_alerts = self.tg_alerts.isChecked()
         conf.telegram_commands = self.tg_commands.isChecked()
+        conf.webhook_enabled = self.webhook_enabled.isChecked()
+        conf.webhook_url = self.webhook_url.text().strip()
+        conf.webhook_secret = self.webhook_secret.text()
+        conf.webhook_details = self.webhook_details.isChecked()
+        conf.notify_group_seconds = self.group_seconds.value()
+        conf.delivery_minutes = self.delivery_minutes.value()
+        conf.reminder_rules = notifier.save_reminders({
+            priority: {'minutes': minutes.value(), 'times': times.value()}
+            for priority, (minutes, times) in self.reminders.items()})
         conf.heartbeat_file = self.heartbeat.isChecked()
         conf.watchdog_enabled = self.watchdog.isChecked()
         conf.automatic_downtime_rule = self.downtime_rule().to_config()
@@ -723,7 +835,8 @@ class IntegrationSettings:
         start/stop the services after the configuration was saved - errors never break settings
         """
         for action in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled),
-                       telegram_bot.apply_telegram):
+                       telegram_bot.apply_telegram,
+                       notifier.apply_webhook):
             try:
                 action()
             except Exception:

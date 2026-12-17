@@ -270,7 +270,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** rajada ou atraso; canal desligável e fila inspecionável.
 - **Cenários de teste:** destino fora, replay, assinatura inválida, 429 e reinício.
 - **Resultado demonstrável:** evento entregue uma vez após queda do destino.
-- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-009 foi implementado.
+- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-009 foi implementado. No mesmo dia pediu as próximas, nas mesmas condições: implementados B-010, B-066, B-067 e B-068. Faltam B-069, B-070 e B-071.
 
 ### 6C — ITSM e canais
 - **Objetivo:** Chamado e aviso no lugar onde a equipe trabalha.
@@ -378,6 +378,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** parecer compartilhado; aviso de modo local.
 - **Cenários de teste:** reinício, versão do checklist e conteúdo sensível.
 - **Resultado demonstrável:** passagem de turno exportada com as pendências.
+- **Autorização:** em 2026-12-16 o dono pediu as próximas atividades já definidas que não dependessem dele; implementados B-099 e B-102. Faltam B-103, B-104 e B-105.
 
 ### 8D — Plantão e escalonamento
 - **Objetivo:** Avisar a pessoa certa no prazo.

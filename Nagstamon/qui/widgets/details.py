@@ -74,7 +74,8 @@ class DetailsPanel(QWidget):
     """
     never asks the monitor and never takes the focus by itself
     """
-    VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Flags', 'Comment')
+    VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Responsible', 'Flags',
+              'Comment')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -185,12 +186,14 @@ class DetailsPanel(QWidget):
         self.values['Source'].setText(describe_source(self.table.server))
         self.values['Flags'].setText(describe_flags(row))
         for name, key in (('Duration', 'duration'), ('Last check', 'last_check'), ('Attempt', 'attempt'),
-                          ('Occurrences', 'alert_occurrences'), ('Comment', 'comment')):
+                          ('Occurrences', 'alert_occurrences'), ('Comment', 'comment'),
+                          ('Responsible', 'responsible')):
             self.values[name].setText(str(row[column[key]]) or '-')
         # the reason tells the priority and the SLA
         self.values['Priority'].setText('\n'.join(filter(None, (row[ROW_REASON], row[column['sla']]))) or '-')
         # only known if the columns are shown
-        for name, keys in (('Comment', ('comment',)), ('Priority', ('priority', 'sla'))):
+        for name, keys in (('Comment', ('comment',)), ('Priority', ('priority', 'sla')),
+                           ('Responsible', ('responsible',))):
             visible = any(is_shown(conf.table_columns, key) for key in keys)
             self.values[name].setVisible(visible)
             self.form.labelForField(self.values[name]).setVisible(visible)

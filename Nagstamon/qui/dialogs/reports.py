@@ -71,12 +71,43 @@ def to_pdf(report):
 FORMATS = (('CSV (*.csv)', '.csv', to_csv), ('JSON (*.json)', '.json', to_json), ('PDF (*.pdf)', '.pdf', to_pdf))
 
 
+def export_report(window, report):
+    """
+    ask for a file and write it, returns its path or None
+    """
+    name = f'nagstamon-{report["title"].lower().replace(" ", "-")}-{report["period"][:10]}'
+    path, chosen = QFileDialog.getSaveFileName(window, 'Export report', name,
+                                               ';;'.join(text for text, _, _ in FORMATS))
+    if not path:
+        return None
+    endings = {ending: convert for _, ending, convert in FORMATS}
+    ending = Path(path).suffix.lower()
+    if ending not in endings:
+        ending = next((ending for text, ending, _ in FORMATS if text == chosen), FORMATS[0][1])
+        path += ending
+        if Path(path).exists() and QMessageBox.question(
+                window, 'Export report', f'{Path(path).name} exists already. Replace it?') \
+                != QMessageBox.StandardButton.Yes:
+            return None
+    try:
+        data = endings[ending](report)
+        if not data:
+            raise OSError('nothing could be written')
+        write(path, data)
+    except OSError as error:
+        QMessageBox.warning(window, 'Export report', f'The report could not be exported: {error}')
+        return None
+    return path
+
+
 class DialogReports(Dialog):
     """
     reports out of the local history, what is shown can be exported
     """
     # monitor, host and service whose events should be shown
     alert_wanted = Signal(str, str, str)
+    # beginning of the shift and monitor
+    handover_wanted = Signal(float, str)
 
     def __init__(self):
         Dialog.__init__(self, 'dialog_reports')
@@ -100,6 +131,7 @@ class DialogReports(Dialog):
         self.window.text_report.setOpenLinks(False)
         self.window.text_report.anchorClicked.connect(self.show_alert)
         self.window.button_export.clicked.connect(self.export)
+        self.window.button_handover.clicked.connect(self.hand_over)
 
     @Slot()
     def show_all(self):
@@ -139,6 +171,8 @@ class DialogReports(Dialog):
         self.report = None
         self.window.button_export.setEnabled(False)
         since, until = self.get_period()
+        self.window.button_handover.setVisible(self.window.combobox_kind.currentData() == 'shift')
+        self.window.button_handover.setEnabled(since < until)
         if since >= until:
             self.set_state('The end has to be later than the beginning.')
             self.window.text_report.clear()
@@ -177,28 +211,10 @@ class DialogReports(Dialog):
 
     @Slot()
     def export(self):
-        # the report may change while the file dialog is open
-        report = self.report
-        name = f'nagstamon-{report["title"].lower().replace(" ", "-")}-{report["period"][:10]}'
-        path, chosen = QFileDialog.getSaveFileName(self.window, 'Export report', name,
-                                                   ';;'.join(text for text, _, _ in FORMATS))
-        if not path:
-            return
-        endings = {ending: convert for _, ending, convert in FORMATS}
-        ending = Path(path).suffix.lower()
-        if ending not in endings:
-            ending = next((ending for text, ending, _ in FORMATS if text == chosen), FORMATS[0][1])
-            path += ending
-            if Path(path).exists() and QMessageBox.question(
-                    self.window, 'Export report', f'{Path(path).name} exists already. Replace it?') \
-                    != QMessageBox.StandardButton.Yes:
-                return
-        try:
-            data = endings[ending](report)
-            if not data:
-                raise OSError('nothing could be written')
-            write(path, data)
-        except OSError as error:
-            QMessageBox.warning(self.window, 'Export report', f'The report could not be exported: {error}')
-            return
-        self.set_state(f'Exported to {path}.')
+        path = export_report(self.window, self.report)
+        if path:
+            self.set_state(f'Exported to {path}.')
+
+    @Slot()
+    def hand_over(self):
+        self.handover_wanted.emit(self.get_period()[0], self.window.combobox_monitor.currentData() or '')

@@ -44,6 +44,7 @@ from Nagstamon.qui.constants import (COLORS,
                                      PRIORITY_COLUMN,
                                      ROW_PINNED,
                                      ROW_REASON,
+                                     RESPONSIBLE_COLUMN,
                                      SLA_COLUMN,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
@@ -559,6 +560,7 @@ class TreeView(QTreeView):
         self.remove_silence.connect(self.worker.remove_silence)
 
         self.parent_statuswindow.injected_dialogs.priority.changed.connect(self.worker.update_ranking)
+        self.parent_statuswindow.injected_dialogs.responsible.changed.connect(self.worker.update_ranking)
         # connect signals for showing comments
         self.get_comments.connect(self.worker.get_comments)
         self.worker.comments_available.connect(self.parent_statuswindow.injected_dialogs.comments.show_comments)
@@ -1047,6 +1049,8 @@ class TreeView(QTreeView):
                    ('downtime', 'Downtime', self.action_downtime, 'Downtime' in offered),
                    ('snooze', 'Snooze...', self.action_snooze, True),
                    ('priority', 'Priority...', self.action_priority, is_shown(conf.table_columns, 'priority')),
+                   ('responsible', 'Responsible...', self.action_responsible,
+                    is_shown(conf.table_columns, 'responsible')),
                    ('pin', 'Unpin' if self.are_pinned(alerts) else 'Pin', self.action_pin, True))
         return [(key, text, method) for key, text, method, possible in actions if possible and count > 0]
 
@@ -1189,6 +1193,14 @@ class TreeView(QTreeView):
             dialog = self.parent_statuswindow.injected_dialogs.priority
             dialog.initialize(self.server, [self.model().get_alert(row) for row in rows],
                               self.model().data_array[rows[0]][ROW_REASON])
+            dialog.show()
+
+    @action_response_decorator
+    def action_responsible(self):
+        rows = sorted({index.row() for index in self.selectedIndexes()})
+        if rows:
+            dialog = self.parent_statuswindow.injected_dialogs.responsible
+            dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
             dialog.show()
 
     @action_response_decorator
@@ -1739,6 +1751,7 @@ class TreeView(QTreeView):
             show_comments = is_shown(conf.table_columns, 'comment')
             show_priority = is_shown(conf.table_columns, 'priority')
             show_sla = is_shown(conf.table_columns, 'sla')
+            show_responsible = is_shown(conf.table_columns, 'responsible')
             marks = get_marks(conf.configdir)
             rank = Ranking(conf) if show_priority or show_sla else None
 
@@ -1788,6 +1801,9 @@ class TreeView(QTreeView):
                                 self.data_array[-1][PRIORITY_COLUMN] = ranked.priority
                             if show_sla:
                                 self.data_array[-1][SLA_COLUMN] = ranked.sla
+                            if show_responsible:
+                                self.data_array[-1][RESPONSIBLE_COLUMN] = marks.get_responsible(
+                                    self.server.name, self.data_array[-1][0], self.data_array[-1][2])
                             self.data_array[-1].extend((ranked.remaining, ranked.reason))
 
                             # check if hosts and services flags should be shown
@@ -1815,7 +1831,7 @@ class TreeView(QTreeView):
         @Slot()
         def update_ranking(self):
             """
-            somebody adjusted a priority
+            somebody adjusted a priority or took over an alert
             """
             if self.info is not None:
                 self.fill_data_array(self.sort_column, self.sort_order)

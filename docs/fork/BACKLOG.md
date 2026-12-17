@@ -1094,7 +1094,7 @@ Fase 6B · P1 · M · IMPLEMENTADO
 - **Origem:** T22
 
 ### B-010 — Webhook de transições
-Fase 6B · P1 · M · PROPOSTO
+Fase 6B · P1 · M · IMPLEMENTADO
 - **Problema:** não há aviso ativo para sistemas externos a cada alerta.
 - **Comportamento esperado:** POST JSON em cada transição, com assinatura HMAC opcional.
 - **Limites:** fora do escopo: exigir plataforma externa; receber webhooks.
@@ -1104,12 +1104,12 @@ Fase 6B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; falha externa não pode atrasar a coleta.
 - **Aceite:** TLS validado, tempo máximo, novas tentativas limitadas, segredo no keyring e ID de evento para deduplicação.
 - **Testes futuros:** servidor local simulado com sucesso, lentidão, erro e repetição.
-- **Evidência:** roadmap anterior, *Integração com agentes de IA*, item 3.
+- **Evidência:** `webhook.py` e `notifier.py`; `tests/test_deliveries.py`, com servidor local simulado. Um destino por perfil; endereço e segredo no keyring.
 - **Complemento do catálogo:** inclui horário e ID contra replay, lista de destinos permitidos e envio pela fila B-066. n8n e Power Automate são consumidores opcionais. Emissão de evento não aceita comando.
 - **Origem:** T23 · Estudo: RM16, RM25
 
 ### B-066 — Fila persistente de notificações
-Fase 6B · P1 · L · PROPOSTO
+Fase 6B · P1 · L · IMPLEMENTADO
 - **Problema:** notificação externa se perde se o destino ou o aplicativo cair.
 - **Comportamento esperado:** fila local com backoff, idempotência, validade, limite e inspeção de falhas.
 - **Limites:** só notificações; nunca repetir escrita no monitor.
@@ -1119,11 +1119,11 @@ Fase 6B · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; entrega atrasada pode confundir.
 - **Aceite:** reinício preserva pendências; vencidas não são enviadas.
 - **Testes futuros:** destino fora, lento e repetido.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `deliveries.py` e `deliveries.sqlite3`; janela *Sent notifications*; `tests/test_deliveries.py` e `tests/test_deliveries_window.py`. Até 8 tentativas, validade de 60 minutos configurável e mil pendências por destino. Destino que recebe e não confirma pode receber de novo, com o mesmo ID.
 - **Origem:** B66 · Estudo: RM03, RM09
 
 ### B-067 — Renotificação de não atendidos
-Fase 6B · P1 · M · PROPOSTO
+Fase 6B · P1 · M · IMPLEMENTADO
 - **Problema:** um alerta ignorado é avisado uma vez só.
 - **Comportamento esperado:** repetir por prioridade e estado, com intervalo e teto, até ACK ou resolução.
 - **Limites:** não reabre incidente resolvido.
@@ -1133,12 +1133,12 @@ Fase 6B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; ruído.
 - **Aceite:** para após ACK; respeita o teto.
 - **Testes futuros:** relógio simulado.
-- **Evidência:** há repetição de som em `config.py`, sem regra por prioridade.
+- **Evidência:** `notifier.py`; intervalo e teto por prioridade em *Settings > Notifications*, desligados. Vale para Telegram e webhook; a notificação da área de trabalho não mudou.
 - **Auditoria de cobertura:** integra com escalonamento (B-100) quando existir, sem depender dele.
 - **Origem:** B64 · Estudo: RM03, RM18
 
 ### B-068 — Agrupamento de notificações
-Fase 6B · P1 · M · PROPOSTO
+Fase 6B · P1 · M · IMPLEMENTADO
 - **Problema:** uma rajada gera dezenas de avisos.
 - **Comportamento esperado:** agrupar por incidente, janela e destino, atualizando a mensagem onde o canal permitir.
 - **Limites:** originais e críticos continuam acessíveis.
@@ -1148,7 +1148,7 @@ Fase 6B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; atraso do primeiro aviso.
 - **Aceite:** rajada vira um grupo, e nenhum crítico some.
 - **Testes futuros:** rajada mista e canal sem edição.
-- **Evidência:** o Telegram já junta alertas do mesmo ciclo, sem associação por ID.
+- **Evidência:** `deliveries.py`; janela em *Settings > Notifications*, desligada. O Telegram edita a mensagem; o webhook envia o grupo no fim da janela; estado crítico ou pior sai na hora.
 - **Origem:** B65 · Estudo: RM03, RM04
 
 ### B-069 — Atualização orientada a evento
@@ -1758,7 +1758,7 @@ Fase 8B · P2 · L · PROPOSTO
 ## Fase 8C — Gestão local do incidente
 
 ### B-102 — Passagem de turno
-Fase 8C · P1 · M · PROPOSTO
+Fase 8C · P1 · M · IMPLEMENTADO
 - **Problema:** pendências se perdem na troca.
 - **Comportamento esperado:** pacote com pendência, responsável, última ação, próximo passo e prazo.
 - **Limites:** local primeiro, por exportação; confirmação de recebimento (P2) só no modo central.
@@ -1768,7 +1768,7 @@ Fase 8C · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** toda pendência aberta entra; histórico preservado.
 - **Testes futuros:** turno sem pendência e com muitas.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `handover.py`, `qui/dialogs/handover.py` e `handovers.json`; `tests/test_handover.py`. Sem confirmação de recebimento, que é do modo central.
 - **Origem:** B35 · Estudo: RM10, RM11
 
 ### B-103 — Checklist por tipo de incidente
@@ -1786,7 +1786,7 @@ Fase 8C · P1 · M · PROPOSTO
 - **Origem:** B36 · Estudo: RM11, RM12
 
 ### B-099 — Responsável pelo incidente
-Fase 8C · P2 · M · PROPOSTO
+Fase 8C · P2 · M · IMPLEMENTADO
 - **Problema:** não se sabe quem está atuando.
 - **Comportamento esperado:** assumir e repassar, com registro.
 - **Limites:** no modo local, deixa claro que não é compartilhado.
@@ -1796,7 +1796,7 @@ Fase 8C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; falsa impressão de sincronismo.
 - **Aceite:** mudança auditada; compartilhamento só com B-126.
 - **Testes futuros:** assumir, repassar e reiniciar.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `alert_marks.py`, `qui/dialogs/responsible.py` e coluna *Responsible*, oculta por padrão; `tests/test_alert_marks.py` e `tests/test_deliveries_window.py`. Só local, e o diálogo diz isso.
 - **Origem:** B13 · Estudo: RM06, RM09, RM10
 
 ### B-104 — Pós-incidente

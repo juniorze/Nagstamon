@@ -36,6 +36,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 
 from Nagstamon.agent_api import (ActionError,
                                  RateLimiter,
@@ -43,6 +44,7 @@ from Nagstamon.agent_api import (ActionError,
                                  conf_defaults,
                                  run_action,
                                  snapshot)
+from Nagstamon.deliveries import DeliveryError, get_deliveries
 
 API_URL = 'https://api.telegram.org/bot{token}/{method}'
 POLL_TIMEOUT = 25
@@ -63,8 +65,14 @@ HELP = ('Nagstamon\n'
         'N is the number from the last /problemas of this chat.')
 
 
+# their messages do not wait for others
+URGENT_STATES = ('DOWN', 'UNREACHABLE', 'DISASTER', 'CRITICAL', 'HIGH')
+
+
 class TelegramError(Exception):
-    pass
+    def __init__(self, text, code=0, retry_after=0):
+        super().__init__(text)
+        self.code, self.retry_after = code, retry_after
 
 
 def parse_chat_ids(text):
@@ -104,6 +112,61 @@ def describe_uncertain(server):
     """
     return f'{server["state"]}, ' + (f'last valid data {server["last_success"]}' if server['last_success']
                                      else 'no data yet')
+
+
+def get_telegram_targets(conf):
+    """
+    chats which get alerts
+    """
+    if conf.telegram_enabled and conf.telegram_alerts and conf.telegram_bot_token:
+        return sorted(parse_chat_ids(conf.telegram_chat_ids))
+    return []
+
+
+class TelegramSender:
+    """
+    sends what is waiting in the queue, a group of alerts becomes one message which gets longer
+    """
+    edits, single = True, False
+
+    def __init__(self, bot):
+        self.bot = bot
+
+    @staticmethod
+    def join(entries, previous):
+        return '\n'.join(([previous['text']] if previous else []) + [entry['payload']['text'] for entry in entries])
+
+    def fit(self, entries, previous):
+        """
+        as many as a message can take - a single one which is too long gets cut
+        """
+        count = 0
+        while count < len(entries) and len(self.join(entries[:count + 1], previous)) <= MAX_MESSAGE:
+            count += 1
+        return count if count or previous else 1
+
+    def send(self, target, entries, previous):
+        text = self.join(entries, previous)[:MAX_MESSAGE]
+        try:
+            if previous:
+                try:
+                    self.bot.transport('editMessageText', {'chat_id': target, 'message_id': previous['message_id'],
+                                                           'text': text, 'disable_web_page_preview': True})
+                    return {**previous, 'text': text}
+                except TelegramError as error:
+                    if error.code != 400:
+                        raise
+                    if 'not modified' in str(error):
+                        # it was already done, only the answer got lost
+                        return {**previous, 'text': text}
+                    # deleted meanwhile
+                    text = self.join(entries, None)[:MAX_MESSAGE]
+            answer = self.bot.send(target, text)
+        except TelegramError as error:
+            raise DeliveryError(str(error), permanent=400 <= error.code < 500 and error.code != 429,
+                                retry_after=error.retry_after) from None
+        message_id = answer.get('message_id') if isinstance(answer, dict) else None
+        return {'message_id': message_id, 'text': text} if message_id else None
 
 
 class TelegramBot:
@@ -147,12 +210,31 @@ class TelegramBot:
                 data = json.loads(response.read().decode('utf-8'))
         except urllib.error.HTTPError as error:
             # never put the URL into messages - it contains the token
-            raise TelegramError(f'Telegram answered HTTP {error.code}') from None
+            raise TelegramError(f'Telegram answered HTTP {error.code}{self.read_reason(error)}', error.code,
+                                self.read_wait(error)) from None
         except (urllib.error.URLError, OSError, ValueError) as error:
             raise TelegramError(f'Telegram not reachable: {type(error).__name__}') from None
         if not data.get('ok'):
             raise TelegramError(str(data.get('description', 'Telegram error')))
         return data.get('result')
+
+    @staticmethod
+    def read_answer(error):
+        # kept because it can be read only once
+        if not hasattr(error, 'answer'):
+            try:
+                error.answer = json.loads(error.read(65536).decode('utf-8'))
+            except (OSError, ValueError):
+                error.answer = {}
+        return error.answer if isinstance(error.answer, dict) else {}
+
+    def read_reason(self, error):
+        reason = str(self.read_answer(error).get('description') or '')[:200]
+        return f': {reason}' if reason else ''
+
+    def read_wait(self, error):
+        wait = (self.read_answer(error).get('parameters') or {}).get('retry_after', 0)
+        return min(wait, 900) if type(wait) is int else 0
 
     def send(self, chat_id, text, buttons=None):
         payload = {'chat_id': chat_id, 'text': text[:MAX_MESSAGE], 'disable_web_page_preview': True}
@@ -160,13 +242,6 @@ class TelegramBot:
             payload['reply_markup'] = {'inline_keyboard': [[{'text': label, 'callback_data': data}
                                                             for label, data in buttons]]}
         return self.transport('sendMessage', payload)
-
-    def broadcast(self, text):
-        for chat_id in sorted(self.chat_ids):
-            try:
-                self.send(chat_id, text)
-            except TelegramError:
-                pass
 
     # --- commands -----------------------------------------------------------------------
 
@@ -349,8 +424,13 @@ class TelegramBot:
     def check_alerts(self):
         fresh = self.new_alerts()
         if fresh:
-            self.broadcast('\n'.join(describe(problem) + f'\n  {problem["status_information"]}'
-                                     for problem in fresh))
+            # the queue tries again if Telegram is not reachable
+            entries = [{'id': uuid.uuid4().hex, 'summary': describe(problem),
+                        'urgent': problem['status'] in URGENT_STATES,
+                        'payload': {'text': describe(problem) + f'\n  {problem["status_information"]}'}}
+                       for problem in fresh]
+            for chat_id in sorted(self.chat_ids):
+                get_deliveries(self.config_dir).add('telegram', chat_id, entries)
 
     # --- threads ------------------------------------------------------------------------
 
@@ -413,12 +493,19 @@ def apply_telegram(conf=None, servers=None):
         from Nagstamon.config import conf
     if servers is None:
         from Nagstamon.servers import servers
+    queue = get_deliveries(conf.configdir)
+    queue.end('telegram')
+    queue.drop_others('telegram', get_telegram_targets(conf))
     if not conf.telegram_enabled or not conf.telegram_bot_token or not parse_chat_ids(conf.telegram_chat_ids):
         return None
     current = TelegramBot(conf.telegram_bot_token, conf.telegram_chat_ids, servers, conf.configdir,
                           conf_defaults(conf), alert_states(conf),
                           alerts=conf.telegram_alerts, commands=conf.telegram_commands,
                           user_ids=conf.telegram_user_ids).start()
+    if conf.telegram_alerts:
+        queue.valid_seconds = max(1, int(conf.delivery_minutes)) * 60
+        queue.window = max(0, int(conf.notify_group_seconds))
+        queue.start('telegram', TelegramSender(current))
     return current
 
 

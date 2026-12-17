@@ -209,3 +209,17 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Instável:** texto na mensagem, e não ícone, para não ser confundido com o flapping do monitor. A marca sai quando resta metade das mudanças. Mudança vista depois de lacuna não conta. Nada é gravado: após reiniciar, observa de novo.
 - **Alternativas recusadas:** ligar a pausa por padrão, que pararia regras em uso; filtrar ou silenciar alertas instáveis; estimar tempo economizado.
 - **Consequência:** scripts iniciados por regra seguem sem aprovação humana; isso é o B-108, do pacote 8A.
+
+## D31 — Entregas, responsável e passagem de turno (2026-12-16)
+- **Contexto:** o dono pediu as próximas atividades já definidas que não dependessem dele. As escolhas abaixo são conservadoras, feitas sem consulta, e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Uma fila para todos os canais:** `deliveries.sqlite3`, com uma thread por canal. A coleta nunca espera. Comando para monitor não passa por ela. Sem disco, envia e avisa que a pendência se perde ao fechar.
+  - **Entrega:** ao menos uma vez, com ID estável para o destino descartar repetição. Recusa definitiva (HTTP 4xx, exceto 408, 425 e 429) não é repetida.
+  - **Webhook:** um destino por perfil, só HTTPS, exceto no próprio computador. Não segue redirecionamento, valida sempre o certificado e ignora a resposta. O endereço pode conter chave, então vai para o keyring como o segredo e nunca aparece na fila.
+  - **O que é contado:** o alerta visível e com estado notificado. Depois de contado, tudo sobre ele é enviado até o fim, mesmo que seja ocultado; ocultar não é recuperar. O que já existia na primeira coleta não gera aviso.
+  - **Lembretes:** só por Telegram e webhook. Reconhecimento, downtime, ocultação e coleta com falha não geram lembrete.
+  - **Agrupamento:** o primeiro aviso sai na hora; crítico ou pior também, levando junto o que esperava.
+  - **Responsável:** texto livre, com o usuário do sistema sugerido. Termina com o alerta.
+  - **Passagem de turno:** guardada em `handovers.json` (200 últimas), para a próxima começar do que foi combinado. Comentários das ações não entram no arquivo exportado.
+- **Alternativas recusadas:** vários destinos de webhook com o mesmo segredo; repetir também a notificação da área de trabalho; gravar o responsável no monitor como comentário.
+- **Consequência:** B-072 a B-077 e B-100 podem usar a mesma fila.

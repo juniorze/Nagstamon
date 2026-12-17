@@ -114,6 +114,12 @@ Nagstamon only knows what it has seen while it was running. Every report tells h
 
 **Export...** writes CSV, JSON or PDF. Messages and comments are never part of a report, but host and service names are.
 
+### Hand over a shift
+
+Choose the **Shift report**, the period of your shift, and **Hand over...**. The window lists every alert which is open now with its responsible and the last action. Tell who hands over and who takes over, double-click **Next step** and **Due** where there is something to tell, and choose **Save and export...**.
+
+The handover is kept in `handovers.json` in the configuration folder. The next one begins with the steps agreed before, as long as the same problem is open. Other computers do not see it, so give the exported file to the next shift. Comments of actions are not part of it.
+
 ## Dashboard
 
 Choose **Dashboard...** in the main menu. It is a window of its own which can stay open beside the others.
@@ -156,6 +162,12 @@ The top bar always shows how many alerts are snoozed. Click it to see them with 
 ## Pin an alert
 
 **Pin** in the context menu keeps an alert on top of the table of its monitor, whatever the table is sorted by. A pinned alert which recovers disappears like any other, and is pinned again if it returns within 30 days.
+
+## Tell who takes care of an alert
+
+Switch on the column **Responsible** in **Settings → Columns**. Then right-click one or more alerts and choose **Responsible...**. Your own name is suggested; another name hands the alert over, an empty one releases it. Every change is written to `agent_actions.log` and to the history.
+
+This is only known in this Nagstamon. Neither the monitor nor your colleagues see it. It ends when the alert is over.
 
 ## Use the keyboard
 
@@ -267,6 +279,36 @@ Other programs on the same computer can follow the alerts without using the netw
 `events.jsonl` gets one JSON object per line for every change: `opened`, `status`, `revision`, `replaced`, `acknowledged`, `unacknowledged`, `downtime`, `downtime_end`, `resolved`, `collection_failed` and `collection_ok`. `alert` is the `id` of the alert. At 10 MB it is renamed to `events.1.jsonl`; five files are kept.
 
 Remember the highest `cursor` you have read and go on from there. A missing number means that events were lost. After a crash a change may be reported a second time with a new `cursor`, and an alert may then get a new `id`.
+
+## Send changes to another program
+
+Nagstamon can send every change of an alert as an HTTP POST, for example to n8n, Power Automate or a ticket system. Switch it on in **Settings → Integrations → Webhook**. The address has to begin with `https://`; `http://` is only possible for this computer. **Send test event** tries what is entered.
+
+Only alerts which are shown and have one of the states chosen in **Settings → Notifications** are told. From then on you get everything about them until they are over, also if they get hidden meanwhile. Alerts which are there when the webhook is switched on are not told as new. The message leaves your computer with the names of hosts and services and the text of the alert; known password and token patterns are masked.
+
+```json
+{"schema": 1, "id": "…", "events": [
+  {"schema": 1, "id": "…", "time": "2026-12-16T12:00:00.000+00:00", "event": "opened", "monitor": "Production",
+   "alert": "…", "host": "srv-db01", "service": "Disk", "status": "CRITICAL", "previous": "", "priority": "P2",
+   "text": "97 % used", "site": "", "native": "", "not_before": "2026-12-16T11:59:00.000+00:00"}]}
+```
+
+- `event` is `opened`, `status`, `replaced`, `acknowledged`, `unacknowledged`, `downtime`, `downtime_end`, `resolved`, `reminder` or `test`. `alert` stays the same as long as the alert exists.
+- Answer with any `2xx` within 10 seconds. `408`, `425`, `429` and `5xx` are tried again, other answers are not. Redirects are not followed, and the content of the answer is ignored.
+- An event may arrive twice if your answer got lost. Its `id` stays the same, so remember the ones you have seen.
+- With a secret, `X-Nagstamon-Signature` is `sha256=` and the HMAC-SHA256 of the value of `X-Nagstamon-Timestamp`, a dot, and the body. Refuse messages with a wrong signature or a timestamp which is too old.
+
+Address and secret are stored like passwords.
+
+## Control the messages of Telegram and the webhook
+
+A message which can not be sent is tried again, later and later, up to 8 times. It is also sent after a restart of Nagstamon. **Settings → Notifications → Telegram and webhook** has the options, which are off except for the time limit:
+
+- **Try to send for:** older messages are dropped, 60 minutes by default.
+- **Group messages for:** after a message was sent, others within this time are added to it (Telegram) or sent together at its end (webhook). `CRITICAL`, `DOWN`, `HIGH` and worse are always sent at once. Telegram makes no sound when a message is extended.
+- **Remind:** repeats an alert which is neither acknowledged nor in downtime, for every priority with its own interval and limit. Snoozed and filtered alerts are not repeated. The notifications on your desktop do not change.
+
+**Sent notifications...** in the main menu lists what was sent in the last 7 days, what is waiting, and what failed and why. **Send again** repeats failed ones.
 
 ## Connect Telegram
 

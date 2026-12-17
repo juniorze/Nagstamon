@@ -127,7 +127,8 @@ CREATE INDEX coverage_by_monitor ON coverage(monitor, started)
 CASE_EVENTS = f"(kind IN {CASE_KINDS} OR kind = 'action' AND previous = 'priority')"
 
 ACTIONS = {'acknowledge': 'Acknowledge', 'downtime': 'Downtime', 'recheck': 'Recheck', 'snooze': 'Snooze',
-           'snooze_end': 'End of snooze', 'priority': 'Priority', 'submit': 'Submit check result'}
+           'snooze_end': 'End of snooze', 'priority': 'Priority', 'responsible': 'Responsible',
+           'submit': 'Submit check result'}
 
 
 class HistoryError(Exception):
@@ -667,6 +668,15 @@ class History:
                          "WHERE kind = 'action' AND observed BETWEEN ? AND ? AND (? = '' OR monitor = ?) "
                          'GROUP BY previous, author, outcome ORDER BY previous, author, outcome',
                          (since, until, monitor, monitor))
+
+    def last_actions(self, until):
+        """
+        what was done last about every open incident: {incident: (time, action, author)}
+        """
+        return {row[0]: row[2:] for row in self.read(
+            'SELECT incident, MAX(number), observed, previous, author FROM events JOIN incidents ON id = incident '
+            "WHERE kind = 'action' AND observed <= ? AND (ended IS NULL OR ended > ?) GROUP BY incident",
+            (until, until))}
 
     def search(self, text='', monitor='', since=None, limit=100, before=None, alert=None):
         """

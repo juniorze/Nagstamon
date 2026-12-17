@@ -95,6 +95,9 @@ CONFIG_STRINGS = ['custom_browser',
                   'workspace',
                   'telegram_bot_token',
                   'telegram_chat_ids',
+                  'webhook_url',
+                  'webhook_secret',
+                  'reminder_rules',
                   'debug_file',
                   'notification_custom_sound_warning',
                   'notification_custom_sound_critical',
@@ -368,6 +371,18 @@ class Config:
         self.telegram_user_ids = ''
         self.telegram_alerts = True
         self.telegram_commands = True
+        # changes of alerts for another program, see Nagstamon/webhook.py - the address may contain a key, so both of
+        # them live in the keyring if possible
+        self.webhook_enabled = False
+        self.webhook_url = ''
+        self.webhook_secret = ''
+        # also acknowledgements and downtimes
+        self.webhook_details = True
+        # messages of the bot and the webhook: how long they are worth to be sent, seconds in which they are grouped
+        # and how often is reminded of alerts nobody cares for, see Nagstamon/notifier.py
+        self.delivery_minutes = 60
+        self.notify_group_seconds = 0
+        self.reminder_rules = ''
         self.automatic_downtime_rule = '{}'
         # heartbeat.json for an external monitor, see Nagstamon/health.py
         self.heartbeat_file = False
@@ -491,6 +506,8 @@ class Config:
                         self.use_system_keyring = self.KeyringAvailable()
 
             self.telegram_bot_token = self._load_telegram_token(str(self.telegram_bot_token))
+            for option in self.SECRETS[1:]:
+                setattr(self, option, self._load_secret(option, str(getattr(self, option))))
 
             # reset self.configdir to temporarily saved value in case it differs from
             # the one read from configfile and so it would fail to save next time
@@ -751,8 +768,8 @@ class Config:
             # fill the general section only now because saving the servers might have
             # switched off use_system_keyring after the keyring refused to store a password
             for option in self.__dict__:
-                if option == 'telegram_bot_token':
-                    config.set('Nagstamon', option, self._save_telegram_token())
+                if option in self.SECRETS:
+                    config.set('Nagstamon', option, self._save_secret(option))
                 elif option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args',
                                     'keyring_accounts', 'keyring_failed']:
                     config.set('Nagstamon', option, str(self.__dict__[option]))
@@ -868,15 +885,19 @@ class Config:
         if settingsdir == 'servers' and self.keyring_available and self.use_system_keyring:
             self.remove_unused_keyring_accounts()
 
-    TELEGRAM_KEYRING_ACCOUNT = 'telegram_bot_token'
+    # single options which are kept like passwords, their names are the accounts in the keyring
+    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret')
 
     def _load_telegram_token(self, stored):
+        return self._load_secret('telegram_bot_token', stored)
+
+    def _load_secret(self, option, stored):
         """
-        Telegram bot token: keyring first, obfuscated value from the config file as fallback
+        keyring first, obfuscated value from the config file as fallback
         """
         if self.use_system_keyring and self.is_keyring_available():
             try:
-                token = keyring.get_password('Nagstamon', self.TELEGRAM_KEYRING_ACCOUNT)
+                token = keyring.get_password('Nagstamon', option)
                 if token:
                     return token
             except Exception:
@@ -884,18 +905,21 @@ class Config:
         return self.deobfuscate(stored) if stored else ''
 
     def _save_telegram_token(self):
+        return self._save_secret('telegram_bot_token')
+
+    def _save_secret(self, option):
         """
-        value for the config file - empty when the keyring took the token
+        value for the config file - empty when the keyring took the secret
         """
-        token = str(self.__dict__.get('telegram_bot_token', '') or '')
+        token = str(self.__dict__.get(option, '') or '')
         if self.use_system_keyring and self.keyring_available:
             if not token:
                 try:
-                    keyring.delete_password('Nagstamon', self.TELEGRAM_KEYRING_ACCOUNT)
+                    keyring.delete_password('Nagstamon', option)
                 except Exception:
                     pass
                 return ''
-            if self.store_password_in_keyring(self.TELEGRAM_KEYRING_ACCOUNT, token):
+            if self.store_password_in_keyring(option, token):
                 return ''
         return self.obfuscate(token) if token else ''
 

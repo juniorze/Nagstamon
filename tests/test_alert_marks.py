@@ -143,3 +143,31 @@ def test_threads(marks):
     for thread in threads:
         thread.join()
     assert len(marks.snoozed()) == 100
+
+
+# --- who cares for an alert
+
+def test_responsible_is_taken_handed_over_and_kept(marks, clock, tmp_path):
+    marks.set_responsible([DISK], ' Ana ')
+    assert marks.get_responsible(*DISK) == 'Ana' and marks.get_responsible('mon', 'a', 'cpu') == ''
+    marks.set_responsible([DISK], 'Bia')
+    assert AlertMarks(tmp_path, clock).get_responsible(*DISK) == 'Bia'
+    # snoozing, pinning and priorities keep it
+    marks.pin([DISK], True)
+    marks.snooze([(*DISK, 'WARNING')], HOUR, '')
+    marks.set_priority([DISK], 1, 'why')
+    marks.update('other', {})
+    assert marks.get_responsible(*DISK) == 'Bia' and marks.responsibles() == ['Bia']
+    marks.set_responsible([DISK], '')
+    marks.set_responsible([DISK], '')
+    assert marks.get_responsible(*DISK) == ''
+    assert [entry['request']['comment'] for entry in log(tmp_path) if entry['request']['action'] == 'responsible'] == \
+        ['Ana', 'Bia', 'nobody']
+
+
+def test_responsible_belongs_to_the_problem(marks):
+    marks.set_responsible([DISK], 'Ana')
+    marks.update('mon', {DISK[1:]: 'CRITICAL'})
+    assert marks.get_responsible(*DISK) == 'Ana'
+    marks.update('mon', {})
+    assert marks.get_responsible(*DISK) == ''

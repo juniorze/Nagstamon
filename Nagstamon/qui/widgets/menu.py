@@ -130,6 +130,11 @@ class MenuContext(MenuAtCursor):
             self.parent_statuswindow.injected_dialogs.automation_runs.show_all)
         self.addAction(self.action_automation_runs)
 
+        self.action_deliveries = QAction('Sent notifications...', self)
+        self.action_deliveries.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_deliveries.triggered.connect(self.parent_statuswindow.injected_dialogs.deliveries.show_all)
+        self.addAction(self.action_deliveries)
+
         self.addSeparator()
 
         # dict to hold all servers - more flexible this way

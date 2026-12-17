@@ -137,7 +137,9 @@ def test_no_alerts_while_server_in_error(bot):
 
 def test_apply_telegram_needs_token_and_chats(tmp_path):
     class Conf:
+        configdir = tmp_path
         telegram_enabled = True
+        telegram_alerts = True
         telegram_bot_token = ''
         telegram_chat_ids = '1'
     assert telegram_bot.apply_telegram(Conf(), {}) is None

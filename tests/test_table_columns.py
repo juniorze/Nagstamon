@@ -14,7 +14,7 @@ import pytest
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
 # comments need extra requests and the others rules of the user, so they have to be asked for
-DEFAULT = [(key, key not in ('comment', 'priority', 'sla')) for key in COLUMNS]
+DEFAULT = [(key, key not in ('comment', 'priority', 'sla', 'responsible')) for key in COLUMNS]
 
 
 def test_default_and_round_trip():
@@ -50,6 +50,7 @@ server.monitor_url = server.monitor_cgi_url = 'http://127.0.0.1:9'
 conf.servers['fake'] = server
 from Nagstamon.objects import GenericHost, GenericService
 from Nagstamon.qui import app, dialogs, statuswindow
+from Nagstamon.qui.constants import DUMMY_COLUMN
 from Nagstamon.qui.globals import clipboard
 from Nagstamon.qui.qt import Qt
 
@@ -85,7 +86,7 @@ def expect(order):
 def shown():
     header = table.header()
     logical = [header.logicalIndex(i) for i in range(header.count())]
-    return [c for c in logical if not header.isSectionHidden(c) and c != 13]
+    return [c for c in logical if not header.isSectionHidden(c) and c != DUMMY_COLUMN]
 
 statuswindow.show()
 worker.fill_data_array(worker.sort_column, worker.sort_order)

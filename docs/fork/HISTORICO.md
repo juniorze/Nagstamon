@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Entregas, responsável e passagem de turno (B-010, B-066 a B-068, B-099, B-102):**
+  - **Fila de notificações:** mensagens do Telegram e do webhook ficam em `deliveries.sqlite3` até serem entregues. Falha é tentada de novo, com espera crescente, até 8 vezes ou 60 minutos. Antes, a mensagem do Telegram que falhava se perdia. Janela *Sent notifications* no menu.
+  - **Webhook:** cada mudança de alerta sai como JSON por HTTPS, com ID, horário e assinatura opcional. Desligado por padrão, com teste em *Integrations*.
+  - **Lembretes:** repetem o aviso de quem não foi reconhecido, por prioridade, com intervalo e teto. Desligados.
+  - **Agrupamento:** uma rajada vira um grupo; crítico ou pior nunca espera. Desligado.
+  - **Responsável:** assumir e repassar alertas, só neste computador, com registro.
+  - **Passagem de turno:** a partir do relatório de turno, todos os alertas abertos com responsável, última ação, próximo passo e prazo, exportados em CSV, JSON ou PDF.
+  - **Configurações:** a aba *Integrations* passa a rolar, para caber em telas pequenas.
+  - **Validação:** suíte completa (1272 aprovados, 1 pulado). Webhook conferido contra servidor local simulado. Capturas nos temas NOC e clássico. Não executados: teste manual do dono, destino real de webhook, bot real do Telegram e monitores reais.
 - **Automação governada e alertas instáveis (B-110 a B-113, B-062, B-088):**
   - **Execuções:** cada script tem ID, origem, comando, etapas, saída mascarada e vínculo com o incidente. Janela *Automation runs* no menu. O que estava em andamento quando o Nagstamon fechou vira "desconhecido".
   - **O alerta acabou?** `verify_seconds` espera o monitor confirmar; saída zero com o alerta ainda aberto aparece como não resolvido. `recheck_after` pede a nova checagem pelo mesmo caminho das outras ações.

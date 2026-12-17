@@ -5,7 +5,7 @@ O que cada conector lê, escreve e exige. Conferido contra o código em 2026-12-
 Este texto descreve o comportamento do programa. Não é alegação de conformidade com norma, lei ou política.
 
 ## Comum a todos
-- **Onde roda:** só no computador do usuário. Não há central nem serviço de terceiros no caminho da coleta, e não há telemetria. Canais opcionais, como Telegram e agentes de IA, têm contrato próprio e vêm desligados ou restritos à máquina local.
+- **Onde roda:** só no computador do usuário. Não há central nem serviço de terceiros no caminho da coleta, e não há telemetria. Canais opcionais, como Telegram, webhook e agentes de IA, têm contrato próprio e vêm desligados ou restritos à máquina local.
 - **Conexão:** `MonitorSession`, com tempo limite por monitor, limite de tamanho da resposta e sem seguir redirecionamento para outro endereço. A política de TLS sai de `tls_verify()`.
 - **Credenciais:** no keyring do sistema, quando disponível. Nunca vão para logs, scripts, arquivos exportados nem agentes.
 - **Falha de coleta:** mantém o último estado válido, marcado como desatualizado. Nunca resolve alertas.
@@ -18,6 +18,9 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 | `status.json` e `events.jsonl` | o mesmo, sem autor | opcional, desligado por padrão; eventos em até 5 arquivos de 10 MB |
 | `automation.log` | scripts iniciados ou simulados | arquivos de 5 MB, em rodízio |
 | `automation_runs.sqlite3` | execuções de scripts, com saída mascarada, e regras em pausa | 90 dias ou 10 mil execuções |
+| `deliveries.sqlite3` | mensagens para Telegram e webhook, mascaradas, e o que já foi contado de cada alerta | só se um deles estiver ligado; 7 dias após o envio |
+| `alert_marks.json` | snooze, fixação, prioridade e responsável | até o alerta acabar; fixação por 30 dias |
+| `handovers.json` | passagens de turno, com nomes e próximos passos | 200 últimas |
 | `agent_actions.log` | ações enviadas e resultado | sem limite |
 
 - **Minimização:** só os campos listados em cada conector são pedidos ou aproveitados. Filtros do usuário ocultam, mas não reduzem o que é coletado.

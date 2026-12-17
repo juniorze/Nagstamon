@@ -23,6 +23,7 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Ações com `$STATUS$` e `$DURATION$` | IMPLEMENTADO | `qui/widgets/treeview.py` | Ausentes do tooltip de ações |
 | Automação por scripts | IMPLEMENTADO | `automation.py`, `automation_runs.py`, `test_automation.py`, `test_automation_runs.py` | Regras editadas em arquivo, sem tela; sem aprovação antes de executar |
 | Telegram | IMPLEMENTADO | `telegram_bot.py`, `test_telegram_bot.py` | Testado só com transporte simulado; bot real A VERIFICAR |
+| Entregas e webhook | IMPLEMENTADO | `deliveries.py`, `webhook.py`, `notifier.py`, `test_deliveries.py` | Entrega ao menos uma vez; testado só com servidor local simulado |
 | API local e MCP | IMPLEMENTADO | `agent_api.py`, `nagstamon_mcp.py`, `test_agent_api.py` | Exige o aplicativo aberto; o resultado das ações manuais não é confirmado no monitor |
 
 ### Divergências encontradas
@@ -44,7 +45,7 @@ estado em memória ◀── agent_api.run_action ◀── API local ◀── 
    ▼                            └── telegram_bot.py
 qui/*  (bandeja, barra, janela de alertas, diálogos)
 ```
-Registros locais: `agent_actions.log` (ações), `automation.log` (scripts), `automation_runs.sqlite3` (execuções e regras em pausa) e `alert_history.sqlite3` (histórico de alertas e tempo observado, `history.py`). Opcionais, para outros programas: `status.json` e `events.jsonl` (`status_files.py`). O que cada conector lê e escreve está em [CONECTORES.md](CONECTORES.md). Relatórios, tempos e SLA saem só dele, pelos casos de `alert_cases.py`.
+Registros locais: `agent_actions.log` (ações), `automation.log` (scripts), `automation_runs.sqlite3` (execuções e regras em pausa) e `alert_history.sqlite3` (histórico de alertas e tempo observado, `history.py`). Opcionais, para outros programas: `status.json` e `events.jsonl` (`status_files.py`). As mensagens de Telegram e webhook passam pela fila `deliveries.sqlite3` (`deliveries.py`). O que cada conector lê e escreve está em [CONECTORES.md](CONECTORES.md). Relatórios, tempos e SLA saem só dele, pelos casos de `alert_cases.py`.
 
 ## Diretrizes permanentes
 Valem para toda evolução futura. Não autorizam implementação.

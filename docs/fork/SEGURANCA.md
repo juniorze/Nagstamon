@@ -63,6 +63,7 @@ Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de
 | Auditoria sem segredos | atendido | `agent_actions.log`, `automation.log`; textos do `alert_history.sqlite3` também são mascarados; relatórios exportados não levam mensagens nem comentários, e o CSV neutraliza fórmulas; `status.json` e `events.jsonl`, opcionais, levam nomes e mensagens mascaradas |
 | Scripts: argumentos, tempo, saída e concorrência | atendido | B-020 |
 | Scripts: lista de caminhos e ambiente mínimo | parcial | disponíveis, mas opcionais, para preservar automações existentes |
+| Webhook de saída: TLS, assinatura, replay e segredo | atendido | B-010: só HTTPS fora do próprio computador, sem redirecionamento, HMAC opcional com horário, endereço e segredo no keyring; a resposta é ignorada |
 | `dry_run` de scripts | atendido | B-011: nada é iniciado; o geral prevalece sobre a regra |
 | Circuit breaker e idempotência | parcial | B-112 atendido, opcional por regra; falta B-028 |
 | Downtime automático: escalada, fuso e escopo | atendido | B-005, B-021; limites no backlog |
