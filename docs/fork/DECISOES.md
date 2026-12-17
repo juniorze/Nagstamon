@@ -263,3 +263,15 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Mapa:** desenhado com o próprio Qt. O estado de um sistema nunca é herdado de outro.
 - **Alternativas recusadas:** escalonar por webhook, que tem um só destino; iniciar encadeamento sozinho a partir de um alerta; biblioteca de grafos; chamar um deploy de causa.
 - **Consequência:** B-114 pode partir do encadeamento. Escala compartilhada depende do B-126.
+
+## D35 — Núcleo sem janela e API (2026-12-17)
+- **Contexto:** o dono autorizou o lote, sem definir os detalhes. As escolhas abaixo são conservadoras e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Entrada separada:** `nagstamon_headless.py`, sem opção nova no `nagstamon.py`. Usa a mesma trava, então desktop e modo sem janela não dividem a pasta ao mesmo tempo.
+  - **Mesmo núcleo:** a coleta é a de `get_status()`. Só o laço, que no desktop depende do Qt, foi refeito.
+  - **API:** a existente foi estendida, sem segundo servidor, só em 127.0.0.1 e com porta e tokens novos a cada abertura.
+  - **Compatibilidade:** `/v1` só cresce. Remoção ou mudança de sentido vira `/v2`, com as duas juntas. O que for sair é anunciado em `GET /v1` por pelo menos duas versões e 6 meses.
+  - **Leitura e ação separadas:** dois tokens, em dois arquivos, com limites próprios.
+  - **Paginação por posição:** o cursor guarda o último problema, não um número de linha, porque a lista muda a cada coleta.
+- **Alternativas recusadas:** Qt sem tela (`offscreen`), que ainda exigiria o Qt; framework web; porta fixa ou aberta para a rede.
+- **Consequência:** B-124 pode usar o token de leitura, e B-125 pode partir do modo sem janela. Acesso por outros computadores continua fora.

@@ -25,6 +25,8 @@ Local API for AI agents (Claude Code, Codex, Antigravity...) via nagstamon_mcp.p
   so only processes of the same user who can read the config folder get in
 - reuses the already authenticated monitor sessions of the running Nagstamon - the MCP side
   never sees any credential
+- a second token in <configdir>/agent_api_read.json never allows more than reading
+- api_contract.py tells what is asked and answered, and what clients can rely on
 - the setting agent_api_access decides if agents may only read or act on the monitors too
 - every action needs a new X-Request-Id, so a repeated request is never executed twice
 - requests of websites are refused (Origin, Host and Content-Type are checked)
@@ -33,6 +35,7 @@ Local API for AI agents (Claude Code, Codex, Antigravity...) via nagstamon_mcp.p
 No GUI imports here: this module must stay importable without Qt.
 """
 
+import base64
 import hmac
 import json
 import os
@@ -48,11 +51,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from Nagstamon.api_contract import API_VERSION, CODES, CONTRACT, DEPRECATED, MAX_PAGE
+from Nagstamon.health import iso, stalled
 from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
 from Nagstamon.log_sanitizer import print_exc, sanitize
 from Nagstamon.objects import Result
 
 API_FILE = 'agent_api.json'
+READ_FILE = 'agent_api_read.json'
 ACTIONS_LOG = 'agent_actions.log'
 
 # worst first
@@ -153,21 +159,80 @@ def snapshot(servers):
         if not getattr(server, 'enabled', True):
             continue
         problems = []
+        # not the ones of a collection which is going on just now
+        published = getattr(server, 'published_items', server.nagitems_filtered)
         for category in ('hosts', 'services'):
-            for items in server.nagitems_filtered[category].values():
+            for items in published[category].values() if published else ():
                 problems.extend(item_to_dict(name, item) for item in items)
         counts = {}
         for problem in problems:
             counts[problem['status']] = counts.get(problem['status'], 0) + 1
         result['servers'].append({'name': name,
                                   'type': getattr(server, 'TYPE', ''),
-                                  'state': source_state(server),
+                                  'state': source_state(server) if published else 'UNKNOWN',
                                   'last_success': format_time(getattr(server, 'last_success', None)),
                                   'error': str(getattr(server, 'status_description', '') or ''),
                                   'counts': counts})
         result['problems'].extend(problems)
-    result['problems'].sort(key=lambda p: (severity_rank(p['status']), p['server'], p['host'], p['service']))
+    result['problems'].sort(key=get_order)
     return result
+
+
+def get_order(problem):
+    return severity_rank(problem['status']), problem['server'], problem['host'], problem['service']
+
+
+def get_page(problems, query):
+    """
+    (problems of one page, cursor of the next one or None)
+    a cursor tells the place of the last problem, so others may come and go meanwhile without moving the pages
+    """
+    if 'limit' not in query and 'cursor' not in query:
+        return problems, None
+    text = query.get('limit', str(MAX_PAGE))
+    if not (text.isascii() and text.isdecimal() and 1 <= int(text[:9]) <= MAX_PAGE):
+        raise ActionError(f'limit must be a whole number between 1 and {MAX_PAGE}')
+    # some monitors have several problems with the same name
+    places, before = [], None
+    for problem in problems:
+        order = get_order(problem)
+        before = (*order, before[-1] + 1 if before and before[:-1] == order else 0)
+        places.append(before)
+    begin = 0
+    if 'cursor' in query:
+        try:
+            last = json.loads(base64.urlsafe_b64decode(query['cursor'].encode('ascii')))
+            if not isinstance(last, list) or [type(value) for value in last] != [int, str, str, str, int]:
+                raise ValueError
+        except (ValueError, RecursionError):
+            raise ActionError('cursor is not valid, begin again without it') from None
+        begin = next((number for number, place in enumerate(places) if place > tuple(last)), len(places))
+    end = begin + int(text)
+    cursor = base64.urlsafe_b64encode(json.dumps(places[end - 1]).encode()).decode() if end < len(places) else None
+    return problems[begin:end], cursor
+
+
+def list_problems(servers, query):
+    current = snapshot(servers)
+    data = current['problems']
+    uncertain = [{key: s[key] for key in ('name', 'state', 'last_success')}
+                 for s in current['servers'] if s['state'] != 'OK']
+    if 'server' in query:
+        data = [p for p in data if p['server'] == query['server']]
+        uncertain = [s for s in uncertain if s['name'] == query['server']]
+    if 'min_severity' in query:
+        limit = severity_rank(query['min_severity'].upper())
+        if limit == len(SEVERITY_ORDER):
+            raise ActionError(f'min_severity must be one of {", ".join(SEVERITY_ORDER)}')
+        data = [p for p in data if severity_rank(p['status']) <= limit]
+    handled = query.get('include_handled', 'true')
+    if handled not in ('true', 'false'):
+        raise ActionError('include_handled must be true or false')
+    if handled == 'false':
+        data = [p for p in data if not (p['acknowledged'] or p['scheduled_downtime'])]
+    page, cursor = get_page(data, query)
+    return {'generated_at': current['generated_at'], 'total': len(data), 'problems': page,
+            'uncertain_servers': uncertain, 'next_cursor': cursor}
 
 
 def find_services(host, service):
@@ -476,13 +541,16 @@ def append_action_log(config_dir, request, result=None, error=None, source='mcp'
 
 
 class AgentApi:
-    def __init__(self, servers, config_dir, defaults, version='', access='actions'):
+    def __init__(self, servers, config_dir, defaults, version='', access='actions', mode='desktop'):
         self.servers = servers
         self.config_dir = Path(config_dir)
         self.defaults = defaults
         self.version = version
         self.access = access
+        self.mode = mode
+        self.started = monotonic()
         self.token = secrets.token_urlsafe(32)
+        self.read_token = secrets.token_urlsafe(32)
         self.httpd = None
         self.read_limit = RateLimiter(MAX_READS, 60)
         self.action_limit = RateLimiter(MAX_ACTIONS, 60)
@@ -498,6 +566,38 @@ class AgentApi:
     def api_file(self):
         return self.config_dir / API_FILE
 
+    def get_health(self):
+        entries = [{'name': name, 'state': source_state(server),
+                    'last_attempt': iso(getattr(server, 'last_attempt', None)),
+                    'last_success': iso(getattr(server, 'last_success', None)), 'stalled': stalled(server)}
+                   for name, server in list(self.servers.items()) if getattr(server, 'enabled', True)]
+        fine = all(entry['state'] == 'OK' and not entry['stalled'] for entry in entries)
+        return {'status': 'ok' if fine else 'degraded', 'mode': self.mode, 'version': self.version,
+                'generated_at': format_time(datetime.now()), 'uptime_seconds': int(monotonic() - self.started),
+                'servers': entries}
+
+    def describe(self, may_act):
+        return {'api_version': API_VERSION, 'version': self.version,
+                'access': valid_access(self.access) if may_act else 'read',
+                'limits': {'reads_per_minute': MAX_READS, 'actions_per_minute': MAX_ACTIONS, 'page': MAX_PAGE},
+                'deprecated': DEPRECATED, 'contract': '/v1/openapi.json'}
+
+    def read(self, path, query, may_act):
+        """
+        None if there is nothing like that
+        """
+        if path == '/v1':
+            return self.describe(may_act)
+        if path == '/v1/health':
+            return self.get_health()
+        if path == '/v1/status':
+            return snapshot(self.servers)
+        if path == '/v1/problems':
+            return list_problems(self.servers, query)
+        if path == '/v1/openapi.json':
+            return CONTRACT
+        return None
+
     def start(self):
         api = self
 
@@ -509,12 +609,24 @@ class AgentApi:
                 pass
 
             def reply(self, code, payload):
+                if 'error' in payload and code in CODES:
+                    payload = {**payload, 'code': CODES[code]}
                 body = json.dumps(payload, ensure_ascii=False, default=str).encode('utf-8')
                 self.send_response(code)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')
                 self.send_header('Content-Length', str(len(body)))
+                self.send_header('X-Nagstamon-Api-Version', API_VERSION)
+                if code == 429:
+                    self.send_header('Retry-After', '60')
                 self.end_headers()
-                self.wfile.write(body)
+                if self.command != 'HEAD':
+                    self.wfile.write(body)
+
+            def send_error(self, code, message=None, explain=None):
+                # what is wrong with HTTP itself, or a method nobody offers
+                code = 405 if code == 501 else code if code in CODES else 400
+                self.close_connection = True
+                self.reply(code, {'error': 'method not allowed' if code == 405 else 'invalid request'})
 
             def authorized(self):
                 # browsers send an Origin, and a website pointing to 127.0.0.1 is revealed by its Host
@@ -523,8 +635,9 @@ class AgentApi:
                     self.reply(403, {'error': 'only local programs may use this API'})
                     return False
                 header = self.headers.get('Authorization', '')
-                if header.startswith('Bearer ') and \
-                        hmac.compare_digest(header[7:].encode('utf-8', 'replace'), api.token.encode()):
+                given = header[7:].encode('utf-8', 'replace') if header.startswith('Bearer ') else b''
+                self.may_act = hmac.compare_digest(given, api.token.encode())
+                if self.may_act or hmac.compare_digest(given, api.read_token.encode()):
                     return True
                 self.reply(401, {'error': 'unauthorized'})
                 return False
@@ -543,27 +656,27 @@ class AgentApi:
             def do_GET(self):
                 if not self.authorized():
                     return
-                if not api.read_limit.allow():
+                # programs which only read do not use up what the others need
+                if not api.read_limit.allow(self.may_act):
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 url = urlparse(self.path)
-                if url.path == '/v1/status':
-                    self.reply(200, snapshot(api.servers))
-                elif url.path == '/v1/problems':
-                    query = parse_qs(url.query)
-                    current = snapshot(api.servers)
-                    data = current['problems']
-                    uncertain = [{key: s[key] for key in ('name', 'state', 'last_success')}
-                                 for s in current['servers'] if s['state'] != 'OK']
-                    if 'server' in query:
-                        data = [p for p in data if p['server'] == query['server'][0]]
-                        uncertain = [s for s in uncertain if s['name'] == query['server'][0]]
-                    if 'min_severity' in query:
-                        limit = severity_rank(query['min_severity'][0].upper())
-                        data = [p for p in data if severity_rank(p['status']) <= limit]
-                    self.reply(200, {'problems': data, 'uncertain_servers': uncertain})
+                if url.path == '/v1/action':
+                    self.reply(405, {'error': 'use POST'})
+                    return
+                query = {key: values[0] for key, values in parse_qs(url.query, keep_blank_values=True).items()}
+                try:
+                    data = api.read(url.path, query, self.may_act)
+                except ActionError as error:
+                    self.reply(400, {'error': str(error)})
+                except Exception:
+                    print_exc()
+                    self.reply(500, {'error': 'reading failed'})
                 else:
-                    self.reply(404, {'error': 'not found'})
+                    if data is None:
+                        self.reply(404, {'error': 'not found, this version offers /v1'})
+                    else:
+                        self.reply(200, data)
 
             def do_POST(self):
                 # read first, otherwise the connection might be reset before the client got the answer
@@ -573,8 +686,12 @@ class AgentApi:
                     body, body_error = b'', error
                 if not self.authorized():
                     return
-                if urlparse(self.path).path != '/v1/action':
-                    self.reply(404, {'error': 'not found'})
+                path = urlparse(self.path).path
+                if path != '/v1/action':
+                    if path in CONTRACT['paths']:
+                        self.reply(405, {'error': 'use GET'})
+                    else:
+                        self.reply(404, {'error': 'not found, this version offers /v1'})
                     return
                 if self.headers.get_content_type() != 'application/json':
                     self.reply(415, {'error': 'Content-Type must be application/json'})
@@ -583,13 +700,16 @@ class AgentApi:
                 try:
                     if body_error:
                         raise body_error
-                    if not api.action_limit.allow():
+                    if not api.action_limit.allow(self.may_act):
                         self.reply(429, {'error': 'too many actions, try again later'})
                         return
                     data = json.loads(body or b'{}')
                     if not isinstance(data, dict):
                         raise ActionError('request must be a JSON object')
                     request = data
+                    if not self.may_act:
+                        self.refuse(403, request, 'this token is only for reading')
+                        return
                     if valid_access(api.access) != 'actions':
                         self.refuse(403, request, 'access is read only - the user can change that in '
                                                   'Settings, Integrations')
@@ -621,16 +741,23 @@ class AgentApi:
 
     def write_api_file(self):
         self.config_dir.mkdir(parents=True, exist_ok=True)
-        data = {'url': f'http://127.0.0.1:{self.httpd.server_address[1]}',
-                'token': self.token,
-                'pid': os.getpid(),
-                'version': self.version}
-        temporary = self.api_file.with_suffix('.tmp')
+        for path, token in self.get_files():
+            self.write_private(path, {'url': f'http://127.0.0.1:{self.httpd.server_address[1]}',
+                                      'token': token,
+                                      'pid': os.getpid(),
+                                      'version': self.version})
+
+    def get_files(self):
+        return (self.api_file, self.token), (self.config_dir / READ_FILE, self.read_token)
+
+    @staticmethod
+    def write_private(path, data):
+        temporary = path.with_suffix('.tmp')
         # private from the beginning - on Windows the user profile already cares for that
         temporary.unlink(missing_ok=True)
         with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as file:
             file.write(json.dumps(data))
-        os.replace(temporary, self.api_file)
+        os.replace(temporary, path)
 
     def is_new(self, request_id):
         with self.request_ids_lock:
@@ -646,19 +773,19 @@ class AgentApi:
         if self.httpd:
             self.httpd.shutdown()
             self.httpd.server_close()
-        try:
-            data = json.loads(self.api_file.read_text(encoding='utf-8'))
-            if data.get('token') == self.token:
-                self.api_file.unlink()
-        except (OSError, ValueError):
-            pass
+        for path, token in self.get_files():
+            try:
+                if json.loads(path.read_text(encoding='utf-8')).get('token') == token:
+                    path.unlink()
+            except (OSError, ValueError):
+                pass
 
 
 # the API of the running Nagstamon, None while switched off
 current = None
 
 
-def start_agent_api():
+def start_agent_api(mode='desktop'):
     """
     start the API for the running Nagstamon - called from nagstamon.py and from settings
     """
@@ -667,7 +794,7 @@ def start_agent_api():
     if current is None:
         from Nagstamon.servers import servers
         current = AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION,
-                           access=conf.agent_api_access).start()
+                           access=conf.agent_api_access, mode=mode).start()
     current.access = conf.agent_api_access
     return current
 
@@ -679,12 +806,12 @@ def stop_agent_api():
         current = None
 
 
-def apply_agent_api(enabled):
+def apply_agent_api(enabled, mode='desktop'):
     """
     follow the setting without restart
     """
     if enabled:
-        start_agent_api()
+        start_agent_api(mode)
     else:
         stop_agent_api()
 

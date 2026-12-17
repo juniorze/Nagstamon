@@ -85,6 +85,8 @@ Para toda implementação futura:
 | Ocorrências e cópia de alertas | `Nagstamon/alert_occurrences.py`, `Nagstamon/qui/widgets/model.py`, `Nagstamon/qui/widgets/treeview.py` |
 | Tema NOC | `qui/theme.py` (paleta + `stylesheet()` global), `resources/noc_*.svg`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
 | Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
+| Sem janela | `nagstamon_headless.py`, `Nagstamon/headless.py`; serviços novos entram em `start_services()` e `stop_services()` de `shutdown.py` |
+| Contrato da API | `Nagstamon/api_contract.py`; depois de mudar, `python -m Nagstamon.api_contract` regrava `docs/openapi.json` |
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*`; token e demais segredos avulsos em `SECRETS` de `config.py` |
 | Entregas, webhook e lembretes | `Nagstamon/deliveries.py` (fila), `webhook.py`, `notifier.py` (o que é contado), `qui/dialogs/deliveries.py`. Todo aviso externo novo passa pela fila; comando para monitor, nunca |
 | Runbooks, aprovação e diagnóstico | `Nagstamon/runbooks.py`, `approvals.py`, `diagnostics.py`, `qui/dialogs/runbooks.py`, `qui/widgets/background.py`; todo passo que age passa por `Runner.execute()` |

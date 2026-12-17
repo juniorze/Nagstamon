@@ -447,6 +447,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** regressão no desktop; entrega gradual.
 - **Cenários de teste:** ambiente sem Qt gráfico e contrato da API.
 - **Resultado demonstrável:** coleta e API ativas sem interface; desktop igual.
+- **Autorização:** em 2026-12-17 o dono autorizou o lote "Núcleo headless e API"; implementados B-122 e B-123, o que conclui o pacote.
 
 ### 10B — Grafana, serviço e contêiner
 - **Objetivo:** Formas opcionais de execução.

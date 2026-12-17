@@ -41,6 +41,7 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - A map of systems and what they depend on, and new versions of services in the timeline.
 - On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
+- A mode without a window, and a documented local API with a token which can only read.
 - A local MCP integration for querying problems and requesting acknowledgements, downtime, and rechecks.
 
 Nagstamon is released under the [GNU General Public License, version 2](LICENSE).

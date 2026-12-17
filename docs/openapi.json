@@ -1,0 +1,725 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Nagstamon local API",
+  "version": "1.1",
+  "description": "Only on 127.0.0.1. URL and token are in agent_api_read.json (read only) and agent_api.json of the config folder, both are new at every start.",
+  "license": {
+   "name": "GPL-2.0-or-later",
+   "identifier": "GPL-2.0-or-later"
+  }
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:{port}",
+   "variables": {
+    "port": {
+     "default": "0"
+    }
+   }
+  }
+ ],
+ "security": [
+  {
+   "token": []
+  }
+ ],
+ "paths": {
+  "/v1": {
+   "get": {
+    "summary": "Version, access, limits and what is deprecated",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "About",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/About"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/health": {
+   "get": {
+    "summary": "Is Nagstamon running and collecting",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "Health",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/status": {
+   "get": {
+    "summary": "All monitors with all of their problems",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "Status",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Status"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/problems": {
+   "get": {
+    "summary": "Problems, worst first",
+    "parameters": [
+     {
+      "name": "server",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "only of this monitor"
+     },
+     {
+      "name": "min_severity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "only this status and worse, for example CRITICAL"
+     },
+     {
+      "name": "include_handled",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "true",
+        "false"
+       ]
+      },
+      "description": "false leaves out acknowledged ones and those in a downtime"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      "description": "problems of one page, everything if missing"
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "next_cursor of the page before, with the same other parameters"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Problems",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problems"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/openapi.json": {
+   "get": {
+    "summary": "This contract",
+    "responses": {
+     "200": {
+      "description": "OpenAPI",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/action": {
+   "post": {
+    "summary": "Do something on a monitor, only with the token for actions",
+    "parameters": [
+     {
+      "name": "X-Request-Id",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9_-]{1,64}$"
+      },
+      "description": "new for every action, each one is only executed once"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Action"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Result",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Result"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "token": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "properties": {
+     "server": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "description": "empty for the host itself"
+     },
+     "status": {
+      "type": "string"
+     },
+     "status_information": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "string"
+     },
+     "last_check": {
+      "type": "string"
+     },
+     "attempt": {
+      "type": "string"
+     },
+     "acknowledged": {
+      "type": "boolean"
+     },
+     "scheduled_downtime": {
+      "type": "boolean"
+     },
+     "escalated": {
+      "type": "boolean"
+     },
+     "flapping": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "server",
+     "host",
+     "service",
+     "status",
+     "status_information",
+     "duration",
+     "last_check",
+     "attempt",
+     "acknowledged",
+     "scheduled_downtime",
+     "escalated",
+     "flapping"
+    ]
+   },
+   "Server": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "description": "OK, STALE, ERROR, AUTH ERROR or UNKNOWN. Anything but OK means that the problems are not up to date"
+     },
+     "last_success": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "ISO 8601 with time zone, null if it never happened"
+     },
+     "error": {
+      "type": "string"
+     },
+     "counts": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "required": [
+     "name",
+     "type",
+     "state",
+     "last_success",
+     "error",
+     "counts"
+    ]
+   },
+   "UncertainServer": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "last_success": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "ISO 8601 with time zone, null if it never happened"
+     }
+    },
+    "required": [
+     "name",
+     "state",
+     "last_success"
+    ]
+   },
+   "Status": {
+    "type": "object",
+    "properties": {
+     "generated_at": {
+      "type": "string"
+     },
+     "servers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Server"
+      }
+     },
+     "problems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     }
+    },
+    "required": [
+     "generated_at",
+     "servers",
+     "problems"
+    ]
+   },
+   "Problems": {
+    "type": "object",
+    "properties": {
+     "generated_at": {
+      "type": "string"
+     },
+     "total": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "of all pages"
+     },
+     "problems": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      }
+     },
+     "uncertain_servers": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/UncertainServer"
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "null on the last page"
+     }
+    },
+    "required": [
+     "generated_at",
+     "total",
+     "problems",
+     "uncertain_servers",
+     "next_cursor"
+    ]
+   },
+   "Health": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "enum": [
+       "ok",
+       "degraded"
+      ],
+      "description": "degraded if any monitor is not OK or stuck"
+     },
+     "mode": {
+      "enum": [
+       "desktop",
+       "headless"
+      ]
+     },
+     "version": {
+      "type": "string"
+     },
+     "generated_at": {
+      "type": "string"
+     },
+     "uptime_seconds": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "servers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "last_attempt": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 with time zone, null if it never happened"
+        },
+        "last_success": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 with time zone, null if it never happened"
+        },
+        "stalled": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "name",
+        "state",
+        "last_attempt",
+        "last_success",
+        "stalled"
+       ]
+      }
+     }
+    },
+    "required": [
+     "status",
+     "mode",
+     "version",
+     "generated_at",
+     "uptime_seconds",
+     "servers"
+    ]
+   },
+   "About": {
+    "type": "object",
+    "properties": {
+     "api_version": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "access": {
+      "enum": [
+       "read",
+       "actions"
+      ],
+      "description": "what this token may do now"
+     },
+     "limits": {
+      "type": "object",
+      "properties": {
+       "reads_per_minute": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "actions_per_minute": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "page": {
+        "type": "integer",
+        "minimum": 0
+       }
+      },
+      "required": [
+       "reads_per_minute",
+       "actions_per_minute",
+       "page"
+      ]
+     },
+     "deprecated": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "what": {
+         "type": "string"
+        },
+        "since": {
+         "type": "string"
+        },
+        "instead": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "what",
+        "since",
+        "instead"
+       ]
+      }
+     },
+     "contract": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "api_version",
+     "version",
+     "access",
+     "limits",
+     "deprecated",
+     "contract"
+    ]
+   },
+   "Action": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "enum": [
+       "acknowledge",
+       "downtime",
+       "recheck"
+      ]
+     },
+     "server": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string",
+      "description": "missing or empty for the host itself"
+     },
+     "comment": {
+      "type": "string",
+      "maxLength": 1000
+     },
+     "sticky": {
+      "type": "boolean"
+     },
+     "notify": {
+      "type": "boolean"
+     },
+     "persistent": {
+      "type": "boolean"
+     },
+     "fixed": {
+      "type": "boolean"
+     },
+     "hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8760
+     },
+     "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 59
+     }
+    },
+    "required": [
+     "action",
+     "server",
+     "host"
+    ]
+   },
+   "Result": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "description": "only true if the monitor confirmed it"
+     },
+     "outcome": {
+      "enum": [
+       "confirmed",
+       "unknown"
+      ]
+     },
+     "action": {
+      "type": "string"
+     },
+     "server": {
+      "type": "string"
+     },
+     "host": {
+      "type": "string"
+     },
+     "service": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ok",
+     "outcome",
+     "action",
+     "server",
+     "host",
+     "service"
+    ]
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string",
+      "description": "for humans, may change"
+     },
+     "code": {
+      "enum": [
+       "bad_request",
+       "unauthorized",
+       "forbidden",
+       "not_found",
+       "method_not_allowed",
+       "conflict",
+       "unsupported_media_type",
+       "too_many_requests",
+       "internal_error"
+      ]
+     }
+    },
+    "required": [
+     "error",
+     "code"
+    ]
+   }
+  }
+ }
+}

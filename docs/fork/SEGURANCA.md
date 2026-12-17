@@ -17,6 +17,7 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 ## API local, MCP e Telegram
 - Escuta em loopback por padrão, com autenticação e autorização por capacidade, separando leitura de escrita.
 - Validação de origem quando aplicável, proteção contra replay, limite de frequência e de entrada.
+- O token de `agent_api_read.json` nunca age, qualquer que seja a configuração. O de `agent_api.json` segue *Agents may*.
 - MCP e Telegram seguem a mesma política. Ação não autorizada é negada por padrão.
 - Validar destino, duração, estado e parâmetros. A aprovação do usuário não substitui a autorização.
 - Auditoria sem segredos.

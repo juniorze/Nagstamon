@@ -18,12 +18,28 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
 """
-end the services which run beside the window when Nagstamon is closed
+start and end the services which run beside the collection, with or without a window
 """
 
 import threading
 
 from Nagstamon.log_sanitizer import print_exc
+
+
+def start_services(mode='desktop'):
+    """
+    a failure of one of them must never stop Nagstamon
+    """
+    from Nagstamon import agent_api, inbound, notifier, telegram_bot
+    from Nagstamon.config import conf
+    for step in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled, mode),
+                 telegram_bot.apply_telegram,
+                 inbound.apply_inbound,
+                 notifier.apply_webhook):
+        try:
+            step()
+        except Exception:
+            print_exc()
 
 
 def stop_services(deadline):

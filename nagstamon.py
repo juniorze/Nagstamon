@@ -85,38 +85,9 @@ try:
         if conf.check_for_new_version is True:
             check_version.check(start_mode=True, parent=statuswindow)
 
-        # local API for AI agents (MCP) - a failure here must never stop Nagstamon
-        if conf.agent_api_enabled:
-            try:
-                from Nagstamon.agent_api import start_agent_api
-                start_agent_api()
-            except Exception:
-                from Nagstamon.log_sanitizer import print_exc
-                print_exc()
-
-        # Telegram bot - same rule, never stop Nagstamon
-        try:
-            from Nagstamon.telegram_bot import apply_telegram
-            apply_telegram()
-        except Exception:
-            from Nagstamon.log_sanitizer import print_exc
-            print_exc()
-
-        # alerts and events of other programs - same rule, never stop Nagstamon
-        try:
-            from Nagstamon.inbound import apply_inbound
-            apply_inbound()
-        except Exception:
-            from Nagstamon.log_sanitizer import print_exc
-            print_exc()
-
-        # webhook - same rule, never stop Nagstamon
-        try:
-            from Nagstamon.notifier import apply_webhook
-            apply_webhook()
-        except Exception:
-            from Nagstamon.log_sanitizer import print_exc
-            print_exc()
+        # local API, Telegram bot, alerts of other programs and webhook
+        from Nagstamon.shutdown import start_services
+        start_services()
 
         exit_code = app.exec()
 

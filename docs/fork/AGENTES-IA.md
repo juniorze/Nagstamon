@@ -10,7 +10,7 @@ nagstamon_mcp.py  ── lê <pasta de config>/agent_api.json (porta + token)
    │ HTTP 127.0.0.1 + token
 Nagstamon aberto (agent_api.py) ── usa as sessões já autenticadas ──▶ Nagios / Zabbix
 ```
-- O Nagstamon precisa estar aberto. Ao iniciar, ele sobe a API local numa porta livre e grava `agent_api.json` com a porta e um token novo a cada execução.
+- O Nagstamon precisa estar aberto, com ou sem janela (`nagstamon_headless.py`). Ao iniciar, ele sobe a API local numa porta livre e grava `agent_api.json` com a porta e um token novo a cada execução.
 - A API só aceita conexões da própria máquina (`127.0.0.1`) e com o token. Senhas nunca passam pelo MCP.
 - Toda ação feita por agente é registrada em `<pasta de config>/agent_actions.log` (JSON Lines).
 - Só leitura ou leitura e ações: Configurações → *Integrations* → *Agents may*. Vale na hora e para todos os agentes. O padrão permite ações.
@@ -71,6 +71,7 @@ Qualquer cliente com transporte stdio: comando `<python>`, argumento `<repo>/nag
 - Em só leitura, as ferramentas de ação continuam na lista do agente, mas são recusadas, e a tentativa fica no registro.
 - Cada ação leva um identificador próprio e só é executada uma vez. Há limite de 60 ações e 300 consultas por minuto. Pedidos vindos de páginas web são recusados.
 - Os agentes pedem confirmação antes de chamar ferramentas que alteram estado, conforme a configuração de permissões de cada um. As ferramentas de ação são marcadas como não somente leitura (`readOnlyHint: false`).
+- Um programa que só consulta deve usar `agent_api_read.json`, cujo token nunca age.
 - Quem consegue ler a pasta de configuração consegue usar o token, o mesmo nível de acesso de quem já lê o `nagstamon.conf`.
 - O token muda a cada vez que o Nagstamon abre. Se o app fechar, o `agent_api.json` antigo pode ficar na pasta, mas não serve para nada: o MCP avisa que o Nagstamon não está acessível.
 

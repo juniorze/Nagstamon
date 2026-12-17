@@ -30,7 +30,8 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Passos encadeados | IMPLEMENTADO | `chains.py`, `test_chains.py` | Só testado com monitor simulado |
 | Deploys e mapa de sistemas | IMPLEMENTADO | `deploys.py`, `system_map.py`, `test_inbound.py`, `test_system_map.py` | Só o que está no catálogo |
 | Sistemas e incidentes | IMPLEMENTADO | `catalog.py`, `incidents.py`, `incident_documents.py`, `test_catalog.py`, `test_incidents.py`, `test_incident_documents.py` | Só local; agrupa apenas o que está no catálogo |
-| API local e MCP | IMPLEMENTADO | `agent_api.py`, `nagstamon_mcp.py`, `test_agent_api.py` | Exige o aplicativo aberto; o resultado das ações manuais não é confirmado no monitor |
+| Execução sem janela | IMPLEMENTADO | `headless.py`, `nagstamon_headless.py`, `test_headless.py` | Só testado no Windows e com monitores simulados; a configuração é feita no desktop |
+| API local e MCP | IMPLEMENTADO | `agent_api.py`, `api_contract.py`, `nagstamon_mcp.py`, `test_agent_api.py`, `test_api_contract.py` | Exige o aplicativo aberto, com ou sem janela; o resultado das ações manuais não é confirmado no monitor |
 
 ### Divergências encontradas
 - **Resultado das ações:** API, MCP e Telegram respondem sucesso quando a chamada ao conector termina sem erro, mesmo que o conector não ofereça aquela ação (por exemplo, recheck no Zabbix). Só o downtime automático exige a confirmação do Nagios. Ver B-002 no [backlog](BACKLOG.md).

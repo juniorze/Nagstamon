@@ -160,7 +160,7 @@ def test_telegram_tells_and_logs_the_four_results(tmp_path):
                'Unknown': transport_error('ReadTimeout: Read timed out.'), 'Cancelled': None}
     for text, answer in answers.items():
         server = monitor(answer=answer)
-        server.nagitems_filtered = {'hosts': {}, 'services': {'WARNING': [server.hosts['db01'].services['Disk']]}}
+        server.published_items = {'hosts': {}, 'services': {'WARNING': [server.hosts['db01'].services['Disk']]}}
         transport = Transport()
         bot = TelegramBot('t', '111', {'fake': server}, tmp_path, DEFAULTS, {'CRITICAL'}, transport=transport)
         bot.handle_update(message('/problemas'))

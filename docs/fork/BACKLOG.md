@@ -1957,7 +1957,7 @@ Fase 9D · P3 · L · PROPOSTO
 ## Fase 10A — Núcleo headless e API
 
 ### B-122 — Execução headless
-Fase 10A · P2 · L · PROPOSTO
+Fase 10A · P2 · L · IMPLEMENTADO
 - **Problema:** coleta e API dependem da interface aberta.
 - **Comportamento esperado:** núcleo e coleta sem Qt gráfico, reutilizando snapshots.
 - **Limites:** o desktop não passa a depender de servidor.
@@ -1967,11 +1967,11 @@ Fase 10A · P2 · L · PROPOSTO
 - **Risco de regressão:** alto; separa núcleo e interface.
 - **Aceite:** inicia sem ambiente gráfico; cada requisição não recarrega monitores.
 - **Testes futuros:** ambiente sem Qt gráfico.
-- **Evidência:** o PR oficial #1060 continua aberto.
+- **Evidência:** `headless.py` e `nagstamon_headless.py`; `tests/test_headless.py` roda com o Qt bloqueado. Mesma configuração, filtros e serviços do desktop; uma pasta só aceita um dos dois por vez. Consultar a API não consulta monitores. Monitor que pede senha nova só é relatado. Testado no Windows, com monitores simulados.
 - **Origem:** F07 · Estudo: RF06
 
 ### B-123 — API REST versionada
-Fase 10A · P2 · L · PARCIAL
+Fase 10A · P2 · L · IMPLEMENTADO
 - **Problema:** a API atual é mínima e sem contrato publicado.
 - **Comportamento esperado:** consulta, ação, saúde, paginação, esquema, limites e política de descontinuação.
 - **Limites:** estender a API atual, sem segundo servidor local.
@@ -1981,7 +1981,7 @@ Fase 10A · P2 · L · PARCIAL
 - **Risco de regressão:** médio; o MCP depende dela.
 - **Aceite:** contrato testado; leitura separada de escrita; erro controlado.
 - **Testes futuros:** testes de contrato e de versão antiga.
-- **Evidência:** `/v1/status`, `/v1/problems` e `/v1/action` existem em `agent_api.py`.
+- **Evidência:** `api_contract.py` e `agent_api.py`; contrato em `docs/openapi.json` e em `/v1/openapi.json`; `tests/test_api_contract.py`. Saúde, paginação por cursor, erros com código, limites, token só de leitura e política de descontinuação. O que a versão 1.0 respondia continua igual, e o MCP não mudou.
 - **Origem:** T32 · Estudo: RM02
 
 ## Fase 10B — Grafana, serviço e contêiner

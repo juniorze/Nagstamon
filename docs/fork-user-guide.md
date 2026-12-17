@@ -328,6 +328,18 @@ An exit code of 0 does not mean that the alert is over. These optional settings 
 
 At the top level only: `max_per_server` and `max_per_target` limit how many scripts run at the same time for one monitor or one alert, and `max_wait_seconds` cancels scripts which had to wait too long. The dashboard sums up the runs of the chosen period.
 
+## Run without a window
+
+Nagstamon can collect without a desktop, and Qt does not have to be installed for that:
+
+```powershell
+.\.venv\Scripts\python.exe .\nagstamon_headless.py "$env:USERPROFILE\.nagstamon-fork"
+```
+
+Set up the profile folder with the window first; without an argument it is `%USERPROFILE%\.nagstamon`. The window and this mode can not use the same folder at the same time. Automation, Telegram, the webhook, escalation, the local API and the files for other programs work as they are configured. **Ctrl+C** ends it.
+
+Only changes of the state of a monitor are printed. Nobody can be asked for a password here, so a monitor which needs a new one is shown as `AUTH ERROR` until you change it with the window. Run it as the same user, otherwise the passwords in the system keyring are not found.
+
 ## Read the state from files
 
 Other programs on the same computer can follow the alerts without using the network. Switch on **Settings**, **Integrations**, **Write status.json and events.jsonl in the config folder**. It is off by default. The files contain the names and messages of all alerts, including those hidden by your filters, so anybody who can read the folder can read them. Known password and token patterns are masked.
@@ -456,6 +468,26 @@ It is off by default. Begin with **Only simulate** and compare **Told** with wha
 - Who can not be reached is skipped, and the next level is told at once. If that was the last one, the usual chats are told.
 - Time in which Nagstamon is closed does not count. Several Nagstamons with the same schedule tell it several times.
 - **Export...** leaves out chats and absences, and **Import...** never switches the escalation on.
+
+## Ask the local API
+
+Programs on the same computer can ask the running Nagstamon, with or without a window. **Settings → Integrations → Enable local API for AI agents** switches it on. Address and token are in `agent_api_read.json` of the profile folder. Read the file again after every start, because both change.
+
+```python
+import json, pathlib, urllib.request
+
+info = json.loads((pathlib.Path.home() / '.nagstamon' / 'agent_api_read.json').read_text())
+request = urllib.request.Request(info['url'] + '/v1/problems?min_severity=CRITICAL&limit=100',
+                                 headers={'Authorization': 'Bearer ' + info['token']})
+print(json.load(urllib.request.urlopen(request)))
+```
+
+- `/v1` tells version, limits and what is going to vanish, `/v1/health` if all monitors are collected, `/v1/status` everything, and `/v1/problems` has filters and pages. The complete contract is in [openapi.json](openapi.json) and at `/v1/openapi.json`.
+- Nothing is asked from the monitors for it. A list is only up to date for monitors with the state `OK`, so always look at `uncertain_servers`.
+- With `limit`, ask again with `cursor` set to `next_cursor` until it is `null`. Problems which change their status meanwhile may be missed or come twice.
+- Errors have a `code` for programs and an `error` for humans. After `429` wait a minute.
+- This token can only read. Acting needs the one in `agent_api.json`, **Read and actions**, and a new `X-Request-Id` for every action.
+- New fields may be added to `/v1` at any time, so ignore those you do not know. Nothing is removed there.
 
 ## Connect an MCP client
 

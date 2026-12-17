@@ -235,6 +235,8 @@ class GenericServer:
             'AVERAGE': [], 'WARNING': [], 'INFORMATION': [], 'UNKNOWN': []},
             'hosts': {'DOWN': [], 'UNREACHABLE': [], 'UNKNOWN': []}}
         # number of filtered items
+        # the complete ones of the last collection, None before the first one
+        self.published_items = None
         self.nagitems_filtered_count = 0
         self.down = 0
         self.unreachable = 0
@@ -1254,7 +1256,9 @@ class GenericServer:
         # copies, because some of these are changed in place
         last_valid = {name: copy.copy(getattr(self, name)) for name in STATUS_ATTRIBUTES}
         try:
-            return self.process_status(status)
+            result = self.process_status(status)
+            self.published_items = self.nagitems_filtered
+            return result
         except Exception:
             result, error = self.error(sys.exc_info())
             self.__dict__.update(last_valid)
