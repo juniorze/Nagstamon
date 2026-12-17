@@ -124,6 +124,11 @@ class MenuContext(MenuAtCursor):
         self.action_systems.triggered.connect(self.parent_statuswindow.injected_dialogs.systems.show_all)
         self.addAction(self.action_systems)
 
+        self.action_oncall = QAction('On call...', self)
+        self.action_oncall.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_oncall.triggered.connect(self.parent_statuswindow.injected_dialogs.oncall.show_all)
+        self.addAction(self.action_oncall)
+
         self.action_runbooks = QAction('Runbooks...', self)
         self.action_runbooks.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_runbooks.triggered.connect(self.parent_statuswindow.injected_dialogs.runbooks.show_all)

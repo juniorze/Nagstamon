@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from Nagstamon import inbound as inbound_module
+from Nagstamon.deploys import Deploys
 from Nagstamon.inbound import Inbound, MAX_BODY, MIN_GAP, Refresher, Refused, REMEMBER, Store, TOLERANCE
 from Nagstamon.objects import Result
 from test_source_state import conf, make_server
@@ -224,6 +225,38 @@ def test_event_needs_its_own_secret(lab):
     assert lab.send({**event, 'action': 'acknowledge'}, EVENTS, '/v1/refresh')[0] == 400
     lab.inbound.get_secret = lambda: ''
     assert lab.send(event, '', '/v1/refresh')[0] == 401
+
+
+# --- deploys
+
+DEPLOY = {'schema': 1, 'id': 'd1', 'source': 'ci', 'service': 'Shop', 'version': '1.2'}
+
+
+def test_deploy_is_taken_once(lab, tmp_path):
+    def send(**others):
+        return lab.send({**DEPLOY, **others}, EVENTS, '/v1/deploys')
+    assert send() == (200, {'ok': True, 'repeated': False}) and send() == (200, {'ok': True, 'repeated': True})
+    assert send(version='2')[0] == 409 and send(source='other')[0] == 200
+    # late ones are taken with their own time
+    assert send(id='d2', time=at(-3600))[0] == 200
+    assert send(id='d3', time=at(-100 * 86400))[0] == 400 and send(id='d4', service='')[0] == 400
+    assert lab.send(DEPLOY, SECRET, '/v1/deploys')[0] == 401
+    known = Deploys(tmp_path).entries
+    assert [(entry['id'], entry['source'], entry['environment']) for entry in known] == [
+        ('d2', 'ci', 'production'), ('d1', 'ci', 'production'), ('d1', 'other', 'production')]
+
+
+def test_deploy_belongs_to_the_system_of_its_environment(tmp_path):
+    from Nagstamon.catalog import Catalog, check
+    catalog = Catalog(check({'schema': 1, 'systems': [
+        {'id': 's', 'name': 'Shop', 'aliases': ['web-shop']}, {'id': 't', 'name': 'Shop', 'environment': 'test'}]}))
+    deploys = Deploys(tmp_path, lambda: NOW)
+    for number, (service, environment) in enumerate((('SHOP', 'production'), ('web-shop', 'Production'),
+                                                     ('shop', 'test'), ('shop', 'stage'), ('crm', 'production'))):
+        deploys.add({'id': str(number), 'source': 'ci', 'service': service, 'version': '1', 'environment': environment,
+                     'time': NOW, 'url': '', 'digest': ''})
+    assert [entry['id'] for entry, _ in deploys.of_systems(catalog, {'s'})] == ['0', '1']
+    assert [entry['id'] for entry in deploys.unknown(catalog)] == ['3', '4']
 
 
 # --- connector

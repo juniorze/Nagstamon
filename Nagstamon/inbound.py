@@ -24,6 +24,7 @@ Alerts and events which other programs send to this Nagstamon by HTTP POST, see 
 - every message is signed like those of webhook.py, has to be recent and is taken only once
 - /v1/alerts brings alerts of a source, which is a monitor of the type External with its own secret, so no source can
   touch the alerts of another one. What is older than what is already known changes nothing.
+- /v1/deploys brings new versions of services, see deploys.py
 - /v1/refresh only asks for an earlier collection of a monitor, which goes on to be asked regularly anyway
 - nothing here acknowledges, closes or executes anything
 
@@ -44,6 +45,7 @@ import time
 from urllib.parse import urlsplit
 
 from Nagstamon.agent_api import RateLimiter
+from Nagstamon.deploys import get_deploys, KEEP_SECONDS
 from Nagstamon.health import write_file
 from Nagstamon.helpers import STATES
 from Nagstamon.log_sanitizer import print_exc, sanitize
@@ -69,6 +71,7 @@ OVER = ('OK', 'UP')
 HOST_STATES = ('DOWN', 'UNREACHABLE', 'UNKNOWN', 'UP')
 SERVICE_STATES = tuple(state for state in STATES if state not in ('DOWN', 'UNREACHABLE', 'UP')) + ('OK',)
 MESSAGE_FIELDS = {'schema', 'id', 'source', 'time', 'full', 'next_within', 'alerts'}
+DEPLOY_FIELDS = {'schema', 'id', 'source', 'service', 'version', 'environment', 'time', 'url'}
 ALERT_FIELDS = {'id', 'host', 'service', 'status', 'message', 'time', 'started', 'acknowledged', 'tags', 'url'}
 
 
@@ -134,6 +137,13 @@ def read_message(body, fields):
     return data
 
 
+def get_url(entry, where):
+    url = get_text(entry, 'url', where)
+    if url and not url.lower().startswith(('http://', 'https://')):
+        raise Refused(400, f'{where}: "url" has to begin with https:// or http://')
+    return url
+
+
 def check_alert(entry, where, moment, now):
     if not isinstance(entry, dict):
         raise Refused(400, f'{where} has to be an object')
@@ -142,7 +152,7 @@ def check_alert(entry, where, moment, now):
              'service': get_text(entry, 'service', where), 'status': entry.get('status'),
              'message': get_text(entry, 'message', where, limit=MAX_MESSAGE),
              'time': get_time(entry, 'time', where, moment, now),
-             'acknowledged': get_flag(entry, 'acknowledged', where), 'url': get_text(entry, 'url', where)}
+             'acknowledged': get_flag(entry, 'acknowledged', where), 'url': get_url(entry, where)}
     known = SERVICE_STATES if alert['service'] else HOST_STATES
     if alert['status'] not in known:
         raise Refused(400, f'{where}: "status" has to be one of {", ".join(known)}')
@@ -151,9 +161,17 @@ def check_alert(entry, where, moment, now):
     if not isinstance(tags, list) or len(tags) > 50 or not all(isinstance(tag, str) for tag in tags):
         raise Refused(400, f'{where}: "tags" has to be a list of texts')
     alert['tags'] = [get_text({'tag': tag}, 'tag', where) for tag in tags]
-    if alert['url'] and not alert['url'].lower().startswith(('http://', 'https://')):
-        raise Refused(400, f'{where}: "url" has to begin with https:// or http://')
     return alert
+
+
+def check_deploy(body, now):
+    data = read_message(body, DEPLOY_FIELDS)
+    deploy = {key: get_text(data, key, 'message', True) for key in ('id', 'source', 'service', 'version')}
+    deploy.update(environment=get_text(data, 'environment', 'message') or 'production', url=get_url(data, 'message'),
+                  time=get_time(data, 'time', 'message', now, now), digest=hashlib.sha256(body).hexdigest())
+    if deploy['time'] < now - KEEP_SECONDS:
+        raise Refused(400, 'message: "time" is too long ago')
+    return deploy
 
 
 def check_message(body, now):
@@ -350,12 +368,13 @@ class Refresher:
 # --- listener
 
 class Inbound:
-    def __init__(self, store, servers, get_secret, clock=time.time, refresher=None):
+    def __init__(self, store, servers, get_secret, clock=time.time, refresher=None, deploys=None):
         """
         get_secret() is the secret for events, the ones for alerts are the passwords of the sources
         """
         self.store, self.servers, self.get_secret, self.clock = store, servers, get_secret, clock
         self.refresher = refresher or Refresher()
+        self.deploys = deploys or get_deploys(store.path.parent)
         self.messages, self.refused = RateLimiter(MAX_MESSAGES, 60), RateLimiter(MAX_REFUSED, 60)
         self.httpd = None
 
@@ -403,8 +422,14 @@ class Inbound:
                 # it is only read from the own file
                 self.refresher.ask(server, 1)
             return 200, {'ok': True, 'repeated': changed is None, 'changed': changed or 0}
+        if path == '/v1/deploys':
+            self.verify(headers, body, [('/events', str(self.get_secret() or ''))])
+            added = self.deploys.add(check_deploy(body, self.clock()))
+            if added is None:
+                raise Refused(409, 'another deploy with this "id" was already taken')
+            return 200, {'ok': True, 'repeated': not added}
         if path == '/v1/refresh':
-            self.verify(headers, body, [('/refresh', str(self.get_secret() or ''))])
+            self.verify(headers, body, [('/events', str(self.get_secret() or ''))])
             data = read_message(body, {'schema', 'monitor'})
             server = self.servers.get(get_text(data, 'monitor', 'message', True))
             if server is None or not server.enabled:

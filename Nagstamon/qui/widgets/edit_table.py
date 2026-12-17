@@ -21,7 +21,8 @@
 Table whose rows can be added, removed and edited
 """
 
-from Nagstamon.qui.qt import (QHBoxLayout,
+from Nagstamon.qui.qt import (QComboBox,
+                              QHBoxLayout,
                               QHeaderView,
                               QPushButton,
                               Qt,
@@ -33,12 +34,13 @@ from Nagstamon.qui.qt import (QHBoxLayout,
 
 class EditTable(QWidget):
     """
-    columns are (key, title), the ones in checks have a checkbox instead of a text
+    columns are (key, title), the ones in checks have a checkbox instead of a text,
+    choices is {key: values} for those with a list - the first value is the usual one and counts as no text
     """
 
-    def __init__(self, name, columns, checks=(), parent=None):
+    def __init__(self, name, columns, checks=(), parent=None, choices=None):
         super().__init__(parent)
-        self.columns, self.checks = columns, checks
+        self.columns, self.checks, self.choices = columns, checks, choices or {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.table = QTableWidget(0, len(columns))
@@ -68,6 +70,15 @@ class EditTable(QWidget):
                 item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 item.setCheckState(Qt.CheckState.Checked if value else Qt.CheckState.Unchecked)
             self.table.setItem(row, column, item)
+            if key in self.choices:
+                # what is not known stays to be seen and gets refused later
+                known = list(self.choices[key])
+                box = QComboBox()
+                box.setAccessibleName(self.columns[column][1])
+                box.addItems(known + ([str(value)] if value and value not in known else []))
+                box.setCurrentText(str(value) if value else known[0])
+                item.setText('')
+                self.table.setCellWidget(row, column, box)
         if entry is None:
             self.table.setCurrentCell(row, 0)
 
@@ -89,7 +100,9 @@ class EditTable(QWidget):
         entries = []
         for row in range(self.table.rowCount()):
             entry = {key: self.table.item(row, column).checkState() == Qt.CheckState.Checked if key in self.checks
+                     else self.table.cellWidget(row, column).currentText() if key in self.choices
                      else self.table.item(row, column).text().strip() for column, (key, _) in enumerate(self.columns)}
-            if any(entry[key] for key, _ in self.columns if key not in self.checks):
+            if any(entry[key] and (key not in self.choices or entry[key] != self.choices[key][0])
+                   for key, _ in self.columns if key not in self.checks):
                 entries.append(entry)
         return entries

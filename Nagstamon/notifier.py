@@ -33,6 +33,7 @@ from Nagstamon.alert_marks import get_marks
 from Nagstamon.deliveries import get_deliveries
 from Nagstamon.history import collect_alerts, compare
 from Nagstamon.incidents import get_group_seconds, is_storm, why_inhibited
+from Nagstamon.oncall import Escalation, get_oncall, WATCH_SECONDS
 from Nagstamon.priority import decide, load_rules, PRIORITIES
 from Nagstamon.status_files import iso
 from Nagstamon.telegram_bot import alert_states, get_telegram_targets
@@ -44,7 +45,7 @@ DETAILS = ('acknowledged', 'unacknowledged', 'downtime', 'downtime_end')
 KINDS = ('opened', 'replaced', 'status', 'resolved', 'reminder') + DETAILS
 MAX_REMINDER_MINUTES, MAX_REMINDERS = 1440, 20
 # what is kept about an alert besides the incident itself
-MARKS = {'told': False, 'noticed': 0, 'reminders': 0}
+MARKS = {'told': False, 'noticed': 0, 'reminders': 0, 'waiting': 0, 'level': 0}
 
 
 # --- settings
@@ -76,6 +77,11 @@ def get_reminded_chats(conf):
     return get_telegram_targets(conf) if load_reminders(conf.reminder_rules) else []
 
 
+def is_escalating(conf):
+    data = get_oncall(conf.configdir).load()
+    return data['mode'] != 'off' and bool(data['policies'])
+
+
 def configure(queue, conf):
     queue.valid_seconds = max(1, int(conf.delivery_minutes)) * 60
     queue.window = get_group_seconds(conf)
@@ -90,7 +96,7 @@ def apply_webhook(conf=None, queue=None):
     wanted = is_webhook_on(conf)
     queue = queue or get_deliveries(conf.configdir)
     configure(queue, conf)
-    if not wanted and not get_reminded_chats(conf):
+    if not wanted and not get_reminded_chats(conf) and not is_escalating(conf):
         # later everything is new again, but nobody wants to be told about it
         queue.known = {}
         queue.forget_known()
@@ -107,7 +113,7 @@ def describe(event):
     return f'{event["status"]} {target} ({event["monitor"]})'
 
 
-def update(monitor, known, items, conf, now, marks):
+def update(monitor, known, items, conf, now, marks, escalation=None):
     """
     (what is known now, events) - known is None if nobody looked before
     """
@@ -115,6 +121,8 @@ def update(monitor, known, items, conf, now, marks):
     before = {} if first else {(entry['site'], entry['host'], entry['service']): entry for entry in known['incidents']}
     incidents, changed, found, _ = compare(monitor, before, items, now, last)
     states, reminders, rules = alert_states(conf), load_reminders(conf.reminder_rules), load_rules(conf.priority_rules)
+    # only what was watched counts for the escalation
+    missed = now - last if last and now - last > WATCH_SECONDS else 0
     by_incident = {}
     for event in found:
         by_incident.setdefault(event['incident'], []).append(event)
@@ -146,7 +154,7 @@ def update(monitor, known, items, conf, now, marks):
         if not incident['told']:
             if not wanted:
                 continue
-            incident.update(told=True, noticed=now, reminders=0)
+            incident.update(told=True, noticed=now, reminders=0, waiting=now, level=0)
             if not first:
                 opened = next((event for event in news if event['kind'] == 'opened'), None)
                 tell(incident, 'opened', item, opened or {'not_before': last})
@@ -158,8 +166,15 @@ def update(monitor, known, items, conf, now, marks):
                 incident.update(noticed=now, reminders=0)
         if item.acknowledged or item.scheduled_downtime and not getattr(item, 'escalated', False):
             # somebody cares for it
-            incident.update(noticed=now, reminders=0)
-        elif wanted and reminders:
+            incident.update(noticed=now, reminders=0, waiting=now, level=0)
+            continue
+        # alerts told by a version before do not have it
+        incident['waiting'] = (incident['waiting'] or now) + missed
+        if marks.get_responsible(monitor, incident['host'], incident['service']):
+            incident.update(waiting=now, level=0)
+        elif wanted and escalation:
+            escalation.look_at(monitor, incident, get_priority(incident), item.status_information)
+        if wanted and reminders:
             rule = reminders.get(get_priority(incident))
             if rule and incident['reminders'] < rule['times'] and now - incident['noticed'] >= rule['minutes'] * 60:
                 incident.update(noticed=now, reminders=incident['reminders'] + 1)
@@ -176,7 +191,8 @@ def observe(monitor, hosts, conf, queue=None):
     """
     webhook = is_webhook_on(conf)
     chats = get_reminded_chats(conf)
-    if not webhook and not chats:
+    escalation = Escalation(conf, 0)
+    if not webhook and not chats and not escalation.active:
         return
     queue = queue or get_deliveries(conf.configdir)
     configure(queue, conf)
@@ -184,8 +200,9 @@ def observe(monitor, hosts, conf, queue=None):
     if monitor not in queue.known:
         queue.known[monitor] = queue.load_known(monitor)
     storm = is_storm(conf)
-    known, events = update(monitor, queue.known[monitor], collect_alerts(hosts), conf, queue.clock(),
-                           get_marks(conf.configdir))
+    escalation.now = now = queue.clock()
+    known, events = update(monitor, queue.known[monitor], collect_alerts(hosts), conf, now,
+                           get_marks(conf.configdir), escalation)
     queue.known[monitor] = known
     state = monitor, known
     if webhook:
@@ -203,3 +220,12 @@ def observe(monitor, hosts, conf, queue=None):
                                  f'  {event["text"]}'}}
             for event in events if event['event'] == 'reminder'], state)
         state = None
+    usual = get_telegram_targets(conf)
+    for chat, entries in escalation.get_messages(usual, bool(usual)).items():
+        queue.add('telegram', chat, entries, state)
+        state = None
+    if state:
+        # nobody is told anything, but the time goes on
+        queue.add('telegram', '', [], state)
+        # no sender may be running
+        queue.persist()

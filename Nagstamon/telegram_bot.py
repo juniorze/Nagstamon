@@ -46,6 +46,7 @@ from Nagstamon.agent_api import (ActionError,
                                  snapshot)
 from Nagstamon.deliveries import DeliveryError, get_deliveries
 from Nagstamon.incidents import get_group_seconds, get_priority, is_storm, why_inhibited
+from Nagstamon.oncall import get_oncall
 
 API_URL = 'https://api.telegram.org/bot{token}/{method}'
 POLL_TIMEOUT = 25
@@ -506,7 +507,8 @@ def apply_telegram(conf=None, servers=None):
         from Nagstamon.servers import servers
     queue = get_deliveries(conf.configdir)
     queue.end('telegram')
-    queue.drop_others('telegram', get_telegram_targets(conf))
+    usual = get_telegram_targets(conf)
+    queue.drop_others('telegram', {*usual, *get_oncall(conf.configdir).get_chats()} if usual else ())
     if not conf.telegram_enabled or not conf.telegram_bot_token or not parse_chat_ids(conf.telegram_chat_ids):
         return None
     current = TelegramBot(conf.telegram_bot_token, conf.telegram_chat_ids, servers, conf.configdir,

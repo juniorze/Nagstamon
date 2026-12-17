@@ -335,7 +335,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** inibição indevida; regra com prazo e anulação.
 - **Cenários de teste:** ciclo, nó ausente, janela no limite e fonte velha.
 - **Resultado demonstrável:** GMUD ou deploy indicado como coincidência, com evidência.
-- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-087, B-095, B-097 e B-098; B-094 parcial. Faltam B-092 (CMDB) e B-096 (depende do B-070).
+- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-087, B-095, B-097 e B-098; B-094 parcial. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementados B-094 e B-096. Falta o B-092 (CMDB), que depende de uma fonte autorizada.
 
 ### 7D — Causa provável e semelhantes
 - **Objetivo:** Sugerir hipóteses com evidência.
@@ -368,7 +368,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Exclusões:** autonomia por IA; repetir ação às cegas.
 - **Pré-requisitos:** 1B; 5A; 8A.
 - **Risco e rollback:** ação em cascata; desligamento geral e circuit breaker.
-- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. Faltam B-109 e B-114. O pré-requisito 8A foi concluído depois, em 2026-12-17.
+- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. O pré-requisito 8A foi concluído depois, em 2026-12-17. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementado o B-109. Falta o B-114.
 - **Cenários de teste:** passo falho, disputa pelo alvo, crash e recuperação ausente.
 - **Resultado demonstrável:** execução com etapas, resultado e recuperação verificada.
 
@@ -392,6 +392,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** aviso errado; destino reserva.
 - **Cenários de teste:** feriado, lacuna, fuso e destinatário fora.
 - **Resultado demonstrável:** simulação local; uso compartilhado só depois de 10C.
+- **Autorização:** em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementados B-100 e B-101, só locais, o que conclui o pacote.
 
 ## Fase 9
 

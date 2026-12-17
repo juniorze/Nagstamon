@@ -24,6 +24,9 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 | `incidents.json` | alertas agrupados, com mensagem mascarada, checklist, revisão e comunicados | 500 últimos; só se ligado |
 | `runbooks.json` | procedimentos, versões e quem liberou | até ser apagado; 20 versões anteriores de cada |
 | `inbound_alerts.json` | alertas recebidos de outros programas, com a mensagem | abertos; encerrados por 24 horas; some quando o monitor é removido |
+| `deploys.json` | versões informadas por outros programas | 90 dias ou 1000 |
+| `oncall.json` | escalas e políticas; dados pessoais: nomes, chats do Telegram e ausências | até ser apagado; chats e ausências não são exportados |
+| `escalations.json` | quem foi ou seria avisado, de qual alerta e quando | 500 últimos |
 | `handovers.json` | passagens de turno, com nomes e próximos passos | 200 últimas |
 | `agent_actions.log` | ações enviadas e resultado | sem limite |
 

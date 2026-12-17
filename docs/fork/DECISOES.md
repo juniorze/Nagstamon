@@ -248,3 +248,18 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Silêncio da origem:** só é falha se ela prometeu um prazo (`next_within`). Os alertas conhecidos ficam, marcados como desatualizados.
 - **Alternativas recusadas:** executar o runbook inteiro com uma aprovação; regravar o YAML, o que apagaria comentários; biblioteca nova para YAML; porta aberta para a rede; WebSocket sem fonte que o ofereça.
 - **Consequência:** B-096 pode receber mudanças pela entrada, e B-109 parte dos passos do runbook. Receber de outros computadores exige um retransmissor do usuário ou a fase 10.
+
+## D34 — Plantão, mapa, deploys e encadeamento (2026-12-17)
+- **Contexto:** o dono autorizou o lote, sem definir os detalhes. As escolhas abaixo são conservadoras e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Aprovação do encadeamento:** revê a alternativa recusada na D33. Uma confirmação vale para vários passos, mas lista cada ação exata, e cada passo tem a própria aprovação, de uso único e conferida de novo antes de executar.
+  - **Validade:** a soma das esperas dos passos, até 1 hora, mais 5 minutos. O passo avulso continua com 5 minutos.
+  - **Conferência:** no encadeamento, o estado do alerta conferido é o status e o incidente, porque um passo anterior pode tê-lo reconhecido.
+  - **Parada segura:** resultado desconhecido, prazo vencido ou conferência recusada para tudo, sem desfazer. Um passo manual encerra o encadeamento. Nada é retomado depois de fechar o Nagstamon.
+  - **Desfazer:** só com um passo marcado para isso, na ordem inversa e só do que terminou bem.
+  - **Escala só local:** fica em `oncall.json`. Vários Nagstamons abertos avisam várias vezes, porque não há autoridade compartilhada antes do B-126.
+  - **Escalonamento:** três modos, desligado por padrão. Tempo com o Nagstamon fechado não conta, para não avisar em rajada na abertura. Sem ninguém alcançável no último nível, avisa os chats habituais.
+  - **Deploys:** mesma porta local e mesmo segredo de eventos da D33. Guardados por 90 dias, até 1000.
+  - **Mapa:** desenhado com o próprio Qt. O estado de um sistema nunca é herdado de outro.
+- **Alternativas recusadas:** escalonar por webhook, que tem um só destino; iniciar encadeamento sozinho a partir de um alerta; biblioteca de grafos; chamar um deploy de causa.
+- **Consequência:** B-114 pode partir do encadeamento. Escala compartilhada depende do B-126.

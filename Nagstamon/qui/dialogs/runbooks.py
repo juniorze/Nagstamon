@@ -21,7 +21,9 @@ from copy import deepcopy
 from getpass import getuser
 import time
 
+from Nagstamon.approvals import Denied
 from Nagstamon.catalog import CatalogError, load
+from Nagstamon.chains import Chain, get_active
 from Nagstamon.config import conf
 from Nagstamon.diagnostics import CHECKS, describe_results, diagnose
 from Nagstamon.history import format_time
@@ -50,8 +52,8 @@ from Nagstamon.qui.qt import (QCheckBox,
                               Slot)
 from Nagstamon.qui.widgets.background import Background
 from Nagstamon.qui.widgets.edit_table import EditTable
-from Nagstamon.runbooks import describe_plan, export, find_fitting, get_library, get_runner, is_released, KINDS, read, \
-    search
+from Nagstamon.runbooks import describe_plan, export, find_fitting, get_library, get_runner, is_released, KINDS, \
+    ON_FAILURE, read, search, TYPES, WHEN
 from Nagstamon.servers import servers
 
 INTERVAL = 3000
@@ -69,7 +71,7 @@ class DialogRunbooks(Dialog):
         Dialog.__init__(self, 'dialog_runbooks')
         # alert the steps are for, (monitor, host, service), and what is shown
         self.alert, self.shown, self.runbook = None, [], None
-        self.results, self.evidence = [], ''
+        self.results, self.evidence, self.chain = [], '', None
         self.background = Background(self)
         self.background.answered.connect(self.show_answer)
         layout = self.window.layout()
@@ -146,6 +148,10 @@ class DialogRunbooks(Dialog):
         buttons.addStretch(1)
         self.execute = self.create_button('Approve step...', self.approve_step, buttons,
                                           'Shows exactly what would be done and asks')
+        self.execute_chain = self.create_button('Approve from here on...', self.approve_chain, buttons,
+                                                'Shows this step and the next ones until something has to be done by '
+                                                'hand, and executes them one after the other')
+        self.stop = self.create_button('Stop', self.stop_chain, buttons, 'Nothing else is started')
         layout.addLayout(buttons)
         self.result = QPlainTextEdit()
         self.result.setReadOnly(True)
@@ -167,14 +173,22 @@ class DialogRunbooks(Dialog):
         self.match = EditTable('Alerts', (('monitor', 'Monitor'), ('host', 'Host'), ('service', 'Service'),
                                           ('status', 'Status')))
         self.match.setToolTip('Regular expressions. The runbook is offered if one line fits, it never starts by itself.')
-        self.values = EditTable('Parameters', (('name', 'Name'), ('default', 'Default'), ('pattern', 'Allowed')))
+        self.values = EditTable('Parameters', (('name', 'Name'), ('type', 'Type'), ('default', 'Default'),
+                                               ('pattern', 'Allowed')), choices={'type': tuple(TYPES)})
         self.values.setToolTip('Used as $PARAM-name$ in comments and arguments of scripts. "Allowed" is a regular '
                                'expression for the whole value.')
         self.step_table = EditTable('Steps', (
             ('kind', 'Action'), ('text', 'What to do'), ('comment', 'Comment'), ('hours', 'Hours'), ('minutes', 'Minutes'),
-            ('rule', 'Automation rule')))
-        self.step_table.setToolTip('Action is one of ' + ', '.join(KINDS) + '. Steps are never executed one after the '
-                                   'other by themselves. A script is the one of an automation rule.')
+            ('rule', 'Automation rule'), ('needs', 'Needs steps'), ('when', 'After'), ('wait', 'Wait, seconds'),
+            ('on_failure', 'On failure'), ('undoes', 'Undoes step')),
+            choices={'kind': KINDS, 'when': WHEN, 'on_failure': ON_FAILURE})
+        header = self.step_table.table.horizontalHeader()
+        header.setSectionResizeMode(header.ResizeMode.Interactive)
+        for column, width in enumerate((115, 170, 130, 55, 60, 120, 90, 90, 100, 100, 90)):
+            self.step_table.table.setColumnWidth(column, width)
+        self.step_table.setToolTip('A script is the one of an automation rule. Steps without "Needs" follow the one '
+                                   'before. After a failure nothing is undone, unless a step tells which other one '
+                                   'it undoes.')
         self.step_table.table.setMinimumHeight(150)
         self.permissions = self.create_checks(KINDS[1:], {kind: kind for kind in KINDS})
         self.checks = self.create_checks(CHECKS, {name: check[0] for name, check in CHECKS.items()})
@@ -223,6 +237,8 @@ class DialogRunbooks(Dialog):
     def open(self, alert):
         self.alert = alert
         self.results, self.evidence = [], ''
+        # it goes on if the window is closed
+        self.chain = get_active(alert) if alert else None
         self.target.setText(f'Alert: {" ".join(filter(None, alert[1:]))} on {alert[0]}' if alert else
                             'Without an alert runbooks can only be read and edited. "Runbook..." in the menu of an '
                             'alert opens them for it.')
@@ -312,7 +328,8 @@ class DialogRunbooks(Dialog):
         self.systems.setText(', '.join(content['systems']))
         self.tags.setText(', '.join(content['tags']))
         for table, key in ((self.match, 'match'), (self.values, 'parameters'), (self.step_table, 'steps')):
-            table.load(content[key])
+            table.load([{**entry, 'needs': ', '.join(map(str, entry['needs']))} if 'needs' in entry else entry
+                        for entry in content[key]])
         for (_, boxes), key in ((self.permissions, 'permissions'), (self.checks, 'diagnostics')):
             for name, box in boxes.items():
                 box.setChecked(name in content[key])
@@ -400,7 +417,10 @@ class DialogRunbooks(Dialog):
         row = self.steps.currentRow()
         steps = self.runbook['steps'] if self.runbook else ()
         acting = self.steps.selectedItems() and 0 <= row < len(steps) and steps[row]['kind'] != 'manual'
-        self.execute.setEnabled(bool(acting and self.alert))
+        running = self.chain is not None and not self.chain.outcome
+        self.execute.setEnabled(bool(acting and self.alert and not running))
+        self.execute_chain.setEnabled(self.execute.isEnabled() and not steps[row].get('undoes'))
+        self.stop.setVisible(running)
         self.diagnose.setEnabled(bool(self.alert and self.runbook and self.runbook['diagnostics']))
 
     def get_values(self):
@@ -437,6 +457,48 @@ class DialogRunbooks(Dialog):
         self.background.run(('step', alert, identifier, f'Step {number + 1}, {plan["kind"]}'),
                             lambda: runner.execute(approval, identifier, number, alert, values, author))
 
+    def approve_chain(self):
+        """
+        all of it is told before, and every step is checked again when its time has come
+        """
+        runner = get_runner()
+        chain = self.attempt(lambda: Chain(runner, self.runbook['id'], self.steps.currentRow(), self.alert,
+                                           self.get_values(), getuser()))
+        if chain is None:
+            return
+        box = QMessageBox(self.window)
+        box.setWindowTitle('Approve steps')
+        box.setText(f'{len(chain.numbers)} steps for {" ".join(filter(None, self.alert[1:]))} on {self.alert[0]}.')
+        box.setInformativeText('Exactly what is told in the details is executed, one after the other.' if runner.permitted
+                               else 'This is only shown. Settings, Automation lets steps be executed.')
+        box.setDetailedText(chain.describe())
+        for button in box.buttons():
+            # what is approved has to be seen without asking for it
+            if box.buttonRole(button) == box.ButtonRole.ActionRole:
+                button.click()
+        if not runner.permitted:
+            box.setStandardButtons(box.StandardButton.Close)
+            box.exec()
+            return
+        box.setStandardButtons(box.StandardButton.Yes | box.StandardButton.No)
+        box.setDefaultButton(box.StandardButton.No)
+        if box.exec() != box.StandardButton.Yes:
+            return
+        try:
+            chain.approve()
+        except Denied as error:
+            QMessageBox.warning(self.window, TITLE, str(error))
+            return
+        self.chain = chain
+        self.background.run(('chain', self.alert, self.runbook['id'], chain), chain.run)
+        self.show_choice()
+        self.show_result()
+
+    def stop_chain(self):
+        if self.chain:
+            self.chain.stop()
+            self.stop.setEnabled(False)
+
     @Slot(object, object)
     def show_answer(self, question, answer):
         kind, alert, identifier, name = question
@@ -447,6 +509,11 @@ class DialogRunbooks(Dialog):
                 self.keep_diagnosis(alert, name, answer)
             if here:
                 self.evidence = text
+        elif kind == 'chain':
+            if isinstance(answer, Exception):
+                name.outcome = str(answer)
+            self.stop.setEnabled(True)
+            here = self.chain is name
         elif here:
             self.results.append((time.time(), name, answer))
         if here:
@@ -478,6 +545,14 @@ class DialogRunbooks(Dialog):
             lines.append(f'{format_time(moment)} {name}: ' + (
                 f'not done. {answer}' if isinstance(answer, Exception) else
                 f'{answer["text"]} Result: {get_runner().validate(answer).replace("_", " ")}'))
+        if self.chain:
+            lines += ([''] if lines else []) + [f'Steps of {self.chain.describe_name()}: '
+                                                f'{self.chain.outcome or "running"}']
+            lines += [f'    Step {number + 1}, {self.chain.steps[number]["kind"]}: {state}'
+                      for number, state in sorted(self.chain.states.items())]
+            lines += [f'    {text}' for text in self.chain.messages]
+        if self.chain and self.chain.outcome and self.stop.isVisible():
+            self.show_choice()
         if self.evidence:
             lines += ([''] if lines else []) + ['Diagnosis', self.evidence]
         text = '\n'.join(lines)

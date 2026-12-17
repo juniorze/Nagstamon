@@ -43,7 +43,7 @@ from Nagstamon.agent_api import (ACTIONS,
                                  MAX_DOWNTIME_HOURS,
                                  run_action,
                                  source_state)
-from Nagstamon.approvals import Approvals, Denied, get_digest
+from Nagstamon.approvals import Approvals, Denied, get_digest, SECONDS
 from Nagstamon.automation import build_command, expand
 from Nagstamon.catalog import get_list, get_names, get_text, CatalogError
 from Nagstamon.diagnostics import CHECKS, find_alert, Unavailable
@@ -57,6 +57,10 @@ KINDS = ('manual', *ACTIONS, 'script')
 CONTENT = ('name', 'text', 'match', 'systems', 'tags', 'parameters', 'permissions', 'diagnostics', 'steps')
 # may change without another state of the alert
 VOLATILE = ('status_info', 'duration', 'attempt')
+# what a parameter may be besides its own expression
+TYPES = {'text': r'.*', 'number': r'-?\d{1,15}(\.\d{1,10})?', 'yes/no': r'yes|no'}
+WHEN, ON_FAILURE = ('success', 'failure'), ('stop', 'continue', 'undo')
+MAX_WAIT = 3600
 PARAMETER_NAME = re.compile(r'[A-Za-z0-9_]{1,40}')
 # used if a parameter has no expression of its own
 DEFAULT_VALUE = re.compile(r'[^\x00-\x1f\x7f]{1,200}')
@@ -66,6 +70,8 @@ class RunbookError(CatalogError):
     """
     the text is meant for the user
     """
+    # the action may have been done nevertheless
+    executed = False
 
 
 # --- checking
@@ -110,7 +116,62 @@ def check_step(entry, where, permissions):
             raise RunbookError(f'{where}: the downtime needs a duration.')
     if kind == 'script':
         step['rule'] = get_text(entry, 'rule', where, True)
+    if kind != 'manual':
+        step.update(check_order(entry, where))
     return step
+
+
+def check_order(entry, where):
+    """
+    how a step behaves in a chain, see chains.py - only told if it is not the usual way, so what was released before
+    stays the same
+    """
+    order = {}
+    needs = entry.get('needs', '')
+    if isinstance(needs, str):
+        needs = [part.strip() for part in needs.split(',') if part.strip()]
+    if not isinstance(needs, list) or not all(str(need).isdecimal() and int(need) for need in needs):
+        raise RunbookError(f'{where}: "needs" has to be numbers of steps, separated by commas.')
+    if needs:
+        order['needs'] = sorted({int(need) for need in needs})
+    for key, known in (('when', WHEN), ('on_failure', ON_FAILURE)):
+        value = entry.get(key) or known[0]
+        if value not in known:
+            raise RunbookError(f'{where}: "{key}" has to be one of {", ".join(known)}.')
+        if value != known[0]:
+            order[key] = value
+    for key, highest in (('wait', MAX_WAIT), ('undoes', MAX_STEPS)):
+        value = entry.get(key)
+        if value in (None, ''):
+            continue
+        if isinstance(value, str) and value.isdecimal():
+            value = int(value)
+        if type(value) is not int or not 0 < value <= highest:
+            raise RunbookError(f'{where}: "{key}" has to be a whole number up to {highest}.')
+        order[key] = value
+    return order
+
+
+def check_chain(steps, where):
+    """
+    a step may only need earlier ones, so there are no circles
+    """
+    undone = set()
+    for number, step in enumerate(steps, 1):
+        for other in [*step.get('needs', ()), *filter(None, [step.get('undoes')])]:
+            if other >= number or steps[other - 1]['kind'] == 'manual' or steps[other - 1].get('undoes'):
+                raise RunbookError(f'{where}, step {number}: it may only refer to a step before which is executed, not '
+                                   f'to {other}.')
+        if step.get('undoes'):
+            if set(step) & {'needs', 'when', 'on_failure'} or step['undoes'] in undone:
+                raise RunbookError(f'{where}, step {number}: a step which undoes another one has no other conditions, '
+                                   'and every step has only one of them.')
+            undone.add(step['undoes'])
+        elif step.get('when') == 'failure':
+            needs = step.get('needs')
+            if not needs or any(steps[need - 1].get('on_failure') != 'continue' for need in needs):
+                raise RunbookError(f'{where}, step {number}: to run after a failure, tell the steps it "needs" and let '
+                                   'them "continue" on failure.')
 
 
 def check_runbook(entry):
@@ -140,6 +201,11 @@ def check_runbook(entry):
             raise RunbookError(f'{where}: the parameter "{key}" may only have letters, digits and _.')
         runbook['parameters'].append({'name': key, 'default': get_text(parameter, 'default', where),
                                       'pattern': check_expression(parameter.get('pattern', ''), where)})
+        kind = parameter.get('type') or 'text'
+        if kind not in TYPES:
+            raise RunbookError(f'{where}: the type of "{key}" has to be one of {", ".join(TYPES)}.')
+        if kind != 'text':
+            runbook['parameters'][-1]['type'] = kind
     if len({parameter['name'].upper() for parameter in runbook['parameters']}) < len(runbook['parameters']):
         raise RunbookError(f'{where}: every parameter needs another name.')
     steps = get_list(entry, 'steps', where, dict)
@@ -147,6 +213,7 @@ def check_runbook(entry):
         raise RunbookError(f'{where}: it needs 1 to {MAX_STEPS} steps.')
     runbook['steps'] = [check_step(step, f'{where}, step {number}', runbook['permissions'])
                         for number, step in enumerate(steps, 1)]
+    check_chain(runbook['steps'], where)
     version = entry.get('version', 1)
     if type(version) is not int or version < 1:
         raise RunbookError(f'{where}: the version has to be a whole number.')
@@ -316,7 +383,9 @@ def check_parameters(runbook, values):
     result = {}
     for parameter in runbook['parameters']:
         value = str(values.get(parameter['name'], parameter['default']))
-        fits = DEFAULT_VALUE.fullmatch(value) and (not parameter['pattern'] or re.fullmatch(parameter['pattern'], value))
+        fits = DEFAULT_VALUE.fullmatch(value) and \
+            re.fullmatch(TYPES[parameter.get('type', 'text')], value, re.A) and (
+                not parameter['pattern'] or re.fullmatch(parameter['pattern'], value))
         if not fits:
             raise RunbookError(f'The value of the parameter "{parameter["name"]}" is not allowed.')
         result[parameter['name']] = value
@@ -364,10 +433,10 @@ class Runner:
                       'downtime': bool(item.scheduled_downtime), 'incident': self.engine.get_incident(
                           dict(zip(('server', 'host', 'service'), target)))}
 
-    def prepare(self, identifier, number, target, values=None, event=None):
+    def prepare(self, identifier, number, target, values=None, event=None, chain=False):
         """
         everything about a step as it would be executed now, nothing is done
-        event is what was already approved
+        event is what was already approved, in a chain the steps before may have acknowledged the alert
         """
         runbook = self.library.get(identifier)
         if not 0 <= number < len(runbook['steps']):
@@ -379,6 +448,8 @@ class Runner:
             raise RunbookError('This version of the runbook is not released yet.')
         parameters = check_parameters(runbook, values or {})
         item, state = self.get_state(target)
+        if chain:
+            state = {key: state[key] for key in ('status', 'incident')}
         monitor, host, service = target
         before = event or {}
         event = {'server': monitor, 'host': host, 'service': service, 'status': item.status,
@@ -408,19 +479,19 @@ class Runner:
             plan['request'] = request
         return plan
 
-    def approve(self, plan, by):
-        identifier = self.approvals.approve(plan, by, self.permitted)
+    def approve(self, plan, by, seconds=SECONDS):
+        identifier = self.approvals.approve(plan, by, self.permitted, seconds)
         self.log(plan, by, 'approved')
         return identifier
 
-    def execute(self, approval, identifier, number, target, values, by):
+    def execute(self, approval, identifier, number, target, values, by, chain=False):
         """
         what is done now is made again out of the stored runbook and the current alert and compared with the approval
         returns {'outcome', 'run', 'time', 'kind', 'target', 'text'}
         """
         target = tuple(target)
         try:
-            plan = self.prepare(identifier, number, target, values, self.approvals.recall(approval))
+            plan = self.prepare(identifier, number, target, values, self.approvals.recall(approval), chain)
         except RunbookError as error:
             self.log({'kind': 'runbook', 'target': target, 'name': identifier, 'version': '', 'step': number}, by,
                      'denied', str(error))
@@ -449,7 +520,9 @@ class Runner:
                                 config_dir=self.conf.configdir)
         except Exception as error:
             append_action_log(self.conf.configdir, plan['request'], error=str(error) or repr(error), source='runbook')
-            raise RunbookError(f'The action failed: {error}') from error
+            failure = RunbookError(f'The action failed: {error}')
+            failure.executed = True
+            raise failure from error
         append_action_log(self.conf.configdir, plan['request'], result=answer, source='runbook')
         return {**result, 'outcome': answer['outcome'],
                 'text': answer.get('message', 'The monitor took the command.')}

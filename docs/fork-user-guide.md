@@ -183,12 +183,14 @@ Choose **Systems...** in the main menu and **New**. Under **Alerts**, every line
 
 The columns **System** and **Tags** are off by default, see **Settings → Columns**. Both are found by the search. The prefix tells where a tag comes from: `local:` is yours, `zabbix:` comes from Zabbix.
 
+**Map** draws the systems. Arrows point to what a system needs; dashed ones are only suggested, and so are boxes of systems which are not in the catalog. Click a system to see only what is around it, double-click to edit it, and use the mouse wheel to zoom. The state is the one of its own alerts.
+
 ## Work with incidents
 
 Switch on **Put alerts of the same system together** in **Settings → Notifications → Systems and incidents**. Alerts of one system which begin within 15 minutes after each other become one incident. Choose **Incidents...** in the main menu or in the menu of an alert. The tables of alerts do not change.
 
 - **Alerts** tells why each one belongs to the incident. **Split** and **Merge** correct it, which stays so.
-- **Context** shows contacts, dependencies, processes, changes at the same time and similar incidents before. A change at the same time is no proof, and the state of a process is an estimate.
+- **Context** shows contacts, who is on call, dependencies, new versions, processes, changes at the same time and similar incidents before. A change at the same time is no proof, and the state of a process is an estimate.
 - **Checklist** keeps who did what, with evidence. An incident can not be closed while a required step is open. Checking a step executes nothing.
 - **Review** has cause, impact, solution and actions. A cause which is not confirmed is exported as a hypothesis. Versions before are kept.
 - **Message** drafts a text for customers, management or technicians. It can only be approved if nothing is missing and it has no host names, addresses or passwords. Approved messages are copied or sent by Telegram, and written to `agent_actions.log`.
@@ -282,6 +284,20 @@ A runbook is a procedure for certain alerts. Choose **Runbooks...** in the main 
 - Another content is a new version. Somebody has to read and **Release** it before any of its steps can be approved. Imported runbooks have to be released too.
 
 Runbooks are only read by default. Choose **Also execute single steps after approval** in **Settings → Automation** to change that. **Approve step...** then shows exactly what would be done. An approval is valid once, for 5 minutes, and is refused if the alert, the script or the runbook changed meanwhile. Everything is written to `agent_actions.log`.
+
+**Approve from here on...** shows the selected step and all the next ones until a manual one. After one confirmation they are executed one after the other, and every step is checked again when its time has come. It stops if the alert is over, if something changed, or if a result is not known. **Stop** starts nothing else, but does not end what already runs. Closing Nagstamon does the same.
+
+These columns of the steps tell how they behave then:
+
+| Column | Meaning |
+|---|---|
+| Needs steps | Numbers of earlier steps, the one before if empty |
+| After | `success`, or `failure` to run only if a needed step failed; that one has to `continue` on failure |
+| Wait, seconds | How long to wait for the result, 600 if empty. Without a result everything stops |
+| On failure | `stop`, `continue`, or `undo` what was done before |
+| Undoes step | This step only runs to undo the given one |
+
+A parameter can be a `text`, a `number`, or `yes/no`.
 
 A `script` step names an automation rule, usually one with `trigger: manual`, which never runs by itself. The rules file needs `allowed_paths` for it.
 
@@ -383,6 +399,14 @@ urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8642/v1/alerts',
 
 To have another monitor asked earlier, send `{"schema": 1, "monitor": "Production"}` to `/v1/refresh`, signed with the **Secret for events** of the settings. Many events cause one collection every 15 seconds at most, and the regular collections go on. `live` in the header of the monitor tells that an event came within the last 5 minutes.
 
+To tell about a new version of a service, send this to `/v1/deploys`, signed with the same **Secret for events**:
+
+```json
+{"schema": 1, "id": "build-512", "source": "CI", "service": "Shop", "version": "2.4.1", "environment": "production"}
+```
+
+`service` is the name, id or alias of a system in **Systems...** with the same environment; **Check** lists those which are not known. `time` and `url` are optional. Without `environment` it is `production`. New versions are shown in the timeline of an alert and in the context of incidents which began up to 2 hours later. That is no proof of a cause.
+
 ## Control the messages of Telegram and the webhook
 
 A message which can not be sent is tried again, later and later, up to 8 times. It is also sent after a restart of Nagstamon. **Settings → Notifications → Telegram and webhook** has the options, which are off except for the time limit:
@@ -412,6 +436,26 @@ A message which can not be sent is tried again, later and later, up to 8 times. 
 Refresh the list before using a problem number. State-changing commands ask for confirmation in the chat within five minutes, and only the person who sent the command can confirm it. The results of confirmed actions are recorded in `agent_actions.log` with the chat and user ID. The bot token is stored in the system keyring when available and enabled, with an obfuscated profile value as a fallback. Nagstamon shows a warning when it has to use that fallback. Keep the profile folder private.
 
 After a confirmed command, the bot answers `Done` if the monitor accepted it, `Error` if it was refused or is not supported by that type of monitor, or `Unknown result` if the monitor did not answer clearly. In that case, check the monitor before sending the command again.
+
+## Plan who is on call
+
+Choose **On call...** in the main menu. Everything is only known in this Nagstamon.
+
+1. Add **People**. Their Telegram chat is a number, and they have to write to your bot first. Absences are added below.
+2. Add **Schedules** with the people in the order of their turns, when the first turn begins and how many days each one has. Optional are a time zone, a reserve, hours such as `mon-fri` from `08:00` to `18:00`, and stand-ins. The day `holiday` means the calendar of **Settings → Priority and SLA**.
+3. Look at **Calendar**. It shows 14 days in the time of this computer. Days on which nobody is on call for some time are bold.
+
+Names in **Systems** show who is on call in the incidents of these systems.
+
+### Tell somebody if nobody cares
+
+**Escalation** tells the next level if an alert is neither acknowledged nor in a downtime, and nobody is responsible for it. A policy has priorities, systems, and levels such as *after 10 minutes tell N1*, *after 30 minutes tell N2*.
+
+It is off by default. Begin with **Only simulate** and compare **Told** with what you expect. **Tell by Telegram** needs the bot, see [Connect Telegram](#connect-telegram).
+
+- Who can not be reached is skipped, and the next level is told at once. If that was the last one, the usual chats are told.
+- Time in which Nagstamon is closed does not count. Several Nagstamons with the same schedule tell it several times.
+- **Export...** leaves out chats and absences, and **Import...** never switches the escalation on.
 
 ## Connect an MCP client
 

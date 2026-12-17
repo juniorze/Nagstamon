@@ -73,8 +73,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B30 | B-072 Jira | 6C | PROPOSTO |  |
 | B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
 | B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
-| B33 | B-100 Escalonamento N1, N2 e N3 | 8D | PROPOSTO |  |
-| B34 | B-101 Plantão | 8D | PROPOSTO |  |
+| B33 | B-100 Escalonamento N1, N2 e N3 | 8D | IMPLEMENTADO |  |
+| B34 | B-101 Plantão | 8D | IMPLEMENTADO |  |
 | B35 | B-102 Passagem de turno | 8C | IMPLEMENTADO |  |
 | B36 | B-103 Checklist por tipo de incidente | 8C | IMPLEMENTADO |  |
 | B37 | B-104 Pós-incidente | 8C | IMPLEMENTADO |  |
@@ -83,15 +83,15 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B40 | B-091 Catálogo de sistemas | 7A | IMPLEMENTADO |  |
 | B41 | B-092 Consulta à CMDB | 7C | PROPOSTO |  |
 | B42 | B-093 Tags locais e nativas | 7A | IMPLEMENTADO |  |
-| B43 | B-094 Mapa de dependências | 7C | PARCIAL |  |
+| B43 | B-094 Mapa de dependências | 7C | IMPLEMENTADO |  |
 | B44 | B-095 Correlação com GMUD | 7C | IMPLEMENTADO |  |
-| B45 | B-096 Correlação com deploys | 7C | PROPOSTO |  |
+| B45 | B-096 Correlação com deploys | 7C | IMPLEMENTADO |  |
 | B46 | B-097 Impacto de negócio | 7C | IMPLEMENTADO |  |
 | B47 | B-098 Contatos por serviço | 7C | IMPLEMENTADO |  |
 | B48 | B-106 Biblioteca de runbooks | 8A | IMPLEMENTADO |  |
 | B49 | B-107 Editor visual de regras | 8A | IMPLEMENTADO |  |
 | B50 | B-108 Aprovação vinculada à ação | 8A | IMPLEMENTADO |  |
-| B51 | B-109 Encadeamento de passos | 8B | PROPOSTO |  |
+| B51 | B-109 Encadeamento de passos | 8B | IMPLEMENTADO |  |
 | B52 | B-110 Histórico de execução | 8B | IMPLEMENTADO |  |
 | B53 | B-111 Validação após automação | 8B | IMPLEMENTADO |  |
 | B54 | B-112 Circuit breaker | 8B | IMPLEMENTADO |  |

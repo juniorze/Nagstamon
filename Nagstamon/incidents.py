@@ -45,6 +45,7 @@ import uuid
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.automatic_downtime import load_gmud_rules
 from Nagstamon.catalog import describe, DOWN_STATES, load, TIME_FORMAT
+from Nagstamon.deploys import describe as describe_deploy, get_deploys
 from Nagstamon.health import write_file
 from Nagstamon.history import collect_alerts, compare
 from Nagstamon.log_sanitizer import print_exc
@@ -423,6 +424,13 @@ class Incidents:
                 when = 'during it' if begin <= end else f'{int((begin - end).total_seconds() // 60)} min after the end'
                 found.append(f'{change["number"]}, {change["start"]} to {change["end"]}, {", ".join(touched)}: '
                              f'the incident began {when}. This is a coincidence in time and no proof.')
+        for deploy, system in get_deploys(self.config_dir).of_systems(catalog, systems):
+            moment = datetime.fromtimestamp(deploy['time'])
+            if system['environment'] == incident['environment'] and \
+                    moment <= begin <= moment + timedelta(seconds=CHANGE_SECONDS):
+                found.append(f'{moment:{TIME_FORMAT}} {describe_deploy(deploy)}: the incident began '
+                             f'{int((begin - moment).total_seconds() // 60)} min later. This is a coincidence in time '
+                             'and no proof.')
         for rule in load_gmud_rules(conf.gmud_downtime_rules):
             if rule.enabled and rule.validate() and begin <= rule.deadline and any(
                     member['monitor'] == rule.server and

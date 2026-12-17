@@ -1494,7 +1494,7 @@ Fase 7C · P2 · L · PROPOSTO
 - **Origem:** B41 · Estudo: RM04, RM07, RM15
 
 ### B-094 — Mapa de dependências
-Fase 7C · P2 · L · PARCIAL
+Fase 7C · P2 · L · IMPLEMENTADO
 - **Problema:** relações entre serviços não são conhecidas.
 - **Comportamento esperado:** grafo configurado ou importado, separando relação verificada de sugerida.
 - **Limites:** dependência não é causalidade.
@@ -1504,11 +1504,11 @@ Fase 7C · P2 · L · PARCIAL
 - **Risco de regressão:** médio.
 - **Aceite:** ciclos tratados; sintomas continuam visíveis.
 - **Testes futuros:** ciclo, nó ausente e importação parcial.
-- **Evidência:** `causes()` e `affected()` em `catalog.py`, com ciclos e sistemas ausentes tratados e relação verificada separada de sugerida. O caminho é mostrado em texto; falta a visualização navegável.
+- **Evidência:** `system_map.py` (posições, ciclos e ausentes), `qui/widgets/system_map.py` e aba *Map* da janela *Systems*; `tests/test_system_map.py` e `tests/test_oncall_window.py`. Relação verificada em linha cheia e sugerida em tracejada; o estado é só o dos alertas do próprio sistema, em cor e em texto.
 - **Origem:** B43 · Estudo: RM07, RM08
 
 ### B-096 — Correlação com deploys
-Fase 7C · P2 · M · PROPOSTO
+Fase 7C · P2 · M · IMPLEMENTADO
 - **Problema:** alterações de versão não chegam ao NOC.
 - **Comportamento esperado:** receber serviço, versão, ambiente e horário do CI/CD autorizado.
 - **Limites:** deploy não é declarado causa.
@@ -1518,7 +1518,7 @@ Fase 7C · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** evento idempotente, com origem.
 - **Testes futuros:** repetido, atrasado e de serviço não mapeado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `POST /v1/deploys` em `inbound.py`, assinado com o segredo de eventos, e `deploys.py`; `tests/test_inbound.py` e `tests/test_incidents.py`. Repetido não duplica, ID com outro conteúdo é recusado, atrasado vale pelo próprio horário, e serviço não mapeado aparece na aba *Check*. Aparece na timeline do alerta e no contexto do incidente, como coincidência. Testado só com emissor local.
 - **Origem:** B45 · Estudo: RM04, RM07
 
 ### B-097 — Impacto de negócio
@@ -1546,7 +1546,7 @@ Fase 7C · P2 · S · IMPLEMENTADO
 - **Risco de regressão:** médio; privacidade.
 - **Aceite:** contato ausente ou vencido é sinalizado.
 - **Testes futuros:** vencido, ausente e exportação.
-- **Evidência:** aba *Context* dos incidentes; contato vencido ou ausente é sinalizado e não sai na exportação. O plantão depende do B-101.
+- **Evidência:** aba *Context* dos incidentes; contato vencido ou ausente é sinalizado e não sai na exportação. Quem está de plantão aparece junto, pelo B-101.
 - **Origem:** B47 · Estudo: RM09, RM11
 
 ## Fase 7D — Causa provável e semelhantes
@@ -1728,7 +1728,7 @@ Fase 8B · P2 · S · IMPLEMENTADO
 - **Origem:** B29 · Estudo: RM12
 
 ### B-109 — Encadeamento de passos
-Fase 8B · P2 · L · PROPOSTO
+Fase 8B · P2 · L · IMPLEMENTADO
 - **Problema:** cada regra roda um único script.
 - **Comportamento esperado:** passos com condição, prazo, dependência, variáveis tipadas e parada segura.
 - **Limites:** rollback só quando definido e permitido.
@@ -1738,7 +1738,7 @@ Fase 8B · P2 · L · PROPOSTO
 - **Risco de regressão:** alto.
 - **Aceite:** passo falho segue a política e não continua às cegas.
 - **Testes futuros:** falha no início, no meio e no rollback.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `chains.py` e `Runner` em `runbooks.py`; `tests/test_chains.py`. Condição, prazo, dependência, parâmetros com tipo, política de falha e passo que desfaz outro. Resultado desconhecido sempre para. Cada passo é conferido de novo na hora de executar. Testado só com monitor simulado.
 - **Origem:** B51 · Estudo: RM12, RM25
 
 ### B-114 — Rundeck e AWX
@@ -1830,7 +1830,7 @@ Fase 8C · P2 · M · IMPLEMENTADO
 ## Fase 8D — Plantão e escalonamento
 
 ### B-100 — Escalonamento N1, N2 e N3
-Fase 8D · P2 · L · PROPOSTO
+Fase 8D · P2 · L · IMPLEMENTADO
 - **Problema:** escalar depende de lembrar o prazo.
 - **Comportamento esperado:** política por prazo, prioridade e confirmação.
 - **Limites:** notificar não é abrir chamado.
@@ -1840,12 +1840,12 @@ Fase 8D · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** não atendimento, feriado e destinatário indisponível tratados.
 - **Testes futuros:** relógio e calendário simulados.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `escalate()` e `Escalation` em `oncall.py`, com `notifier.py`; `tests/test_oncall.py`, com relógio e calendário simulados. Desligado por padrão, com modo só de simulação e registro. Destinatário indisponível passa ao próximo nível; no último, vai aos chats habituais. Só local: depende deste Nagstamon aberto.
 - **Auditoria de cobertura:** política local é simulação e aviso. Escalonamento compartilhado exige B-126.
 - **Origem:** B33 · Estudo: RM06, RM09
 
 ### B-101 — Plantão
-Fase 8D · P2 · L · PROPOSTO
+Fase 8D · P2 · L · IMPLEMENTADO
 - **Problema:** a escala fica fora da ferramenta.
 - **Comportamento esperado:** rotação, substituição, fuso, janelas e reserva, com importação opcional.
 - **Limites:** escala local não é autoridade compartilhada.
@@ -1855,7 +1855,7 @@ Fase 8D · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** lacunas visíveis; virada de horário correta.
 - **Testes futuros:** substituição, lacuna e horário de verão.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `oncall.py` e janela *On call*; `tests/test_oncall.py` e `tests/test_oncall_window.py`. Rotação, substituição, ausência, reserva, fuso, janelas e feriados; lacunas aparecem no calendário. Importa e exporta JSON, sem chats nem ausências na exportação.
 - **Auditoria de cobertura:** uso compartilhado exige B-126.
 - **Origem:** B34 · Estudo: RM09
 

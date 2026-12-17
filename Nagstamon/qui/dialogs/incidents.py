@@ -18,6 +18,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 from datetime import date
+import time
 from getpass import getuser
 
 from Nagstamon.catalog import describe, load
@@ -28,6 +29,7 @@ from Nagstamon.history import format_time
 from Nagstamon.incident_documents import add_message, attach_checklist, AUDIENCES, choose_checklists, draft_message, \
     find_message_problem, make_review, mark_step, save_review
 from Nagstamon.incidents import get_incidents, IncidentError
+from Nagstamon.oncall import describe_system, get_holidays, get_oncall
 from Nagstamon.qui.dialogs.automation_runs import DialogAutomationRuns
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.dialogs.reports import export_report
@@ -330,6 +332,10 @@ class DialogIncidents(Dialog):
                 lines += [describe(system), f'    Criticality: {system["criticality"]}',
                           f'    Owners: {", ".join(system["owners"]) or "not told"}', 'Contacts']
                 lines += [f'    {text}' for text in catalog.contacts(system['id'], date.today())]
+                oncall = describe_system(get_oncall(conf.configdir).load(), system['id'], time.time(),
+                                         get_holidays(conf))
+                if oncall:
+                    lines += ['On call now'] + [f'    {text}' for text in oncall]
                 for title, found in (('Depends on', catalog.causes(system['id'])),
                                      ('May be affected', catalog.affected(system['id']))):
                     lines += [title] + ([f'    {" > ".join(describe(catalog.by_id[step]) for step in way)}'

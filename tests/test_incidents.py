@@ -8,6 +8,7 @@ from threading import Thread
 import pytest
 
 from Nagstamon.catalog import Catalog, check
+from Nagstamon.deploys import get_deploys
 from Nagstamon.incidents import IncidentError, Incidents, INCIDENTS_FILE
 
 from test_history import alerts, Clock
@@ -208,6 +209,20 @@ def test_changes(tmp_path, start, end, text):
         assert text in evidence[0] and 'CHG1' in evidence[0] and 'Db' in evidence[0] and 'no proof' in evidence[0]
     else:
         assert evidence == []
+
+
+@pytest.mark.parametrize('minutes, environment, found', [
+    (30, 'production', True), (121, 'production', False), (-5, 'production', False), (30, 'test', False)])
+def test_deploys(tmp_path, minutes, environment, found):
+    lab = Lab(tmp_path)
+    incident, = lab.see('m', alert('shop1'))
+    deploys = get_deploys(tmp_path)
+    deploys.add({'id': '1', 'source': 'ci', 'service': 'Db', 'version': '7', 'environment': environment, 'url': '',
+                 'time': lab.clock.now - minutes * 60, 'digest': ''})
+    evidence = lab.incidents.find_changes(incident['id'], lab.conf, lab.catalog)
+    assert bool(evidence) == found
+    if found:
+        assert 'Deploy of Db 7' in evidence[0] and 'told by ci' in evidence[0] and 'no proof' in evidence[0]
 
 
 # --- inhibited notifications

@@ -116,6 +116,7 @@ if QT_FLAVOR == 'PyQt5':
         QModelIndex, \
         QObject, \
         QPoint, \
+        QPointF, \
         QSignalMapper, \
         Qt, \
         QThread, \
@@ -133,6 +134,8 @@ if QT_FLAVOR == 'PyQt5':
         QKeySequence, \
         QPainter, \
         QPalette, \
+        QPen, \
+        QPolygonF, \
         QPdfWriter, \
         QPixmap, \
         QTextDocument, \
@@ -158,6 +161,8 @@ if QT_FLAVOR == 'PyQt5':
         QCheckBox, \
         QDateTimeEdit, \
         QFormLayout, \
+        QGraphicsScene, \
+        QGraphicsView, \
         QGridLayout, \
         QGroupBox, \
         QLineEdit, \
@@ -282,6 +287,7 @@ elif QT_FLAVOR == 'PyQt6':
                               QModelIndex,
                               QObject,
                               QPoint,
+                              QPointF,
                               QSignalMapper,
                               Qt,
                               QThread,
@@ -300,6 +306,8 @@ elif QT_FLAVOR == 'PyQt6':
                              QKeySequence,
                              QPainter,
                              QPalette,
+                             QPen,
+                             QPolygonF,
                              QPdfWriter,
                              QPixmap, \
                              QShortcut,
@@ -325,6 +333,8 @@ elif QT_FLAVOR == 'PyQt6':
                                  QCheckBox,
                                  QDateTimeEdit,
                                  QFormLayout,
+                                 QGraphicsScene,
+                                 QGraphicsView,
                                  QGridLayout,
                                  QGroupBox,
                                  QLineEdit,

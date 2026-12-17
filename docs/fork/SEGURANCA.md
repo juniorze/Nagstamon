@@ -64,7 +64,7 @@ Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de
 | Scripts: argumentos, tempo, saída e concorrência | atendido | B-020 |
 | Scripts: lista de caminhos e ambiente mínimo | parcial | disponíveis, mas opcionais, para preservar automações existentes |
 | Entrada de alertas: assinatura, replay, limite e alcance | atendido | B-070 e B-071: só 127.0.0.1, desligada por padrão, HMAC com horário e ID único, segredo por origem no keyring, recusa de navegador (`Origin` e `Host`); nada recebido reconhece ou fecha; pode iniciar regra de automação já configurada |
-| Aprovação presa à ação | atendido nos runbooks | B-108: uso único, 5 minutos, conferida no núcleo contra alvo, parâmetros, comando, script e estado; regras automáticas não passam por ela |
+| Aprovação presa à ação | atendido nos runbooks | B-108: uso único, 5 minutos, conferida no núcleo contra alvo, parâmetros, comando, script e estado; no encadeamento (B-109), uma por passo, com validade de até 65 minutos; regras automáticas não passam por ela |
 | Webhook de saída: TLS, assinatura, replay e segredo | atendido | B-010: só HTTPS fora do próprio computador, sem redirecionamento, HMAC opcional com horário, endereço e segredo no keyring; a resposta é ignorada |
 | `dry_run` de scripts | atendido | B-011: nada é iniciado; o geral prevalece sobre a regra |
 | Circuit breaker e idempotência | parcial | B-112 atendido, opcional por regra; falta B-028 |

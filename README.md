@@ -31,13 +31,15 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - `$STATUS$` and `$DURATION$` variables for custom actions.
 - Local script automation driven by alert states and transitions, with a simulation mode.
 - A form for the automation rules, which keeps the comments of the file.
-- Runbooks with versions, a diagnosis which only reads, and steps which have to be approved one by one.
+- Runbooks with versions, a diagnosis which only reads, and steps which have to be approved. Several can be executed one after the other, with a safe stop.
 - Optional `status.json` and `events.jsonl` files for other programs on the same computer.
 - Optional webhook with every change of an alert as signed JSON. Messages which could not be delivered are tried again, also after a restart.
 - Optional reminders of alerts nobody acknowledged, and grouping of bursts.
 - Responsible for an alert and shift handover with next steps, kept on this computer.
 - Optional catalog of systems with owners, contacts, dependencies, tags and changes, and incidents which put alerts of several monitors together.
 - Checklists, reviews and approved messages for incidents, kept on this computer.
+- A map of systems and what they depend on, and new versions of services in the timeline.
+- On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
 - A local MCP integration for querying problems and requesting acknowledgements, downtime, and rechecks.
 

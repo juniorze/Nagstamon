@@ -88,6 +88,9 @@ Para toda implementação futura:
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*`; token e demais segredos avulsos em `SECRETS` de `config.py` |
 | Entregas, webhook e lembretes | `Nagstamon/deliveries.py` (fila), `webhook.py`, `notifier.py` (o que é contado), `qui/dialogs/deliveries.py`. Todo aviso externo novo passa pela fila; comando para monitor, nunca |
 | Runbooks, aprovação e diagnóstico | `Nagstamon/runbooks.py`, `approvals.py`, `diagnostics.py`, `qui/dialogs/runbooks.py`, `qui/widgets/background.py`; todo passo que age passa por `Runner.execute()` |
+| Passos encadeados | `Nagstamon/chains.py`; um passo de cada vez, sempre por `Runner.execute()` |
+| Plantão e escalonamento | `Nagstamon/oncall.py`, `qui/dialogs/oncall.py`; quem avisa é `notifier.py`, pela fila |
+| Deploys e mapa | `Nagstamon/deploys.py`, `system_map.py`, `qui/widgets/system_map.py` |
 | Editor das regras de automação | `Nagstamon/rules_file.py`, `qui/dialogs/rules.py` |
 | Entrada de alertas e eventos | `Nagstamon/inbound.py`, `Nagstamon/servers/External.py`, chaves `inbound_*` |
 | Sistemas e incidentes | `Nagstamon/catalog.py`, `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |

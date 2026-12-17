@@ -23,7 +23,9 @@ import re
 
 from Nagstamon.catalog import Catalog, CatalogError, check, CRITICALITIES, describe, load, read, save, SCHEMA
 from Nagstamon.config import conf
+from Nagstamon.deploys import describe as describe_deploy, get_deploys
 from Nagstamon.health import write_file
+from Nagstamon.history import format_time
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.qt import (QComboBox,
                               QFileDialog,
@@ -36,13 +38,16 @@ from Nagstamon.qui.qt import (QComboBox,
                               QPlainTextEdit,
                               QPushButton,
                               QScrollArea,
+                              Qt,
                               QTabWidget,
                               QVBoxLayout,
                               QWidget,
                               Signal,
                               Slot)
 from Nagstamon.qui.widgets.edit_table import EditTable
+from Nagstamon.qui.widgets.system_map import SystemMap
 from Nagstamon.servers import servers
+from Nagstamon.system_map import get_states, make_map
 
 MAX_SHOWN = 200
 NEW = {'id': '', 'name': '', 'environment': 'production', 'criticality': 'medium', 'aliases': [], 'owners': [],
@@ -85,11 +90,13 @@ class DialogSystems(Dialog):
         self.tabs.addTab(self.create_systems(), 'Systems')
         self.tabs.addTab(self.create_changes(), 'Changes')
         self.tabs.addTab(self.create_checklists(), 'Checklists')
+        self.tabs.addTab(self.create_map(), 'Map')
         self.check_text = QPlainTextEdit()
         self.check_text.setReadOnly(True)
         self.check_text.setAccessibleName('What does not fit')
         self.tabs.addTab(self.check_text, 'Check')
         self.tabs.currentChanged.connect(self.show_check)
+        self.tabs.currentChanged.connect(lambda index: self.show_map())
         files = QHBoxLayout()
         for text, method, tip in (
                 ('Import...', self.import_file, 'Replace everything here by a JSON file, nothing is stored before OK'),
@@ -169,6 +176,80 @@ class DialogSystems(Dialog):
                                              ('systems', 'Systems'), ('note', 'Note')))
         layout.addWidget(self.changes)
         return tab
+
+    def create_map(self):
+        self.map_tab = QWidget()
+        layout = QVBoxLayout(self.map_tab)
+        choice = QHBoxLayout()
+        self.center = QComboBox()
+        self.center.setAccessibleName('Systems on the map')
+        self.center.currentIndexChanged.connect(lambda index: self.show_map())
+        choice.addWidget(self.center, 1)
+        self.map = SystemMap()
+        for text, name, method in (('+', 'Larger', lambda: self.map.zoom(1.2)),
+                                   ('-', 'Smaller', lambda: self.map.zoom(1 / 1.2)),
+                                   ('Fit', 'Show everything', self.map.fit)):
+            button = QPushButton(text)
+            button.setAccessibleName(name)
+            button.setToolTip(name)
+            button.setAutoDefault(False)
+            button.clicked.connect(lambda checked=False, run=method: run())
+            choice.addWidget(button)
+        layout.addLayout(choice)
+        layout.addWidget(self.map, 1)
+        self.map_note = QLabel()
+        self.map_note.setWordWrap(True)
+        self.map_note.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.map_note)
+        self.map.chosen.connect(self.center_map)
+        self.map.opened.connect(self.open_system)
+        return self.map_tab
+
+    def center_map(self, identifier):
+        # findData() does not compare tuples
+        index = next((index for index in range(self.center.count())
+                      if self.center.itemData(index) == ('system', identifier)), -1)
+        if index >= 0:
+            self.center.setCurrentIndex(index)
+
+    def open_system(self, identifier):
+        row = next((row for row, system in enumerate(self.data['systems']) if system['id'] == identifier), None)
+        if row is not None:
+            self.tabs.setCurrentIndex(0)
+            self.systems.setCurrentRow(row)
+
+    def show_map(self):
+        """
+        what is in the form now, even if it is not stored yet
+        """
+        if self.tabs.currentWidget() is not self.map_tab or self.data is None:
+            return
+        try:
+            catalog = Catalog(self.collect())
+        except CatalogError as error:
+            self.map_note.setText(str(error))
+            self.map.show_map({'nodes': {}, 'edges': []}, {})
+            return
+        choices = [('All systems', ('environment', ''))] + [
+            (f'All systems of {name}', ('environment', name))
+            for name in sorted({system['environment'] for system in catalog.systems})] + sorted(
+            (f'Around {describe(system)}', ('system', system['id'])) for system in catalog.systems)
+        chosen = self.center.currentData()
+        self.center.blockSignals(True)
+        self.center.clear()
+        for text, data in choices:
+            self.center.addItem(text, data)
+        self.center.setCurrentIndex(max(0, next((index for index, (_, data) in enumerate(choices)
+                                                 if data == chosen), 0)))
+        self.center.blockSignals(False)
+        kind, name = self.center.currentData()
+        found = make_map(catalog, name if kind == 'system' else '', name if kind == 'environment' else '')
+        self.map.show_map(found, get_states(catalog, get_open_alerts()), name if kind == 'system' else '')
+        circles = any(edge['circle'] for edge in found['edges'])
+        self.map_note.setText('Arrows point to what a system needs, dashed ones are only suggested. The state is the one '
+                              'of its own alerts, a dependency is no proof of a cause. Click a system to see what is '
+                              'around it, double-click to edit it.' + (
+                                  ' Some systems need each other in a circle.' if circles else ''))
 
     def create_checklists(self):
         tab = QWidget()
@@ -315,9 +396,13 @@ class DialogSystems(Dialog):
             listing.setCurrentRow(0)
             listing.blockSignals(False)
             choose(listing.currentRow())
+        self.center.blockSignals(True)
+        self.center.clear()
+        self.center.blockSignals(False)
         self.changes.load({**entry, 'systems': ', '.join(map(self.to_name, entry['systems']))}
                           for entry in self.data['changes'])
         self.show_check()
+        self.show_map()
 
     @Slot()
     def show_all(self):
@@ -368,6 +453,9 @@ class DialogSystems(Dialog):
         for title, entries in (
                 (f'Open alerts of several systems, so they belong to none ({len(conflicts)})', conflicts),
                 ('Dependencies on systems which do not exist', [f'{name}: {other}' for name, other in catalog.missing()]),
+                ('Deploys of services which are no system of their environment', [
+                    f'{format_time(entry["time"])} {describe_deploy(entry)}'
+                    for entry in get_deploys(conf.configdir).unknown(catalog)]),
                 (f'Open alerts without a system ({len(unknown)} of {len(alerts)})', unknown)):
             lines += [title] + [f'    {entry}' for entry in entries[:MAX_SHOWN] or ['none']] + \
                      ([f'    and {len(entries) - MAX_SHOWN} more'] if len(entries) > MAX_SHOWN else []) + ['']

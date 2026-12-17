@@ -21,8 +21,13 @@
 Panel with everything which is already known about the alert selected last
 """
 
+import time
+
+from Nagstamon.catalog import load
 from Nagstamon.config import conf
+from Nagstamon.deploys import describe as describe_deploy, get_deploys
 from Nagstamon.history import describe, format_time
+from Nagstamon.incidents import CHANGE_SECONDS
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_KEYS_COLUMNS,
                                      ROW_PINNED,
@@ -223,7 +228,17 @@ class DetailsPanel(QWidget):
         if isinstance(answer, Exception):
             self.set_timeline(f'The history is not available: {answer}')
         else:
-            self.set_timeline('\n'.join(describe(event) for event in answer) or 'Nothing is known yet.')
+            lines = [(event['observed'], describe(event)) for event in answer]
+            # the ones since it began or shortly before
+            catalog = load(conf.configdir)
+            system, _ = catalog.find(*question)
+            since = min([moment for moment, _ in lines] or [time.time()]) - CHANGE_SECONDS
+            lines += [(deploy['time'], f'{format_time(deploy["time"])}  {describe_deploy(deploy)}, a coincidence in '
+                                       'time is no proof') for deploy, _ in
+                      (get_deploys(conf.configdir).of_systems(catalog, {system['id']}) if system else ())
+                      if deploy['time'] >= since]
+            lines.sort(key=lambda line: line[0])
+            self.set_timeline('\n'.join(text for _, text in lines) or 'Nothing is known yet.')
 
     def set_timeline(self, text):
         # keep the position while reading

@@ -26,6 +26,9 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Runbooks, aprovação e diagnóstico | IMPLEMENTADO | `runbooks.py`, `approvals.py`, `diagnostics.py`, `test_runbooks.py` | Execução desligada por padrão; só testado com monitor simulado |
 | Entrada de alertas e eventos | IMPLEMENTADO | `inbound.py`, `servers/External.py`, `test_inbound.py` | Só 127.0.0.1; só testado com emissor simulado |
 | Entregas e webhook | IMPLEMENTADO | `deliveries.py`, `webhook.py`, `notifier.py`, `test_deliveries.py` | Entrega ao menos uma vez; testado só com servidor local simulado |
+| Plantão e escalonamento | IMPLEMENTADO | `oncall.py`, `notifier.py`, `test_oncall.py` | Só local; avisos só testados com fila simulada |
+| Passos encadeados | IMPLEMENTADO | `chains.py`, `test_chains.py` | Só testado com monitor simulado |
+| Deploys e mapa de sistemas | IMPLEMENTADO | `deploys.py`, `system_map.py`, `test_inbound.py`, `test_system_map.py` | Só o que está no catálogo |
 | Sistemas e incidentes | IMPLEMENTADO | `catalog.py`, `incidents.py`, `incident_documents.py`, `test_catalog.py`, `test_incidents.py`, `test_incident_documents.py` | Só local; agrupa apenas o que está no catálogo |
 | API local e MCP | IMPLEMENTADO | `agent_api.py`, `nagstamon_mcp.py`, `test_agent_api.py` | Exige o aplicativo aberto; o resultado das ações manuais não é confirmado no monitor |
 
@@ -48,7 +51,7 @@ estado em memória ◀── agent_api.run_action ◀── API local ◀── 
    ▼                            └── telegram_bot.py
 qui/*  (bandeja, barra, janela de alertas, diálogos)
 ```
-Registros locais: `agent_actions.log` (ações), `automation.log` (scripts), `automation_runs.sqlite3` (execuções e regras em pausa) e `alert_history.sqlite3` (histórico de alertas e tempo observado, `history.py`). Opcionais, para outros programas: `status.json` e `events.jsonl` (`status_files.py`). Runbooks ficam em `runbooks.json` e alertas recebidos, em `inbound_alerts.json`. As mensagens de Telegram e webhook passam pela fila `deliveries.sqlite3` (`deliveries.py`). O que cada conector lê e escreve está em [CONECTORES.md](CONECTORES.md). Relatórios, tempos e SLA saem só dele, pelos casos de `alert_cases.py`.
+Registros locais: `agent_actions.log` (ações), `automation.log` (scripts), `automation_runs.sqlite3` (execuções e regras em pausa) e `alert_history.sqlite3` (histórico de alertas e tempo observado, `history.py`). Opcionais, para outros programas: `status.json` e `events.jsonl` (`status_files.py`). Runbooks ficam em `runbooks.json` e alertas recebidos, em `inbound_alerts.json`. Deploys ficam em `deploys.json`, a escala em `oncall.json` e o que foi escalonado em `escalations.json`. As mensagens de Telegram e webhook passam pela fila `deliveries.sqlite3` (`deliveries.py`). O que cada conector lê e escreve está em [CONECTORES.md](CONECTORES.md). Relatórios, tempos e SLA saem só dele, pelos casos de `alert_cases.py`.
 
 ## Diretrizes permanentes
 Valem para toda evolução futura. Não autorizam implementação.

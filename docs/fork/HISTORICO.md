@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-17
 
+- **Plantão, mapa, deploys e encadeamento (B-094, B-096, B-100, B-101, B-109):**
+  - **Plantão:** janela *On call* com calendário de 14 dias, escalas, pessoas, ausências e substituições. Trata fuso, horário de verão, feriados e reserva; as lacunas aparecem em negrito.
+  - **Escalonamento:** avisa níveis pelo Telegram quando ninguém assume o alerta no prazo. Para com reconhecimento, responsável ou downtime. Desligado por padrão, com modo de simulação.
+  - **Passos encadeados:** *Approve from here on...* mostra todas as ações e, depois de uma confirmação, executa uma após a outra. Para em falha ou resultado desconhecido; só desfaz o que o runbook disser como.
+  - **Parâmetros com tipo:** texto, número ou sim/não.
+  - **Mapa:** aba *Map* em *Systems*, com zoom, foco em um sistema e ciclos tratados.
+  - **Deploys:** um programa do mesmo computador informa serviço, versão e ambiente. Aparecem na timeline e no incidente, sem apontar causa.
+  - **Compatibilidade:** runbooks já liberados continuam liberados.
+  - **Validação:** suíte completa (1545 aprovados, 1 pulado). Monitor, relógio e emissor simulados; capturas nos temas NOC e clássico. Não executados: teste manual do dono, bot real do Telegram, CI/CD real e ações em monitor real.
 - **Runbooks e entrada de alertas (B-069 a B-071, B-106 a B-108, B-115):**
   - **Runbooks:** janela *Runbooks*, no menu e em cada alerta. Procedimentos com versões, parâmetros e ações permitidas; importa e exporta JSON. Abrir, importar ou escolher nunca executa.
   - **Aprovação:** cada passo mostra exatamente o que será feito e vale uma vez, por 5 minutos. Se o alerta, o script ou a versão mudar, é recusada. Por padrão os runbooks só são lidos.
