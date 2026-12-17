@@ -193,6 +193,7 @@ class DialogServer(Dialog):
         # because otherwise encryption key cannot be stored securely
         if conf.is_keyring_available():
             combobox_authentication_items.append('Web')
+        self.window.input_combobox_authentication.setToolTip('Bearer uses an API token instead of username and password')
         # sort items
         self.window.input_combobox_authentication.addItems(sorted(combobox_authentication_items))
 
@@ -220,45 +221,35 @@ class DialogServer(Dialog):
                 widget.show()
             else:
                 widget.hide()
+        # the help for tokens depends on the type too
+        self.toggle_authentication()
 
     @Slot()
     def toggle_authentication(self):
         """
         when authentication is changed to Kerberos then disable username/password as they are now useless
         """
-        if self.window.input_combobox_authentication.currentText() == 'Kerberos':
-            for widget in self.AUTHENTICATION_WIDGETS:
-                widget.hide()
-        else:
-            for widget in self.AUTHENTICATION_WIDGETS:
-                widget.show()
+        authentication = self.window.input_combobox_authentication.currentText()
 
-        if self.window.input_combobox_authentication.currentText() == 'ECP':
-            for widget in self.AUTHENTICATION_ECP_WIDGETS:
-                widget.show()
-        else:
-            for widget in self.AUTHENTICATION_ECP_WIDGETS:
-                widget.hide()
+        for widget in self.AUTHENTICATION_ECP_WIDGETS:
+            widget.setVisible(authentication == 'ECP')
 
-        # change credential input for bearer auth
-        if self.window.input_combobox_authentication.currentText() == 'Bearer':
-            for widget in self.AUTHENTICATION_BEARER_WIDGETS:
-                widget.hide()
-                self.window.label_password.setText('Token')
-        else:
-            for widget in self.AUTHENTICATION_BEARER_WIDGETS:
-                widget.show()
-                self.window.label_password.setText('Password')
+        # neither Kerberos nor the login in the browser need a username and a password
+        for widget in self.AUTHENTICATION_WIDGETS:
+            widget.setVisible(authentication not in ('Kerberos', 'Web'))
 
-        # no need for username + password when using Web authentication
-        if self.window.input_combobox_authentication.currentText() == 'Web':
-            for widget in self.AUTHENTICATION_WIDGETS + self.CUSTOM_CERT_CA_WIDGETS:
+        # a token is everything which is needed
+        uses_token = authentication == 'Bearer'
+        for widget in self.AUTHENTICATION_BEARER_WIDGETS:
+            if uses_token:
                 widget.hide()
-            self.window.button_delete_web_cookies.show()
-        else:
-            for widget in self.AUTHENTICATION_WIDGETS + self.CUSTOM_CERT_CA_WIDGETS:
-                widget.show()
-            self.window.button_delete_web_cookies.hide()
+        self.window.label_password.setText('API token:' if uses_token else 'Password:')
+        self.window.label_token_help.setVisible(
+            uses_token and self.window.input_combobox_type.currentText() in ('Zabbix', 'ZabbixProblemBased'))
+
+        for widget in self.CUSTOM_CERT_CA_WIDGETS:
+            widget.setVisible(authentication != 'Web')
+        self.window.button_delete_web_cookies.setVisible(authentication == 'Web')
 
         # after hiding authentication widgets dialog might shrink
         self.window.adjustSize()

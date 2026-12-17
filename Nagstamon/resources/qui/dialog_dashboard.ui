@@ -192,7 +192,7 @@
       </layout>
      </item>
      <item>
-      <layout class="QVBoxLayout" name="layout_history" stretch="0,0,0,1,0,0,0,0,2">
+      <layout class="QVBoxLayout" name="layout_history" stretch="0,0,0,0,1,0,0,0,0,2">
        <item>
         <layout class="QHBoxLayout" name="layout_period" stretch="1,0">
          <item>
@@ -237,6 +237,30 @@
        </item>
        <item>
         <layout class="QGridLayout" name="layout_numbers"/>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="layout_automation" stretch="1,0">
+         <item>
+          <widget class="QLabel" name="label_automation">
+           <property name="textFormat">
+            <enum>Qt::TextFormat::PlainText</enum>
+           </property>
+           <property name="wordWrap">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QPushButton" name="button_runs">
+           <property name="text">
+            <string>Automation runs...</string>
+           </property>
+           <property name="autoDefault">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
        </item>
        <item>
         <widget class="QTableWidget" name="table_response">

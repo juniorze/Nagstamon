@@ -517,3 +517,68 @@ def test_queue_is_limited(tmp_path):
         engine.submit(rule, event)
     assert engine.queue.qsize() == 2 and errors(tmp_path, 'dropped')
     engine.close()
+
+
+# --- simulation
+
+DOWN = ('web1', 'HTTP', 'CRITICAL', 'refused')
+
+
+def simulate(engine, tmp_path, text, *polls):
+    write_rules(tmp_path, text)
+    engine.rules_mtime = None
+    for hosts in polls or ((), (DOWN,)):
+        engine.process('srv', make_hosts(*hosts))
+    return errors(tmp_path, 'simulation')
+
+
+def for_all(text, setting):
+    return f'{setting}\n{textwrap.dedent(text)}'
+
+
+@pytest.mark.parametrize('everywhere', (True, False))
+def test_simulation_starts_nothing(setup, monkeypatch, everywhere):
+    engine, tmp_path, script, record_file = setup
+    monkeypatch.setattr('Nagstamon.automation.run_limited', lambda *_, **__: pytest.fail('something was started'))
+    line, = simulate(engine, tmp_path, for_all(rules_yaml(script.as_posix()), 'dry_run: true') if everywhere else
+                     rules_yaml(script.as_posix(), 'dry_run: true'))
+    assert (line['server'], line['host'], line['service'], line['status']) == ('srv', *DOWN[:3])
+    assert line['command'][1:] == [script.as_posix(), 'web1', 'HTTP', 'CRITICAL', 'refused']
+    assert line['trigger'] == 'transition' and line['error'] == '' and 'exit_code' not in line
+    assert not errors(tmp_path, 'execution') and not record_file.exists()
+
+
+def test_a_rule_can_not_leave_the_simulation_of_all(setup):
+    engine, tmp_path, script, record_file = setup
+    assert len(simulate(engine, tmp_path, for_all(rules_yaml(script.as_posix(), 'dry_run: false'),
+                                                  'dry_run: true'))) == 1
+    assert not record_file.exists()
+
+
+def test_broken_switch_never_starts_a_script(setup):
+    engine, tmp_path, script, record_file = setup
+    for text in (for_all(rules_yaml(script.as_posix()), "dry_run: 'yes'"),
+                 rules_yaml(script.as_posix(), "dry_run: 'yes'")):
+        assert simulate(engine, tmp_path, text) == []
+        assert not engine.enabled and not record_file.exists()
+
+
+def test_misspelled_switch_for_all_is_reported(setup):
+    engine, tmp_path, script, record_file = setup
+    simulate(engine, tmp_path, for_all(rules_yaml(script.as_posix()), 'dry-run: true'))
+    assert 'dry-run' in errors(tmp_path, 'config_warning')[0]['warning']
+
+
+def test_simulation_does_not_use_up_the_cooldown(setup):
+    engine, tmp_path, script, record_file = setup
+    rules = rules_yaml(script.as_posix(), 'dry_run: true').replace('cooldown_seconds: 0', 'cooldown_seconds: 300')
+    # it has the same cooldown as the real one
+    assert len(simulate(engine, tmp_path, rules, (), (DOWN,), (), (DOWN,), ())) == 1
+    simulate(engine, tmp_path, rules.replace('dry_run: true', 'dry_run: false'), (DOWN,))
+    assert len(records(record_file)) == 1
+
+
+def test_simulation_tells_about_a_missing_script(setup):
+    engine, tmp_path, script, record_file = setup
+    line, = simulate(engine, tmp_path, rules_yaml((tmp_path / 'missing.py').as_posix(), 'dry_run: true'))
+    assert 'not found' in line['error']

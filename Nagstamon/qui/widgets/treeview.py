@@ -101,6 +101,8 @@ MESSAGE_WIDTH = 600
 LINE_SEPARATOR = '\u2028'
 # the monitor itself does not tell anybody
 ESCALATION_TEXT = '[CRITICAL during automatic downtime] '
+# found by Nagstamon itself, the flag is what the monitor tells
+UNSTABLE_TEXT = '[UNSTABLE, {} changes] '
 
 # seconds to wait for all threads together when quitting, before the stuck ones get abandoned
 WORKER_THREAD_WAIT_TIMEOUT = 3
@@ -1665,7 +1667,7 @@ class TreeView(QTreeView):
                             self.show_failure('Too many requests', 'error')
                         elif self.server.status_code in self.server.STATUS_CODES_NO_AUTH or \
                                 self.server.refresh_authentication:
-                            self.show_failure('Authentication problem', 'critical')
+                            self.show_failure(self.server.login_problem or 'Authentication problem', 'critical')
                             self.authentication_needed.emit()
                         elif self.server.status_code == 503:
                             self.show_failure('Service unavailable', 'error')
@@ -1750,6 +1752,10 @@ class TreeView(QTreeView):
                             if item.escalated:
                                 self.data_array[-1][STATUS_INFORMATION_COLUMN] = \
                                     ESCALATION_TEXT + self.data_array[-1][STATUS_INFORMATION_COLUMN]
+                            if item.unstable:
+                                self.data_array[-1][STATUS_INFORMATION_COLUMN] = \
+                                    UNSTABLE_TEXT.format(item.unstable) + \
+                                    self.data_array[-1][STATUS_INFORMATION_COLUMN]
 
                             if show_comments:
                                 self.data_array[-1][COMMENT_COLUMN] = latest_comment(self.server, item)

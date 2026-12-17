@@ -32,6 +32,11 @@ Monitor credentials are never handed to scripts.
 
 Optional limits in the rules file: allowed_paths (folders scripts may be started from) and
 minimal_environment (scripts do not get the whole environment of Nagstamon).
+
+With dry_run, for one rule or for all, it is only logged what would be run.
+
+What became of every run is kept by automation_runs.py. Optional for a rule: look if the alert is over after the
+script has worked (verify_seconds) and pause it for an alert after failures (breaker_failures).
 """
 
 import json
@@ -47,9 +52,11 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from Nagstamon.automation_runs import get_target, make_run, Runs
 from Nagstamon.log_sanitizer import sanitize
 
 try:
@@ -67,6 +74,8 @@ OUTPUT_MAX_CHARS = 4096
 OUTPUT_MAX_BYTES = 64 * 1024
 # runs waiting for a free worker
 QUEUE_MAX = 1000
+# seconds between two looks at runs whose result is awaited
+CHECK_SECONDS = 5
 
 # states which mean 'no problem' - a change back to them is a recovery
 OK_STATES = ('OK', 'UP')
@@ -85,7 +94,14 @@ PLACEHOLDER = re.compile(r'\$(' + '|'.join(VARIABLES) + r')\$')
 
 RULE_FIELDS = ('name', 'enabled', 'ignore_case', 'server', 'host', 'service', 'status', 'status_info', 'trigger',
                'cooldown_seconds', 'timeout_seconds', 'respect_filters', 'fire_on_startup', 'script', 'args',
-               'interpreter', 'cwd')
+               'interpreter', 'cwd', 'dry_run', 'verify_seconds', 'recheck_after', 'breaker_failures',
+               'breaker_seconds')
+
+# may be set for all rules too
+DEFAULT_FIELDS = ('cooldown_seconds', 'timeout_seconds', 'respect_filters', 'fire_on_startup', 'dry_run',
+                  'verify_seconds', 'recheck_after', 'breaker_failures', 'breaker_seconds')
+FILE_FIELDS = DEFAULT_FIELDS + ('enabled', 'max_workers', 'max_per_server', 'max_per_target', 'max_wait_seconds',
+                                'allowed_paths', 'minimal_environment', 'rules')
 
 # what scripts need to work at all, used for minimal_environment
 MINIMAL_ENVIRONMENT = ('PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'TEMP', 'TMP', 'TMPDIR',
@@ -102,6 +118,16 @@ def get_bool(data, key, default):
     if not isinstance(value, int) or value not in (0, 1):
         raise ValueError(f'{key} must be true or false')
     return bool(value)
+
+
+def get_number(data, key, default, convert=float):
+    """
+    not negative, 0 switches a limit off
+    """
+    value = convert(data.get(key, default))
+    if not (math.isfinite(value) and value >= 0):
+        raise ValueError(f'{key} must not be negative')
+    return value
 
 
 def get_strings(data, key):
@@ -141,6 +167,13 @@ class Rule:
             raise ValueError('timeout_seconds must be greater than 0')
         self.respect_filters = get_bool(data, 'respect_filters', defaults.get('respect_filters', True))
         self.fire_on_startup = get_bool(data, 'fire_on_startup', defaults.get('fire_on_startup', False))
+        # a rule can not switch off what was switched on for all
+        self.dry_run = get_bool(data, 'dry_run', False) | get_bool(defaults, 'dry_run', False)
+        settings = {**defaults, **data}
+        self.verify = get_number(settings, 'verify_seconds', 0)
+        self.recheck = get_bool(settings, 'recheck_after', False)
+        self.breaker_failures = get_number(settings, 'breaker_failures', 0, int)
+        self.breaker_seconds = get_number(settings, 'breaker_seconds', 1800)
         self.script = str(data.get('script') or '')
         if not self.script:
             raise ValueError('script is missing')
@@ -294,6 +327,76 @@ def truncate(text):
     return text
 
 
+class RunQueue:
+    """
+    runs waiting for their turn - one which has to wait for others of the same monitor or alert lets the next pass
+    """
+
+    def __init__(self, maxsize):
+        self.maxsize = maxsize
+        # at the same time, 0 is no limit
+        self.per_server = self.per_target = 0
+        self.waiting = []
+        self.active = Counter()
+        self.running = 0
+        self.changed = threading.Condition()
+
+    @property
+    def unfinished_tasks(self):
+        with self.changed:
+            return len(self.waiting) + self.running
+
+    def qsize(self):
+        return len(self.waiting)
+
+    @staticmethod
+    def get_keys(event):
+        return event['server'], (event['server'], event['host'], event['service'])
+
+    def put(self, rule, event):
+        with self.changed:
+            if len(self.waiting) >= self.maxsize:
+                raise queue.Full
+            self.waiting.append((rule, event))
+            self.changed.notify()
+
+    def get(self, timeout=None):
+        """
+        the first one which may run now, None if there is none in time
+        """
+        with self.changed:
+            while True:
+                for number, (rule, event) in enumerate(self.waiting):
+                    server, target = self.get_keys(event)
+                    if (not self.per_server or self.active[server] < self.per_server) and \
+                            (not self.per_target or self.active[target] < self.per_target):
+                        del self.waiting[number]
+                        self.active.update((server, target))
+                        self.running += 1
+                        return rule, event
+                if not self.changed.wait(timeout):
+                    return None
+
+    def task_done(self, event):
+        with self.changed:
+            for key in self.get_keys(event):
+                self.active[key] -= 1
+                if not self.active[key]:
+                    del self.active[key]
+            self.running -= 1
+            self.changed.notify_all()
+
+    def drain(self):
+        with self.changed:
+            waiting, self.waiting = self.waiting, []
+            self.changed.notify_all()
+            return waiting
+
+    def join(self):
+        while self.unfinished_tasks:
+            time.sleep(0.005)
+
+
 class AutomationEngine:
     """
     watches state changes and runs matching rules
@@ -313,7 +416,15 @@ class AutomationEngine:
         self.states = {}
         # time of last execution per (rule, server, host, service)
         self.last_run = {}
-        self.queue = queue.Queue(QUEUE_MAX)
+        self.queue = RunQueue(QUEUE_MAX)
+        self.max_wait = 0
+        self.runs = Runs(config_dir)
+        # runs whose result is awaited: {id: {'rule', 'event', 'finished', 'deadline', 'seen'}}
+        self.checks = {}
+        self.checks_lock = threading.Lock()
+        # id of the incident of an alert in the history and a new check by the monitor, both get monitor, host, service
+        self.find_incident = lambda *alert: ''
+        self.recheck = None
         self.allowed_paths = None
         self.minimal_environment = False
         self.workers = []
@@ -355,15 +466,22 @@ class AutomationEngine:
             switched_on = get_bool(data, 'enabled', True)
             minimal_environment = get_bool(data, 'minimal_environment', False)
             allowed_paths = get_strings(data, 'allowed_paths') if 'allowed_paths' in data else None
+            max_workers = max(1, min(16, int(data.get('max_workers', 4))))
+            per_server, per_target = (get_number(data, key, 0, int) for key in ('max_per_server', 'max_per_target'))
+            max_wait = get_number(data, 'max_wait_seconds', 0)
         except Exception as error:
             self.enabled = False
             self.rules = []
             self.log({'event': 'config_error', 'file': str(path), 'error': str(error)})
             return
         self.allowed_paths, self.minimal_environment = allowed_paths, minimal_environment
-        defaults = {key: data[key] for key in ('cooldown_seconds', 'timeout_seconds',
-                                               'respect_filters', 'fire_on_startup') if key in data}
-        self.max_workers = max(1, min(16, int(data.get('max_workers', 4))))
+        self.max_workers, self.max_wait = max_workers, max_wait
+        self.queue.per_server, self.queue.per_target = per_server, per_target
+        unknown_fields = sorted(str(key) for key in data if key not in FILE_FIELDS)
+        if unknown_fields:
+            self.log({'event': 'config_warning', 'file': str(path),
+                      'warning': 'unknown settings are ignored: ' + ', '.join(unknown_fields)})
+        defaults = {key: data[key] for key in DEFAULT_FIELDS if key in data}
         rules = []
         for index, rule_data in enumerate(data.get('rules') or []):
             try:
@@ -404,6 +522,7 @@ class AutomationEngine:
         self.logger.info(json.dumps(sanitize(record), ensure_ascii=False))
 
     def close(self):
+        self.runs.close()
         if self.logger:
             for handler in list(self.logger.handlers):
                 handler.close()
@@ -433,16 +552,18 @@ class AutomationEngine:
                                                         'visible': bool(service.visible)}
         return items
 
-    def process(self, server_name, hosts):
+    def process(self, server_name, hosts, started=None):
         """
-        called after every successful poll of a server with its current hosts
+        called after every successful poll of a server with its current hosts, started is when the poll began
         """
+        started = time.monotonic() if started is None else started
         with self.lock:
             self.reload_if_changed()
             current = self.snapshot(hosts)
             first_run = server_name not in self.states
             previous = self.states.get(server_name, {})
             self.states[server_name] = {key: item['status'] for key, item in current.items()}
+            self.check_results(server_name, current, started)
             if not self.enabled:
                 return
 
@@ -470,18 +591,33 @@ class AutomationEngine:
                         continue
                     if not rule.matches(event):
                         continue
-                    key = (rule.name, server_name, event['host'], event['service'])
+                    # a simulation must not keep the real script from being run later
+                    key = (rule.name, rule.dry_run, server_name, event['host'], event['service'])
                     last = self.last_run.get(key)
                     if last is not None and now - last < rule.cooldown:
                         continue
+                    if rule.breaker_failures and not rule.dry_run and \
+                            not self.runs.is_allowed(get_target(rule.name, event)):
+                        if event['changed']:
+                            self.log({'event': 'paused', **self.describe(rule, event)})
+                        continue
                     self.last_run[key] = now
-                    self.submit(rule, dict(event, rule=rule.name))
+                    self.submit(rule, dict(event, rule=rule.name,
+                                           origin='startup' if first_run else rule.trigger))
 
     # --- execution -------------------------------------------------------------------------
 
+    @staticmethod
+    def describe(rule, event):
+        return {'rule': rule.name, 'server': event['server'], 'host': event['host'], 'service': event['service'],
+                'status': event['status']}
+
     def drop(self, rule, event, error):
-        self.log({'event': 'dropped', 'rule': rule.name, 'server': event['server'], 'host': event['host'],
-                  'service': event['service'], 'status': event['status'], 'error': error})
+        run = event['run']
+        run.update(state='canceled', error=error, ended=self.runs.clock())
+        self.runs.add_step(run, 'canceled')
+        self.runs.release(get_target(rule.name, event))
+        self.log({'event': 'dropped', 'run': run['id'], **self.describe(rule, event), 'error': error})
 
     def stop(self, deadline):
         """
@@ -489,25 +625,26 @@ class AutomationEngine:
         until deadline (time.monotonic()), otherwise they keep running without being logged
         """
         self.closed = True
-        while True:
-            try:
-                rule, event = self.queue.get_nowait()
-            except queue.Empty:
-                break
+        for rule, event in self.queue.drain():
             self.drop(rule, event, 'Nagstamon was closed before the script could start')
-            self.queue.task_done()
         while self.queue.unfinished_tasks and time.monotonic() < deadline:
             time.sleep(0.05)
 
     def submit(self, rule, event):
+        if rule.dry_run and not self.closed:
+            self.simulate(rule, event)
+            return
+        event = dict(event, run=make_run(rule.name, event.get('origin', 'transition'), event, now=self.runs.clock(),
+                                         incident=self.get_incident(event)), queued=time.monotonic())
         if self.closed:
             self.drop(rule, event, 'Nagstamon was closed')
             return
+        self.runs.save(event['run'])
         if self.synchronous:
             self.execute(rule, event)
             return
         try:
-            self.queue.put_nowait((rule, event))
+            self.queue.put(rule, event)
         except queue.Full:
             self.drop(rule, event, f'more than {self.queue.maxsize} runs are waiting')
             return
@@ -518,32 +655,79 @@ class AutomationEngine:
 
     def work(self):
         while True:
-            rule, event = self.queue.get()
+            job = self.queue.get(CHECK_SECONDS if self.checks else None)
+            if job is None:
+                self.check_deadlines()
+                continue
+            rule, event = job
             try:
                 if self.closed:
                     self.drop(rule, event, 'Nagstamon was closed before the script could start')
+                elif self.max_wait and time.monotonic() - event['queued'] > self.max_wait:
+                    self.drop(rule, event, f'waited longer than {self.max_wait:g}s')
                 else:
                     self.execute(rule, event)
+            except Exception as error:
+                # the other ones still need this thread
+                text = f'{type(error).__name__}: {error}'
+                event['run'].update(state='failed', error=text, ended=self.runs.clock())
+                self.runs.add_step(event['run'], 'internal error')
+                self.runs.release(get_target(rule.name, event))
+                self.log({'event': 'internal_error', **self.describe(rule, event), 'error': text})
             finally:
-                self.queue.task_done()
+                self.queue.task_done(event)
+
+    def get_incident(self, event):
+        try:
+            return self.find_incident(event['server'], event['host'], event['service'])
+        except Exception:
+            return ''
+
+    def get_command(self, rule, event):
+        """
+        command and folder to run it in
+        """
+        # might be a link which points to somewhere else now
+        if not is_allowed(rule.script, self.allowed_paths):
+            raise PermissionError('script is not in allowed_paths')
+        cwd = rule.cwd or str(Path(os.path.expandvars(rule.script)).parent)
+        return build_command(rule, event), cwd if Path(cwd).is_dir() else None
+
+    def simulate(self, rule, event):
+        """
+        log what would be run - says nothing about what the script would do
+        """
+        record = {'event': 'simulation', 'rule': rule.name, 'trigger': rule.trigger, 'server': event['server'],
+                  'host': event['host'], 'service': event['service'], 'status': event['status'],
+                  'previous_status': event['previous_status'], 'status_info': event['status_info'],
+                  'script': rule.script, 'timeout_seconds': rule.timeout, 'cooldown_seconds': rule.cooldown,
+                  'error': ''}
+        try:
+            record['command'], record['cwd'] = self.get_command(rule, event)
+            script = Path(os.path.expandvars(rule.script))
+            # other ones are searched for by the system
+            if script.is_absolute() and not script.is_file():
+                record['error'] = 'script not found'
+        except Exception as error:
+            record['error'] = f'{type(error).__name__}: {error}'
+        self.log(record)
 
     def execute(self, rule, event):
-        record = {'event': 'execution', 'rule': rule.name, 'server': event['server'], 'host': event['host'],
+        run = event['run']
+        run.update(state='running', started=self.runs.clock())
+        self.runs.add_step(run, 'started')
+        record = {'event': 'execution', 'run': run['id'], 'rule': rule.name, 'server': event['server'], 'host': event['host'],
                   'service': event['service'], 'status': event['status'],
                   'previous_status': event['previous_status'], 'status_info': event['status_info'],
                   'script': rule.script, 'exit_code': None, 'duration_ms': None, 'stdout': '', 'stderr': '',
                   'error': ''}
         started = time.monotonic()
         try:
-            # might be a link which points to somewhere else now
-            if not is_allowed(rule.script, self.allowed_paths):
-                raise PermissionError('script is not in allowed_paths')
-            command = build_command(rule, event)
-            record['command'] = command
-            cwd = rule.cwd or (str(Path(os.path.expandvars(rule.script)).parent) or None)
+            command, cwd = self.get_command(rule, event)
+            record['command'] = run['command'] = command
             exit_code, stdout, stderr, timed_out = run_limited(
                 command, rule.timeout, env=build_environment(event, self.minimal_environment),
-                cwd=cwd if cwd and Path(cwd).is_dir() else None)
+                cwd=cwd)
             if timed_out:
                 record['error'] = f'timeout after {rule.timeout:g}s, process killed'
             record['exit_code'] = exit_code
@@ -553,11 +737,112 @@ class AutomationEngine:
             record['error'] = f'{type(error).__name__}: {error}'
         record['duration_ms'] = int((time.monotonic() - started) * 1000)
         self.log(record)
+        worked = record['exit_code'] == 0 and not record['error']
+        verify = worked and rule.verify > 0 and event['status'] not in OK_STATES
+        run.update({key: record[key] for key in ('exit_code', 'stdout', 'stderr', 'error')}, ended=self.runs.clock(),
+                   state='succeeded' if worked else 'failed', result='checking' if verify else '')
+        self.runs.add_step(run, record['error'] or f'ended with exit code {record["exit_code"]}')
+        if verify:
+            self.expect_result(rule, event)
+        else:
+            self.report(rule, event, worked)
         return record
+
+    # --- is the alert over? ----------------------------------------------------------------
+
+    def expect_result(self, rule, event):
+        finished = time.monotonic()
+        if rule.recheck and self.recheck is not None:
+            try:
+                outcome = self.recheck(event['server'], event['host'], event['service'])
+            except Exception as error:
+                outcome = str(error)
+            self.runs.add_step(event['run'], f'recheck: {outcome}')
+        with self.checks_lock:
+            self.checks[event['run']['id']] = {'rule': rule, 'event': event, 'finished': finished,
+                                               'deadline': finished + rule.verify, 'seen': False}
+
+    def check_results(self, server_name, current, started):
+        """
+        only a collection which began after the end of the script tells something
+        """
+        with self.checks_lock:
+            recovered = []
+            for identifier, check in list(self.checks.items()):
+                event = check['event']
+                if event['server'] == server_name and started >= check['finished']:
+                    if (event['host'], event['service']) in current:
+                        check['seen'] = True
+                    else:
+                        recovered.append(self.checks.pop(identifier))
+        for check in recovered:
+            self.finish_check(check, 'recovered')
+        self.check_deadlines()
+
+    def check_deadlines(self, now=None):
+        now = time.monotonic() if now is None else now
+        with self.checks_lock:
+            overdue = [self.checks.pop(identifier) for identifier, check in list(self.checks.items())
+                       if now >= check['deadline']]
+        for check in overdue:
+            self.finish_check(check, 'not_recovered' if check['seen'] else 'unverifiable')
+
+    def finish_check(self, check, result):
+        rule, event = check['rule'], check['event']
+        event['run']['result'] = result
+        self.runs.add_step(event['run'], {'recovered': 'alert is over', 'not_recovered': 'alert still exists',
+                                          'unverifiable': 'monitor did not answer in time'}[result])
+        self.log({'event': 'verification', 'run': event['run']['id'], **self.describe(rule, event), 'result': result,
+                  # somebody has to have a look
+                  'attention': result != 'recovered'})
+        if result == 'unverifiable':
+            self.runs.release(get_target(rule.name, event))
+        else:
+            self.report(rule, event, result == 'recovered')
+
+    # --- pauses after failures -------------------------------------------------------------
+
+    def report(self, rule, event, worked):
+        change = self.runs.report(get_target(rule.name, event), worked, rule.breaker_failures, rule.breaker_seconds)
+        if change:
+            self.log({'event': change, **self.describe(rule, event), 'failures_allowed': rule.breaker_failures,
+                      'pause_seconds': rule.breaker_seconds})
+
+    def resume(self, paused, author):
+        """
+        somebody ends a pause, see Runs.paused()
+        """
+        target = tuple(paused[key] for key in ('rule', 'monitor', 'host', 'service'))
+        if self.runs.forget(target):
+            self.log({'event': 'breaker_reset', 'rule': target[0], 'server': target[1], 'host': target[2],
+                      'service': target[3], 'author': author})
 
 
 _engine = None
 _engine_lock = threading.Lock()
+
+
+def find_incident(monitor, host, service):
+    from Nagstamon.config import conf
+    from Nagstamon.history import get_history
+    return get_history(conf.configdir).find_incident(monitor, host, service)
+
+
+def send_recheck(monitor, host, service):
+    """
+    the same way agents and the Telegram bot do it, with all of its checks
+    """
+    from Nagstamon.agent_api import append_action_log, conf_defaults, run_action
+    from Nagstamon.config import conf
+    from Nagstamon.servers import servers
+    request = {'action': 'recheck', 'server': monitor, 'host': host, 'service': service}
+    try:
+        result = run_action(servers, request, conf_defaults(conf), source='automation', config_dir=conf.configdir)
+    except Exception as error:
+        append_action_log(conf.configdir, request, error=str(error), source='automation')
+        raise
+    append_action_log(conf.configdir, request, result=result, source='automation')
+    return result['outcome']
 
 
 def get_engine():
@@ -569,6 +854,7 @@ def get_engine():
         if _engine is None:
             from Nagstamon.config import conf
             _engine = AutomationEngine(conf.configdir)
+            _engine.find_incident, _engine.recheck = find_incident, send_recheck
         return _engine
 
 

@@ -26,7 +26,7 @@ would map them 1:1 to conf, but theme and token need translation.
 from datetime import datetime, timedelta
 import sqlite3
 
-from Nagstamon import agent_api, telegram_bot
+from Nagstamon import agent_api, telegram_bot, flapping
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
 from Nagstamon.alert_text import MAX_LINES, message_lines
 from Nagstamon.automatic_downtime import (DowntimeRule,
@@ -75,6 +75,7 @@ from Nagstamon.qui.qt import (QApplication,
 from Nagstamon.qui.widgets.settings_priority import PrioritySettings
 from Nagstamon.servers import servers
 from Nagstamon.shortcuts import find_problem, load_shortcuts, save_shortcuts, SHORTCUTS
+from Nagstamon.status_files import get_status_files
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
 THEMES = (('noc', 'NOC (dark)'), ('classic', 'Classic'))
@@ -215,6 +216,25 @@ class IntegrationSettings:
         lines_label.setBuddy(self.message_lines)
         layout.addWidget(lines_label, row + 2, 0)
         layout.addWidget(self.message_lines, row + 2, 1)
+        self.flapping_enabled = QCheckBox('Mark unstable alerts')
+        self.flapping_enabled.setToolTip('The status information of alerts which come and go or change their status '
+                                         'all the time begins with [UNSTABLE]. Nothing is hidden by it, and it does '
+                                         'not depend on the flapping the monitor tells about.')
+        self.flapping_changes = QSpinBox()
+        self.flapping_changes.setRange(flapping.MIN_CHANGES, flapping.MAX_CHANGES)
+        self.flapping_changes.setSuffix(' changes')
+        self.flapping_changes.setAccessibleName('Changes of an unstable alert')
+        self.flapping_minutes = QSpinBox()
+        self.flapping_minutes.setRange(1, flapping.MAX_MINUTES)
+        self.flapping_minutes.setPrefix('within ')
+        self.flapping_minutes.setSuffix(' min')
+        self.flapping_minutes.setAccessibleName('Minutes in which an unstable alert changes')
+        unstable = QHBoxLayout()
+        for widget in (self.flapping_changes, self.flapping_minutes):
+            self.flapping_enabled.toggled.connect(widget.setEnabled)
+            unstable.addWidget(widget)
+        layout.addWidget(self.flapping_enabled, row + 3, 0)
+        layout.addLayout(unstable, row + 3, 1)
 
         # --- secondary sorting, below the default sorting of the Display tab ---
         layout = window.gridLayout_15
@@ -398,9 +418,21 @@ class IntegrationSettings:
         health_layout.addWidget(self.heartbeat)
         health_layout.addWidget(self.watchdog)
 
+        exported = QGroupBox('Other programs:')
+        exported_layout = QVBoxLayout(exported)
+        self.status_files = QCheckBox('Write status.json and events.jsonl in the config folder')
+        self.status_files.setToolTip('The state after every collection and one line for every change. '
+                                     'They have the names and messages of all alerts, also of the hidden ones.')
+        self.status_files_problem = QLabel()
+        self.status_files_problem.setTextFormat(Qt.TextFormat.PlainText)
+        self.status_files_problem.setWordWrap(True)
+        exported_layout.addWidget(self.status_files)
+        exported_layout.addWidget(self.status_files_problem)
+
         box.addWidget(mcp)
         box.addWidget(telegram)
         box.addWidget(health)
+        box.addWidget(exported)
         box.addStretch(1)
         window.tabs.addTab(tab, 'Integrations')
 
@@ -450,6 +482,10 @@ class IntegrationSettings:
     def initialize(self):
         self.initialize_display()
         self.mcp_enabled.setChecked(bool(conf.agent_api_enabled))
+        self.status_files.setChecked(conf.status_files_enabled is True)
+        files = get_status_files(conf.configdir, create=False)
+        self.status_files_problem.setText(files.problem if files else '')
+        self.status_files_problem.setVisible(bool(self.status_files_problem.text()))
         self.tg_enabled.setChecked(bool(conf.telegram_enabled))
         self.tg_token.setText(str(conf.telegram_bot_token or ''))
         self.tg_chats.setText(str(conf.telegram_chat_ids or ''))
@@ -468,6 +504,13 @@ class IntegrationSettings:
         self.theme.setCurrentIndex(max(index, 0))
         self.occurrence_hours.setValue(window_hours(conf.alert_occurrence_hours))
         self.message_lines.setValue(message_lines(conf.message_lines))
+        self.flapping_enabled.setChecked(conf.flapping_enabled is True)
+        for widget, value, default, lowest, highest in (
+                (self.flapping_changes, conf.flapping_changes, flapping.DEFAULT_CHANGES, flapping.MIN_CHANGES,
+                 flapping.MAX_CHANGES),
+                (self.flapping_minutes, conf.flapping_minutes, flapping.DEFAULT_MINUTES, 1, flapping.MAX_MINUTES)):
+            widget.setValue(flapping.bounded(value, default, lowest, highest))
+            widget.setEnabled(self.flapping_enabled.isChecked())
         for combo, value in ((self.secondary_sort_field, conf.secondary_sort_field),
                              (self.secondary_sort_order, str(conf.secondary_sort_order).lower())):
             combo.setCurrentIndex(max(combo.findData(value), 0))
@@ -646,6 +689,9 @@ class IntegrationSettings:
         conf.ui_theme = self.theme.currentData()
         conf.alert_occurrence_hours = self.occurrence_hours.value()
         conf.message_lines = self.message_lines.value()
+        conf.flapping_enabled = self.flapping_enabled.isChecked()
+        conf.flapping_changes = self.flapping_changes.value()
+        conf.flapping_minutes = self.flapping_minutes.value()
         conf.secondary_sort_field = self.secondary_sort_field.currentData()
         conf.secondary_sort_order = self.secondary_sort_order.currentData()
         conf.table_columns = save_columns(self.selected_columns())
@@ -658,6 +704,7 @@ class IntegrationSettings:
         self.duration_filter.save()
         self.attempt_filter.save()
         conf.agent_api_enabled = self.mcp_enabled.isChecked()
+        conf.status_files_enabled = self.status_files.isChecked()
         conf.telegram_enabled = self.tg_enabled.isChecked()
         conf.telegram_bot_token = self.tg_token.text().strip()
         conf.telegram_chat_ids = self.tg_chats.text().strip()

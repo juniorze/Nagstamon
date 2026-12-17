@@ -199,11 +199,10 @@ def zabbix_api(version, triggers, suppressed=()):
         elif method == 'trigger.get':
             ids = params.get('triggerids')
             result = [entry for entry in triggers if ids is None or entry['triggerid'] in ids]
-        elif method == 'problem.get' and params.get('suppressed'):
-            result = [{'eventid': eventid} for eventid in suppressed if eventid in params['eventids']]
         elif method == 'problem.get':
             result = [{'eventid': entry['lastEvent']['eventid'], 'objectid': entry['triggerid'], 'severity': '2',
-                       'clock': '1765000000', 'name': entry['lastEvent']['name'], 'opdata': '', 'acknowledged': '0'}
+                       'clock': '1765000000', 'name': entry['lastEvent']['name'], 'opdata': '', 'acknowledged': '0',
+                       'suppressed': '1' if entry['lastEvent']['eventid'] in suppressed else '0'}
                       for entry in triggers]
         elif method == 'maintenance.create':
             if 'hostids' in params and version == '7.4.16':

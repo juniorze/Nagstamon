@@ -44,6 +44,7 @@ Para toda implementação futura:
 | Recorte, exclusões, riscos e prova de cada pacote | `docs/fork/PACOTES.md` |
 | Requisitos e critérios de aceite por item | `docs/fork/BACKLOG.md` |
 | Cobertura dos IDs de origem e referências de estudo | `docs/fork/RASTREABILIDADE.md` |
+| O que cada conector lê, escreve e exige | `docs/fork/CONECTORES.md` |
 | Resultado de referência dos testes | `docs/fork/BASELINE.md` |
 | Decisões | `docs/fork/DECISOES.md` |
 | Entregas | `docs/fork/HISTORICO.md` |
@@ -68,10 +69,12 @@ Para toda implementação futura:
 | Área | Arquivos |
 |---|---|
 | Servidores | `Nagstamon/servers/__init__.py`, `Dynatrace.py` |
-| Automação por scripts | `Nagstamon/automation.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
+| Automação por scripts | `Nagstamon/automation.py`, `automation_runs.py` (execuções e pausas), `qui/dialogs/automation_runs.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
 | Estado da fonte | `source_state`, `collect_status()` e `get_status()` em `Nagstamon/servers/Generic.py` |
 | Conexões e coleta | `Nagstamon/http_session.py` (tempo, tamanho, redirecionamento); `schedule_poll()` e `keep_failure()` em `Nagstamon/servers/Generic.py`. Toda conexão com monitor usa `MonitorSession` |
 | Abrir, reconfigurar e sair | `Nagstamon/shutdown.py`, `stop_worker_threads()` em `qui/widgets/treeview.py`, `shutdown_workers()` e `remove_server_vbox()` em `qui/widgets/statuswindow.py`, `quit_process()` em `helpers.py` |
+| Zabbix | `Nagstamon/zabbix_api.py` (token, erros e lotes), comum aos dois conectores |
+| Arquivos para outros programas | `Nagstamon/status_files.py`, `update_files()` em `Nagstamon/servers/Generic.py` |
 | Saúde do processo | `Nagstamon/health.py` (heartbeat e watchdog), `watchdog_tick()` em `qui/widgets/statuswindow.py`; comandos sem resposta em `run_action()` e `reconcile()` de `Nagstamon/agent_api.py` |
 | Política de TLS | `tls_verify()` em `Nagstamon/servers/Generic.py`; nenhuma requisição define `verify` por conta própria |
 | Sanitização de logs | `Nagstamon/log_sanitizer.py`; todo log novo passa por `debug_queue`, `sanitize()`, `SanitizingFilter` ou `print_exc()` dele |
@@ -86,6 +89,7 @@ Para toda implementação futura:
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |
 | Detalhes e mensagens longas | `qui/widgets/details.py`, `Nagstamon/alert_text.py`; ações do menu, do painel e dos atalhos saem de `get_actions()` em `qui/widgets/treeview.py` |
+| Alertas instáveis | `Nagstamon/flapping.py`, chaves `flapping_*`, `UNSTABLE_TEXT` em `qui/widgets/treeview.py` |
 | Snooze e fixação | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
 | Histórico e timeline | `Nagstamon/history.py`, `qui/dialogs/history.py`, `qui/widgets/history_reader.py`, `update_history()` em `Nagstamon/servers/Generic.py`, `perform()` em `qui/widgets/treeview.py` |
 | Relatórios | `Nagstamon/alert_cases.py` (casos), `reports.py`, `report_files.py`, `qui/dialogs/reports.py` |

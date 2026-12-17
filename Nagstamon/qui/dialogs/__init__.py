@@ -29,6 +29,7 @@ from Nagstamon.qui.dialogs.server import DialogServer
 from Nagstamon.qui.dialogs.server_missing import DialogServerMissing
 from Nagstamon.qui.dialogs.settings import DialogSettings
 from Nagstamon.qui.dialogs.history import DialogHistory
+from Nagstamon.qui.dialogs.automation_runs import DialogAutomationRuns
 from Nagstamon.qui.dialogs.dashboard import DialogDashboard
 from Nagstamon.qui.dialogs.priority import DialogPriority
 from Nagstamon.qui.dialogs.reports import DialogReports
@@ -60,6 +61,7 @@ class Dialogs(QObject):
     priority = None
     reports = None
     dashboard = None
+    automation_runs = None
     weblogin = None
     windows = list()
 
@@ -128,6 +130,25 @@ class Dialogs(QObject):
         self.dashboard.alert_wanted.connect(self.show_dashboard_alert)
         self.priority.changed.connect(self.dashboard.expect_news)
         self.settings.changed.connect(self.dashboard.refresh)
+
+    def initialize_dialog_automation_runs(self, dialog):
+        self.automation_runs = dialog
+        self.windows.append(self.automation_runs.window)
+        # one modal window after the other
+        self.automation_runs.alert_wanted.connect(self.show_run_alert)
+        self.dashboard.runs_wanted.connect(self.show_dashboard_runs)
+
+    @Slot(str, str, str)
+    def show_run_alert(self, monitor, host, service):
+        self.history.opener = self.automation_runs.window
+        self.show_alert_history(monitor, host, service)
+        self.history.opener = None
+
+    @Slot()
+    def show_dashboard_runs(self):
+        self.automation_runs.opener = self.dashboard.window
+        self.automation_runs.show_all()
+        self.automation_runs.opener = None
 
     @Slot(str, str, str)
     def show_dashboard_alert(self, monitor, host, service):
@@ -222,6 +243,7 @@ dialogs.initialize_dialog_history(DialogHistory())
 dialogs.initialize_dialog_priority(DialogPriority())
 dialogs.initialize_dialog_reports(DialogReports())
 dialogs.initialize_dialog_dashboard(DialogDashboard())
+dialogs.initialize_dialog_automation_runs(DialogAutomationRuns())
 dialogs.initialize_dialog_snooze(DialogSnooze())
 dialogs.initialize_dialog_snoozed(DialogSnoozed())
 dialogs.initialize_dialog_submit(DialogSubmit())

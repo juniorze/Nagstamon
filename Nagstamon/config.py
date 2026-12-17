@@ -183,6 +183,12 @@ class Config:
         self.alert_occurrence_hours = DEFAULT_WINDOW_HOURS
         # local history of alerts, see Nagstamon/history.py
         self.history_enabled = True
+        # mark alerts which change all the time, see Nagstamon/flapping.py
+        self.flapping_enabled = False
+        self.flapping_minutes = 60
+        self.flapping_changes = 4
+        # status.json and events.jsonl for other programs
+        self.status_files_enabled = False
         self.history_days = 90
         self.history_megabytes = 200
         # notify if only the message of an alert changed

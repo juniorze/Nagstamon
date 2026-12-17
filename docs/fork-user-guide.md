@@ -26,6 +26,10 @@ This fork has no installer or packaged version yet. Run it from source.
 
 Open **Settings → Servers**, add a server, and select `Nagios`, `Zabbix`, `ZabbixProblemBased`, or `Dynatrace`. Fill in the monitor URL and authentication fields for that server. For Nagios, also fill in **Monitor CGI URL**.
 
+For Zabbix 5.4 or newer, an API token can replace username and password. Choose **Authentication**, **Bearer** under **Show more options** and enter the token as **API token**. Create it in Zabbix under **Users**, **API tokens**. Its user needs read permission for the host groups to be shown; acknowledgements and downtimes also need write permission and the matching actions in the user role. Nagstamon tells whether a token is missing, not valid, expired or lacks a permission.
+
+If one Zabbix trigger has several open problems, `Zabbix` shows one line for the newest problem nobody has acknowledged, and how many others are open. Actions only affect the displayed problem. `ZabbixProblemBased` shows every problem on its own line, without actions.
+
 For the experimental Dynatrace connector, enter the environment URL as **Monitor URL** and an access token as **Password**. The token needs `problems.read` to list problems. Acknowledging a Dynatrace problem posts a comment and requires `problems.write`. Select bearer authentication for a bearer token. The other authentication choices send the token as `Api-Token`. Downtime and recheck are unavailable for this connector.
 
 ### If a monitor does not answer
@@ -188,6 +192,8 @@ Dates are shown as the Nagios server writes them; for Zabbix they are in local t
 
 The **Occurrences** column shows how often Nagstamon observed the current alert in the last **5 hours** by default. Change the window under **Settings → Display → Appearance → Alert occurrence window** (1–720 hours).
 
+To find alerts which come and go or change their status all the time, switch on **Settings → Display → Appearance → Mark unstable alerts**. Their status information then begins with `[UNSTABLE, 5 changes]`. By default this needs 4 changes within 60 minutes. It works for all monitors, hides nothing, and is independent of the flapping icon, which shows what the monitor itself reports. Counting starts again when Nagstamon is restarted.
+
 Alerts are sorted by status, worst first, and by duration, newest first, within the same status. Change both levels under **Settings → Display** (**Default sort field** and **Then sort by**). Choose and arrange the visible columns under **Settings → Columns**. **Copy to clipboard → All information** and `Ctrl+C` always include hidden columns, except comments.
 
 A continuous alert counts once. If a service leaves `WARNING` and later returns to `WARNING`, the new occurrence is counted separately. `CRITICAL` has its own count. The history stays in the local profile and survives restarts. Nagstamon counts alerts it observes during successful polls, starting when this feature is first run. Events that age out of the selected window disappear from the count, even while an alert remains open.
@@ -231,6 +237,36 @@ Rules can match the server, host, service, status, or status text with regular e
 Scripts can receive alert fields as arguments or through `NAGSTAMON_*` environment variables. For example, `args: ['$HOST$', '$SERVICE$', '$STATUS$']` passes the host, service, and status to the script.
 
 Two optional settings at the top level of the rules file limit what rules can do. `allowed_paths` is a list of folders scripts may be started from, and `minimal_environment: true` keeps other environment variables of your session away from scripts. A rule with an invalid value is not run. Misspelled fields are ignored. Both are reported in `automation.log`. When a script exceeds `timeout_seconds`, the programs it started are ended too.
+
+To try a rule without running anything, set `dry_run: true` in the rule, or at the top level for all rules. Nagstamon then only writes the command it would run to `automation.log`, as event `simulation`. It does not tell whether the script would succeed. No rule can switch off `dry_run` of the top level.
+
+Choose **Automation runs...** in the main menu to see every started script with its state, its steps, and its output. Known credentials are masked. Runs are kept for 90 days, at most 10,000. If Nagstamon was closed while a script was running, its state is *unknown*.
+
+An exit code of 0 does not mean that the alert is over. These optional settings can be used in a rule, or at the top level for all rules:
+
+| Setting | Effect |
+|---|---|
+| `verify_seconds: 600` | Waits up to 10 minutes for the monitor to report that the alert is over. Otherwise the run is shown as not recovered, or as unknown if the monitor did not answer. |
+| `recheck_after: true` | Asks the monitor for a new check after the script. Needs `verify_seconds`. This changes the schedule in the monitor. |
+| `breaker_failures: 3` | Pauses the rule for this alert after 3 failures in a row. Other alerts are not affected. |
+| `breaker_seconds: 1800` | Length of the pause. One attempt follows; if it fails, the pause starts again. **End pause** in the window ends it earlier. |
+
+At the top level only: `max_per_server` and `max_per_target` limit how many scripts run at the same time for one monitor or one alert, and `max_wait_seconds` cancels scripts which had to wait too long. The dashboard sums up the runs of the chosen period.
+
+## Read the state from files
+
+Other programs on the same computer can follow the alerts without using the network. Switch on **Settings**, **Integrations**, **Write status.json and events.jsonl in the config folder**. It is off by default. The files contain the names and messages of all alerts, including those hidden by your filters, so anybody who can read the folder can read them. Known password and token patterns are masked.
+
+`status.json` is replaced after every collection:
+- `schema`: version of the format, currently `1`. Stop if you do not know it.
+- `written`, `running`: when it was written, and `false` after Nagstamon was closed or the option was switched off. If `written` stops changing, do not trust the rest.
+- `cursor`: number of the last event the state includes.
+- `monitors`: `name`, `type`, `state`, `error`, `last_success`, `last_attempt` and `alerts`. Only `OK` means that the last collection succeeded. With `STALE` or `AUTH ERROR` the alerts are those of the last success. `null` instead of a list means that nothing is known.
+- Each alert has `id`, `host`, `service`, `status`, `text`, `acknowledged`, `downtime`, `hidden`, `first_seen`, and `native`, the event number in Zabbix.
+
+`events.jsonl` gets one JSON object per line for every change: `opened`, `status`, `revision`, `replaced`, `acknowledged`, `unacknowledged`, `downtime`, `downtime_end`, `resolved`, `collection_failed` and `collection_ok`. `alert` is the `id` of the alert. At 10 MB it is renamed to `events.1.jsonl`; five files are kept.
+
+Remember the highest `cursor` you have read and go on from there. A missing number means that events were lost. After a crash a change may be reported a second time with a new `cursor`, and an alert may then get a new `id`.
 
 ## Connect Telegram
 

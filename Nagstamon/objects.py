@@ -34,6 +34,8 @@ class GenericObject:
         self.alert_occurrences = 0
         # time of the last change of the message while the status stayed the same, see history.py
         self.updated_at = 0
+        # number of changes if it changes all the time, see flapping.py
+        self.unstable = 0
         # only filled for the table
         self.comment = ''
         # filled by the table, see Nagstamon/alert_ranking.py

@@ -124,6 +124,12 @@ class MenuContext(MenuAtCursor):
         self.action_reports.triggered.connect(self.parent_statuswindow.injected_dialogs.reports.show_all)
         self.addAction(self.action_reports)
 
+        self.action_automation_runs = QAction('Automation runs...', self)
+        self.action_automation_runs.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_automation_runs.triggered.connect(
+            self.parent_statuswindow.injected_dialogs.automation_runs.show_all)
+        self.addAction(self.action_automation_runs)
+
         self.addSeparator()
 
         # dict to hold all servers - more flexible this way

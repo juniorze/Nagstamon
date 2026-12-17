@@ -28,7 +28,8 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - Automatic Nagios service downtime for selected WARNING alerts during a configurable time window.
 - Up to three GMUDs with keyword-based downtime for WARNING and CRITICAL service alerts.
 - `$STATUS$` and `$DURATION$` variables for custom actions.
-- Local script automation driven by alert states and transitions.
+- Local script automation driven by alert states and transitions, with a simulation mode.
+- Optional `status.json` and `events.jsonl` files for other programs on the same computer.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
 - A local MCP integration for querying problems and requesting acknowledgements, downtime, and rechecks.
 

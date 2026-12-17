@@ -13,7 +13,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F02 | B-016 TLS consistente em todos os caminhos | 1B | IMPLEMENTADO |  |
 | F03 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
 | F04 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO | saúde do backend (T11) no mesmo item |
-| F05 | B-063 Token de API do Zabbix | 6A | PARCIAL | modo `bearer` já existe |
+| F05 | B-063 Token de API do Zabbix | 6A | IMPLEMENTADO | campo, ajuda e mensagens próprias |
 | F06 | B-034 Comentários e histórico do monitor | 4A | IMPLEMENTADO |  |
 | F07 | B-122 Execução headless | 10A | PROPOSTO |  |
 | F08 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | F22 é o mesmo encerramento |
@@ -26,13 +26,13 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
 | F17 | B-069 Atualização orientada a evento | 6B | PROPOSTO |  |
-| F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | severidade já lida do evento; falta conferir |
+| F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | IMPLEMENTADO | falta decidir sobre "não classificado" |
 | F19 | B-050 Revisão de conteúdo do alerta | 5A | IMPLEMENTADO |  |
 | F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | IMPLEMENTADO |  |
 | F21 | B-044 Mensagens longas legíveis | 4B | IMPLEMENTADO |  |
 | F22 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | consolidado com F08 |
 | F23 | B-017 Segredos em repouso e gravação no keyring | 1C | IMPLEMENTADO | consolidado com T02 |
-| F24 | B-065 Paginação do Zabbix | 6A | PARCIAL | lotes de 200 já existem; lista inicial sem limite |
+| F24 | B-065 Paginação do Zabbix | 6A | IMPLEMENTADO | lotes por endpoint |
 | F25 | B-031 Instalador Windows rápido e seguro | 3B | PARCIAL | encerramento único já na base; falta medir a compressão |
 | F26 | B-026 Inicialização e reconfiguração sem condição de corrida | 2C | IMPLEMENTADO |  |
 | F27 | B-080 Viabilidade: SolarWinds Orion | 6E | A VERIFICAR |  |
@@ -46,7 +46,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B03 | B-085 Hipóteses de causa raiz | 7D | PROPOSTO |  |
 | B04 | B-086 Detecção de tempestade de alertas | 7B | PROPOSTO |  |
 | B05 | B-087 Inibição por dependência | 7C | PROPOSTO |  |
-| B06 | B-088 Detecção própria de flapping | 7A | PROPOSTO |  |
+| B06 | B-088 Detecção própria de flapping | 7A | IMPLEMENTADO |  |
 | B07 | B-089 Incidentes semelhantes | 7D | PROPOSTO |  |
 | B08 | B-037 Pesquisa global | 4A | IMPLEMENTADO |  |
 | B09 | B-038 Filtros favoritos | 4B | IMPLEMENTADO |  |
@@ -69,7 +69,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B26 | B-057 Relatório de turno | 5C | IMPLEMENTADO |  |
 | B27 | B-058 Exportação CSV, JSON e PDF | 5C | IMPLEMENTADO |  |
 | B28 | B-059 Disponibilidade por serviço | 5C | IMPLEMENTADO |  |
-| B29 | B-062 Indicadores de automação | 8B | PROPOSTO | depende do histórico de execução |
+| B29 | B-062 Indicadores de automação | 8B | IMPLEMENTADO | depende do histórico de execução |
 | B30 | B-072 Jira | 6C | PROPOSTO |  |
 | B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
 | B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
@@ -92,10 +92,10 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B49 | B-107 Editor visual de regras | 8A | PROPOSTO |  |
 | B50 | B-108 Aprovação vinculada à ação | 8A | PROPOSTO |  |
 | B51 | B-109 Encadeamento de passos | 8B | PROPOSTO |  |
-| B52 | B-110 Histórico de execução | 8B | PARCIAL | `automation.log` já existe |
-| B53 | B-111 Validação após automação | 8B | PROPOSTO |  |
-| B54 | B-112 Circuit breaker | 8B | PROPOSTO |  |
-| B55 | B-113 Concorrência e travas | 8B | PARCIAL |  |
+| B52 | B-110 Histórico de execução | 8B | IMPLEMENTADO |  |
+| B53 | B-111 Validação após automação | 8B | IMPLEMENTADO |  |
+| B54 | B-112 Circuit breaker | 8B | IMPLEMENTADO |  |
+| B55 | B-113 Concorrência e travas | 8B | IMPLEMENTADO |  |
 | B56 | B-114 Rundeck e AWX | 8B | PROPOSTO |  |
 | B57 | B-116 Assistente de IA no desktop | 9B | PROPOSTO |  |
 | B58 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO | T31 detalha a curadoria |
@@ -127,7 +127,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T10 | B-023 Contrato de polling e isolamento de conectores | 2B | IMPLEMENTADO |  |
 | T11 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO |  |
 | T12 | B-006 Compatibilidade com versões dos monitores | 2E | PARCIAL | falhas corrigidas em B-134 a B-139 |
-| T13 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | PARCIAL | separadores de nome já tratados |
+| T13 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | IMPLEMENTADO | nomes sem cortes |
 | T14 | B-012 Dynatrace: ciclo de vida e ações | 6A | A VERIFICAR |  |
 | T15 | B-008 Empacotamento Qt e som no executável | 3B | A VERIFICAR |  |
 | T16 | B-003 CI executar os testes do fork | 3A | PARCIAL |  |
@@ -136,12 +136,12 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T19 | B-048 Modelo canônico mínimo de eventos | 5A | IMPLEMENTADO |  |
 | T20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO |  |
 | T21 | B-060 Dashboard operacional opcional | 5D | IMPLEMENTADO |  |
-| T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | PROPOSTO |  |
+| T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | IMPLEMENTADO |  |
 | T23 | B-010 Webhook de transições | 6B | PROPOSTO |  |
 | T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
 | T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
 | T26 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO |  |
-| T27 | B-011 `dry_run` nas regras de automação | 8A | PROPOSTO |  |
+| T27 | B-011 `dry_run` nas regras de automação | 8A | IMPLEMENTADO |  |
 | T28 | B-115 Diagnóstico somente leitura | 8A | PROPOSTO |  |
 | T29 | B-120 Modelos locais e provedores externos | 9A | PROPOSTO | entregue em duas partes |
 | T30 | B-121 Governança de agentes | 9A | PARCIAL | entregue em duas partes |
@@ -150,7 +150,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T33 | B-125 Serviço Windows e contêiner | 10B | PROPOSTO |  |
 | T34 | B-126 Operação centralizada e multiusuário | 10C | PROPOSTO |  |
 | T35 | B-047 Preservação dos recursos atuais | Transversal | JÁ EXISTENTE | recursos confirmados por leitura; regressão não executada |
-| T36 | B-132 Contrato e governança por conector | Transversal | PARCIAL |  |
+| T36 | B-132 Contrato e governança por conector | Transversal | IMPLEMENTADO | `CONECTORES.md` |
 
 ### BR — Marca
 | Origem | Item canônico | Fase | Estado | Observação |

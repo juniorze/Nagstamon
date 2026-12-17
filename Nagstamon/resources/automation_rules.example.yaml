@@ -29,7 +29,26 @@
 #   NAGSTAMON_PREVIOUS_STATUS, NAGSTAMON_STATUS_INFO, NAGSTAMON_DURATION,
 #   NAGSTAMON_ATTEMPT and NAGSTAMON_RULE. Monitor credentials are never passed.
 #
+# Simulation
+#   dry_run: true        - only write into automation.log what would be run, as event "simulation".
+#                          At the top of the file it is valid for all rules, no rule can switch it off.
+#
+# Is the alert over?
+#   An exit code of 0 only means that the script has worked. The results are shown by
+#   "Automation runs..." in the main menu.
+#   verify_seconds: 600  - wait that long for the monitor to tell that the alert is over,
+#                          otherwise somebody has to have a look (default 0: do not wait)
+#   recheck_after: true  - ask the monitor for a new check when the script has worked
+#
+# Pause after failures
+#   breaker_failures: 3  - after so many failures in a row the rule is paused for this alert only,
+#                          an alert which is not over in time is a failure too (default 0: never)
+#   breaker_seconds      - length of the pause (default 1800), one attempt follows
+#
 # Limits
+#   max_per_server, max_per_target - scripts running at the same time for one monitor or for one
+#                          alert, others wait (top of the file, default 0: no limit)
+#   max_wait_seconds     - do not start a script which had to wait longer (top, default 0: no limit)
 #   allowed_paths        - folders scripts may be started from, without it every path is allowed
 #   minimal_environment  - scripts do not get the other environment variables of Nagstamon
 #   Rules with invalid values are not run, unknown fields are ignored, both are reported in
@@ -41,6 +60,8 @@ cooldown_seconds: 300      # defaults for all rules
 timeout_seconds: 120
 # allowed_paths: ['C:\Scripts']
 # minimal_environment: true
+# dry_run: true
+# max_per_target: 1
 
 rules:
   - name: restart-iis-on-http-critical
@@ -53,6 +74,8 @@ rules:
     args: ['$HOST$', '$SERVICE$', '$STATUS$']
     cooldown_seconds: 900
     timeout_seconds: 180
+    verify_seconds: 600
+    breaker_failures: 3
 
   - name: log-host-down
     enabled: false

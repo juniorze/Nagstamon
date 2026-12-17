@@ -17,10 +17,14 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
+import sqlite3
+
 from Nagstamon.alert_marks import get_marks
+from Nagstamon.automation import get_engine
+from Nagstamon.automation_runs import describe_summary
 from Nagstamon.config import conf
 from Nagstamon.dashboard import Alert, count_alerts, get_priority, make_overview, pick
-from Nagstamon.history import get_history
+from Nagstamon.history import get_history, HistoryError
 from Nagstamon.priority import PRIORITIES
 from Nagstamon.qui import theme
 from Nagstamon.qui.constants import COLORS, HEADERS_KEYS_COLUMNS
@@ -65,6 +69,7 @@ class DialogDashboard(Dialog):
     """
     # monitor, host and service whose events should be shown
     alert_wanted = Signal(str, str, str)
+    runs_wanted = Signal()
 
     def __init__(self):
         Dialog.__init__(self, 'dialog_dashboard')
@@ -116,6 +121,7 @@ class DialogDashboard(Dialog):
         self.window.combobox_zone.currentIndexChanged.connect(self.show_heatmap)
         self.window.combobox_monitor.currentIndexChanged.connect(self.refresh)
         self.window.button_refresh.clicked.connect(self.refresh)
+        self.window.button_runs.clicked.connect(lambda: self.runs_wanted.emit())
         for signal in (self.window.table_alerts.cellClicked, self.window.table_alerts.cellActivated):
             signal.connect(self.show_alert)
         for signal in (self.window.table_ranking.cellClicked, self.window.table_ranking.cellActivated):
@@ -277,9 +283,20 @@ class DialogDashboard(Dialog):
         def ask(history):
             # what was collected meanwhile belongs to it
             until = history.clock()
-            return make_overview(history, until - period, until, monitor, conf)
+            return dict(make_overview(history, until - period, until, monitor, conf),
+                        automation=self.get_automation(until - period, until, monitor))
 
         self.reader.ask(self.number, ask)
+
+    @staticmethod
+    def get_automation(since, until, monitor):
+        """
+        kept in a file of its own, which may be broken while the history is not
+        """
+        try:
+            return f'Automation: {describe_summary(get_engine().runs.summarize(since, until, monitor))}'
+        except (sqlite3.Error, HistoryError, OSError) as error:
+            return f'Automation: not available, {error}'
 
     @Slot(object, object)
     def show_overview(self, number, answer):
@@ -295,6 +312,7 @@ class DialogDashboard(Dialog):
         elif history.problem:
             text += f' {history.problem}'
         self.window.label_history.setText(text)
+        self.window.label_automation.setText('' if failed else answer['automation'])
         if failed:
             for label in self.numbers.values():
                 label.setText(NOTHING)

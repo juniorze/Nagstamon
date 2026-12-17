@@ -131,6 +131,16 @@
      </property>
     </widget>
    </item>
+   <item row="10" column="1" colspan="2">
+    <widget class="QLabel" name="label_token_help">
+     <property name="text">
+      <string>Create it in Zabbix under Users &gt; API tokens. Its user only needs read permission for the host groups to be shown, and write permission for acknowledgements and downtimes.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
    <item row="17" column="0">
     <widget class="QCheckBox" name="input_checkbox_use_proxy">
      <property name="text">

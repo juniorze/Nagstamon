@@ -14,6 +14,8 @@ from Nagstamon.http_session import MonitorSession
 from Nagstamon.log_sanitizer import SanitizingFilter
 from Nagstamon.objects import GenericHost, GenericService, Result
 from Nagstamon.servers.Generic import BearerAuth, GenericServer, TLS_ERRORS
+from Nagstamon.zabbix_api import (chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
+                                  is_older)
 
 class ZabbixLightApi():
 
@@ -24,6 +26,9 @@ class ZabbixLightApi():
     r_session = None
 
     zbx_auth = None
+    # the authentication is an API token, which needs no login
+    uses_token = False
+    login_problem = ''
     zbx_req_id = 0
     zbx_version = ''
 
@@ -62,7 +67,7 @@ class ZabbixLightApi():
         auth = None
         if not no_auth:
             # the field auth is deprecated since 6.4 and refused by 7.4
-            if self.zbx_version and version.parse(self.zbx_version) >= version.parse("6.4"):
+            if self.zbx_version and not is_older(self.zbx_version, HEADER_VERSION):
                 auth = BearerAuth(self.zbx_auth) if self.zbx_auth else None
             else:
                 zabbix_rpc_obj["auth"] = self.zbx_auth
@@ -91,12 +96,18 @@ class ZabbixLightApi():
 
             #there was some kind of error during processing our request
             if "error" in response_json.keys():
-                raise ZabbixLightApiException("ZBX: < " + response_json["error"]["data"])
+                error = response_json['error']
+                text, login_problem = describe_error(str(error.get('data') or error.get('message')), self.uses_token)
+                if login_problem:
+                    self.login_problem = text
+                raise ZabbixLightApiException(text, status_code=401 if login_problem else 0, refused=True)
 
             #zabbix returned garbage
             if "result" not in response_json.keys():
                 raise ZabbixLightApiException("ZBX: < no result object in response")
 
+        except ZabbixLightApiException:
+            raise
         #all other network related errors
         except Exception as e:
             raise ZabbixLightApiException(e, status_code=getattr(e, 'status_code', 0)) from e
@@ -114,7 +125,13 @@ class ZabbixLightApi():
         if self.zbx_auth is None:
             return False
         else:
-            is_auth=self.do_request("user.checkAuthentication", {"sessionid": self.zbx_auth}, no_auth=True)
+            try:
+                is_auth=self.do_request("user.checkAuthentication", {"sessionid": self.zbx_auth}, no_auth=True)
+            except ZabbixLightApiException as exception:
+                if not exception.refused:
+                    raise
+                #this is the way to tell that the session has ended
+                is_auth = False
             if is_auth:
                 return True
             else:
@@ -130,9 +147,11 @@ class ZabbixLightApi():
             self.zbx_auth = self.do_request('user.login', {'username': username, 'password': password})
 
 class ZabbixLightApiException(Exception):
-    def __init__(self, *args, status_code=0):
+    def __init__(self, *args, status_code=0, refused=False):
         super().__init__(*args)
         self.status_code = status_code
+        # the API itself answered with an error
+        self.refused = refused
 
 class ZabbixProblemBasedServer(GenericServer):
 
@@ -182,88 +201,107 @@ class ZabbixProblemBasedServer(GenericServer):
             #zabbix could get an upgrade between checks, we need to check version each time
             self.zbx_version = self.zlapi.do_request("apiinfo.version", {}, no_auth=True)
 
+            if conf.servers[self.get_name()].authentication == 'bearer':
+                if self.refresh_authentication and self.login_problem:
+                    # asking again needs another token or some time
+                    raise ZabbixLightApiException(self.login_problem, status_code=401, refused=True)
+                self.login_problem = find_token_problem(self.password, self.zbx_version)
+                if self.login_problem:
+                    raise ZabbixLightApiException(self.login_problem, status_code=401, refused=True)
+                self.zlapi.uses_token, self.zlapi.zbx_auth = True, self.password
+            elif self.zlapi.uses_token:
+                self.zlapi.uses_token, self.zlapi.zbx_auth = False, None
+
             #check are we still logged in, if not, relogin
-            if not self.zlapi.logged_in():
+            if not self.zlapi.uses_token and not self.zlapi.logged_in():
                 self.zlapi.login(self.username, self.password)
 
             #Get all current problems (trigger based), no need to check acknowledged problems if they are filtered out (load reduce)
+            parameters = {'recent': False}
             if conf.filter_acknowledged_hosts_services:
+                parameters['acknowledged'] = False
                 # old versions doesnt support suppressed problems
-                if version.parse(self.zbx_version) < version.parse("6.2.0"):
-                    problems = self.zlapi.do_request("problem.get", {'recent': False, 'acknowledged': False})
-                else:
-                    problems = self.zlapi.do_request("problem.get", {'recent': False, 'acknowledged': False, 'suppressed': False})
-            else:
-                problems = self.zlapi.do_request("problem.get", {'recent': False})
+                if not is_older(self.zbx_version, '6.2.0'):
+                    parameters['suppressed'] = False
+            problems = get_problems(self.zlapi.do_request, parameters)
+
+            #get the triggers which rose the problems, if a part of them fails the last valid status is kept
+            triggers = {}
+            for part in chunks(list(dict.fromkeys(problem['objectid'] for problem in problems)), 'trigger.get'):
+                for trigger in self.zlapi.do_request("trigger.get", {'triggerids': part,
+                                                                     'monitored': True,
+                                                                     'active': True,
+                                                                     'skipDependent': True,
+                                                                     'output': ['triggerid'],
+                                                                     'selectHosts': ['hostid', 'name', 'maintenance_status',
+                                                                                     'available', 'error', 'errors_from',
+                                                                                     'ipmi_available', 'ipmi_error', 'ipmi_errors_from',
+                                                                                     'jmx_available', 'jmx_error', 'jmx_errors_from',
+                                                                                     'snmp_available', 'snmp_error', 'snmp_errors_from'],
+                                                                     'selectItems': ['key_', 'lastclock']}):
+                    triggers[trigger['triggerid']] = trigger
+
+            #new api shows host interfaces status in hostinterfaces object
+            interfaces = {}
+            if not is_older(self.zbx_version, '5.4.0'):
+                hostids = list(dict.fromkeys(trigger['hosts'][0]['hostid'] for trigger in triggers.values() if trigger['hosts']))
+                for part in chunks(hostids, 'hostinterface.get'):
+                    for hostinterface in self.zlapi.do_request("hostinterface.get", {"hostids": part}):
+                        interfaces.setdefault(hostinterface['hostid'], []).append(hostinterface)
 
             for problem in problems:
-
-                #get trigger which rose current problem
-                trigger = self.zlapi.do_request("trigger.get", {'triggerids': problem['objectid'],
-                                                'monitored': True,
-                                                'active': True,
-                                                'skipDependent': True,
-                                                'selectHosts': ['hostid', 'name', 'maintenance_status',
-                                                                'available', 'error', 'errors_from',
-                                                                'ipmi_available', 'ipmi_error', 'ipmi_errors_from',
-                                                                'jmx_available', 'jmx_error', 'jmx_errors_from',
-                                                                'snmp_available', 'snmp_error', 'snmp_errors_from'],
-                                                'selectItems': ['key_', 'lastclock']})
-
+                trigger = triggers.get(problem['objectid'])
 
                 #problems on disabled/maintenance/deleted hosts don't have triggers
                 #have to do that because of how zabbix housekeeping service work
                 #API reports past problems for hosts that no longer exist
-                if not trigger:
+                if not trigger or not trigger['hosts']:
                     continue
 
                 service_id = problem['eventid']
-                host_id = trigger[0]['hosts'][0]['hostid']
+                host_id = trigger['hosts'][0]['hostid']
 
                 #new host to report, we only need to do that at first problem for that host
                 if host_id not in self.new_hosts:
                     self.new_hosts[host_id] = GenericHost()
-                    self.new_hosts[host_id].name = trigger[0]['hosts'][0]['name']
+                    self.new_hosts[host_id].name = trigger['hosts'][0]['name']
 
                     #host has active maintenance period
-                    if trigger[0]['hosts'][0]['maintenance_status'] == "1":
+                    if trigger['hosts'][0]['maintenance_status'] == "1":
                         self.new_hosts[host_id].scheduled_downtime = True
 
                     #old api shows host interfaces status in host object
-                    if version.parse(self.zbx_version) < version.parse("5.4.0"):
+                    if is_older(self.zbx_version, '5.4.0'):
 
                         #host not available via agent
-                        if trigger[0]['hosts'][0].get('available', '0') == "2":
+                        if trigger['hosts'][0].get('available', '0') == "2":
                             self.new_hosts[host_id].status = "DOWN"
-                            self.new_hosts[host_id].status_information = trigger[0]['hosts'][0]['error']
-                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger[0]['hosts'][0]['errors_from'])
+                            self.new_hosts[host_id].status_information = trigger['hosts'][0]['error']
+                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger['hosts'][0]['errors_from'])
 
                         #host not available via ipmi
-                        if trigger[0]['hosts'][0].get('ipmi_available', '0') == "2":
+                        if trigger['hosts'][0].get('ipmi_available', '0') == "2":
                             self.new_hosts[host_id].status = "DOWN"
-                            self.new_hosts[host_id].status_information = trigger[0]['hosts'][0]['ipmi_error']
-                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger[0]['hosts'][0]['ipmi_errors_from'])
+                            self.new_hosts[host_id].status_information = trigger['hosts'][0]['ipmi_error']
+                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger['hosts'][0]['ipmi_errors_from'])
 
                         #host not available via jmx
-                        if trigger[0]['hosts'][0].get('jmx_available', '0') == "2":
+                        if trigger['hosts'][0].get('jmx_available', '0') == "2":
                             self.new_hosts[host_id].status = "DOWN"
-                            self.new_hosts[host_id].status_information = trigger[0]['hosts'][0]['jmx_error']
-                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger[0]['hosts'][0]['jmx_errors_from'])
+                            self.new_hosts[host_id].status_information = trigger['hosts'][0]['jmx_error']
+                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger['hosts'][0]['jmx_errors_from'])
 
                         #host not available via snmp
-                        if trigger[0]['hosts'][0].get('snmp_available', '0') == "2":
+                        if trigger['hosts'][0].get('snmp_available', '0') == "2":
                             self.new_hosts[host_id].status = "DOWN"
-                            self.new_hosts[host_id].status_information = trigger[0]['hosts'][0]['snmp_error']
-                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger[0]['hosts'][0]['snmp_errors_from'])
+                            self.new_hosts[host_id].status_information = trigger['hosts'][0]['snmp_error']
+                            self.new_hosts[host_id].duration = human_readable_duration_from_timestamp(trigger['hosts'][0]['snmp_errors_from'])
 
                     #new api shows host interfaces status in hostinterfaces object
                     else:
 
-                        #get all host interfaces
-                        hostinterfaces = self.zlapi.do_request("hostinterface.get", {"hostids": host_id})
-
                         #check them all and mark host as DOWN on first not available interface
-                        for hostinterface in hostinterfaces:
+                        for hostinterface in interfaces.get(host_id, ()):
                             if hostinterface.get('available', '0') == "2":
                                 self.new_hosts[host_id].status = "DOWN"
                                 self.new_hosts[host_id].status_information = hostinterface['error']
@@ -272,10 +310,10 @@ class ZabbixProblemBasedServer(GenericServer):
                                 break
 
                 #service to report, its trigger may come without items
-                items = trigger[0]['items']
+                items = trigger['items']
                 self.new_hosts[host_id].services[service_id] = GenericService()
                 self.new_hosts[host_id].services[service_id].eventid = service_id
-                self.new_hosts[host_id].services[service_id].host = trigger[0]['hosts'][0]['name']
+                self.new_hosts[host_id].services[service_id].host = trigger['hosts'][0]['name']
                 self.new_hosts[host_id].services[service_id].status = self.statemap.get(problem['severity'], problem['severity'])
                 self.new_hosts[host_id].services[service_id].duration = human_readable_duration_from_timestamp(problem['clock'])
                 self.new_hosts[host_id].services[service_id].name = items[0]['key_'] if items else problem['name']
@@ -296,6 +334,11 @@ class ZabbixProblemBasedServer(GenericServer):
             self.isChecking = False
             result, error = self.error(sys.exc_info())
             status_code = exception.status_code
+            if exception.refused:
+                # made for the user
+                error = str(exception)
+            self.login_problem = self.zlapi.login_problem or self.login_problem
+            self.zlapi.login_problem = ''
             # tell problems of the connection from others like the other servers do
             cause = exception.__cause__
             if cause is not None:

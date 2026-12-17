@@ -37,12 +37,14 @@ import requests
 
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
+from Nagstamon import flapping
 from Nagstamon.automation import get_engine as get_automation_engine
 from Nagstamon.automatic_downtime import AutomaticDowntime
 from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
 from Nagstamon.history import GAP_SECONDS, get_history
+from Nagstamon.status_files import update_status_files
 from Nagstamon.http_session import (MonitorSession,
                                     polling,
                                     RetryLater)
@@ -192,6 +194,8 @@ class GenericServer:
 
     # needed to check return code of monitor server in case of false authentication
     STATUS_CODES_NO_AUTH = [401, 403]
+    # what is wrong with the login if the monitor tells it, made for the user
+    login_problem = ''
 
     # default parser for BeautifulSoup - the rediscovered lxml causes trouble for Centreon so there should be choice
     # see https://github.com/HenriWahl/Nagstamon/issues/431
@@ -1158,6 +1162,7 @@ class GenericServer:
            (self.status_code in (-1, 429) or self.status_code >= 500):
             self.refresh_authentication = False
         self.keep_last_status()
+        self.update_files()
         return Result(result=self.status,
                       error=self.status_description,
                       status_code=self.status_code)
@@ -1321,6 +1326,15 @@ class GenericServer:
                 if key not in alerts or is_worse(item.status, alerts[key]):
                     alerts[key] = item.status
         get_marks(conf.configdir).update(self.name, alerts)
+
+    def update_files(self):
+        """
+        tell other programs what the collection brought, if the user wants it
+        """
+        try:
+            update_status_files(self, conf)
+        except Exception:
+            self.error(sys.exc_info())
 
     def update_history(self):
         """
@@ -1834,11 +1848,18 @@ class GenericServer:
         except Exception:
             self.error(sys.exc_info())
 
+        try:
+            flapping.update(self.name, self.new_hosts, conf)
+        except Exception:
+            self.error(sys.exc_info())
+
         renewed_events = []
         try:
             renewed_events = self.get_events_to_renew(self.update_history())
         except Exception:
             self.error(sys.exc_info())
+
+        self.update_files()
 
         # put new informations into respective dictionaries
         self.hosts = copy.deepcopy(self.new_hosts)
@@ -1879,7 +1900,7 @@ class GenericServer:
         # hand the fresh state over to the script automation engine - it only compares and
         # queues, the scripts run in its own threads, and it must never break polling
         try:
-            get_automation_engine().process(self.name, self.hosts)
+            get_automation_engine().process(self.name, self.hosts, self.poll_started)
         except Exception:
             self.error(sys.exc_info())
 

@@ -60,6 +60,14 @@ class DialogAuthentication(Dialog):
                 self.window.input_lineedit_autologin_key.hide()
                 self.window.label_autologin_key.hide()
 
+            # there is no username if an API token is used
+            uses_token = conf.servers[self.server.name].authentication == 'bearer'
+            self.window.label_password.setText('API token:' if uses_token else 'Password:')
+            self.window.label_username.setHidden(uses_token)
+            self.window.input_lineedit_username.setHidden(uses_token)
+            if self.server.login_problem:
+                self.window.setWindowTitle(f'Authenticate {self.server.name} - {self.server.login_problem}')
+
             # set existing values
             self.window.input_lineedit_username.setText(self.server.username)
             self.window.input_lineedit_password.setText(self.server.password)

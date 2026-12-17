@@ -17,13 +17,16 @@ from Nagstamon.objects import (GenericHost,
                                GenericService,
                                Result)
 from Nagstamon.servers.Generic import GenericServer, BearerAuth
+from Nagstamon.zabbix_api import (choose_problem, chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
+                                   is_missing_permission, is_older)
 
 
 class ZabbixError(Exception):
 
-    def __init__(self, terminate, result):
+    def __init__(self, terminate, result, permission_missing=False):
         self.terminate = terminate
         self.result = result
+        self.permission_missing = permission_missing
 
 
 class ZabbixServer(GenericServer):
@@ -99,6 +102,9 @@ class ZabbixServer(GenericServer):
             self.set_zabbix_version()
             if not self.api_version:
                 raise RuntimeError('Failed to determine Zabbix API version. Please verify the server URL and API endpoint are correct. Also check your network connectivity and authentication credentials.')
+            if self.uses_token():
+                self.use_token()
+                return
             self.check_authentication()
             if self.refresh_authentication:
                 self.login()
@@ -125,15 +131,37 @@ class ZabbixServer(GenericServer):
             raise ZabbixError(terminate=True, result=Result(result=False, error=error, status_code=status_code))
         return data
 
-    def login(self):
-        if conf.servers[self.get_name()].authentication == 'bearer':
-            # In bearer mode the GUI stores the API token in the password field
-            token = self.password
-            if token:
-                self.session.auth = BearerAuth(token)
-                self.refresh_authentication = False
-                return
+    def query(self, method, params):
+        """
+        ask the API for something which is needed, whatever goes wrong ends as ZabbixError with a text for the user
+        """
+        answer = self.api_request(self.generate_cgi_data(method, params))
+        if isinstance(answer, dict) and 'result' in answer:
+            return answer['result']
+        error = answer.get('error') if isinstance(answer, dict) else None
+        if not isinstance(error, dict):
+            raise ZabbixError(terminate=True, result=Result(result=False, error='No valid answer from Zabbix'))
+        told = str(error.get('data') or error.get('message'))
+        text, login_problem = describe_error(told, self.uses_token())
+        if login_problem:
+            self.login_problem = text
+        raise ZabbixError(terminate=True, result=Result(result=False, error=text,
+                                                        status_code=401 if login_problem else 0),
+                          permission_missing=is_missing_permission(told))
 
+    def uses_token(self):
+        return conf.servers[self.get_name()].authentication == 'bearer'
+
+    def use_token(self):
+        """
+        the password field has the API token, which needs no login - if it is valid turns out with the first question
+        """
+        if is_older(self.api_version, HEADER_VERSION):
+            self.auth_token, self.session.auth = self.password, None
+        else:
+            self.auth_token, self.session.auth = '', BearerAuth(self.password)
+
+    def login(self):
         # check version to use the correct keyword for username which changed since 6.4
         if version.parse(self.api_version) < version.parse("6.4"):
             username_keyword = 'user'
@@ -150,11 +178,7 @@ class ZabbixServer(GenericServer):
 
     def check_authentication(self):
         try:
-            # Build request depending on configured auth method
-            if conf.servers[self.get_name()].authentication == 'bearer':
-                obj = self.generate_cgi_data('user.checkAuthentication', {'token': self.auth_token}, no_auth=True)
-            else:
-                obj = self.generate_cgi_data('user.checkAuthentication', {'sessionid': self.auth_token}, no_auth=True)
+            obj = self.generate_cgi_data('user.checkAuthentication', {'sessionid': self.auth_token}, no_auth=True)
 
             result = self.api_request(obj, no_auth=True)
 
@@ -220,49 +244,53 @@ class ZabbixServer(GenericServer):
         # every list will contain a dictionary for every failed service/host
         # this dictionary is only temporarily
 
+        if self.uses_token() and self.refresh_authentication and self.login_problem:
+            # asking again needs another token or some time
+            return Result(result='ERROR', error=self.login_problem, status_code=401)
+        self.login_problem = ''
+        problem = find_token_problem(self.password, self.api_version) if self.uses_token() and self.api_version else ''
+        if problem:
+            self.login_problem = problem
+            return Result(result='ERROR', error=problem, status_code=401)
+
         # =========================================
         # Service
         # =========================================
         try:
             # Get a list of all issues (AKA tripped triggers)
-            # add Pagination
-            chunk_size = 200
-            # services_ids will contain all trigger ids of active services
-            results = self.api_request(
-                self.generate_cgi_data('trigger.get',
-                                       {
-                                           'only_true': True,
-                                           'skipDependent': True,
-                                           'monitored': True,
-                                           'active': True,
-                                           'output': ['triggerid']
-                                       }) )
-            services_ids = results['result']
+            # only the ids of all active triggers, the details come in parts - if one of them fails the last valid
+            # status is kept, so nothing looks like being resolved
+            services_ids = self.query('trigger.get', {'only_true': True,
+                                                      'skipDependent': True,
+                                                      'monitored': True,
+                                                      'active': True,
+                                                      'output': ['triggerid']})
             services = []
-            for i in range(0, len(services_ids), chunk_size):
-                results = self.api_request(
-                    self.generate_cgi_data('trigger.get',
-                                           {
+            for part in chunks(services_ids, 'trigger.get'):
+                services.extend(self.query('trigger.get', {
                                                'only_true': True,
                                                'skipDependent': True,
                                                'monitored': True,
                                                'active': True,
-                                               'output': ['triggerid', 'description', 'lastchange', 'manual_close'],
+                                               'output': ['triggerid', 'description', 'lastchange', 'manual_close', 'priority'],
                                                # 'expandDescription': True,
                                                # 'expandComment': True,
-                                               'triggerids': [trigger['triggerid'] for trigger in services_ids[i:i + chunk_size]],
+                                               'triggerids': [trigger['triggerid'] for trigger in part],
                                                'selectLastEvent': ['eventid', 'name', 'ns', 'clock', 'acknowledged',
                                                                    'value', 'severity'],
                                                'selectHosts': ["hostid", "host", "name", "status", "available",
                                                                "active_available", "maintenance_status", "maintenance_from"],
                                                'selectItems': ['name', 'lastvalue', 'state', 'lastclock']
                                            }))
-                services.extend(results['result'])
-            suppressed = self.get_suppressed_events([service['lastEvent']['eventid'] for service in services
-                                                      if service['lastEvent']])
+            open_problems = self.get_open_problems([service['triggerid'] for service in services])
             for service in services:
                 status_information = ", ".join(
                     [f"{item['name']}: {item['lastvalue']}" for item in service['items']])
+
+                # the last event may be the recovery of one of several problems, the others are still there
+                problems = (open_problems or {}).get(service['triggerid'], ())
+                if problems:
+                    service['lastEvent'] = choose_problem(problems)
 
                 # Add opdata to status information if available (from problem API)
                 if 'opdata' in service['lastEvent']:
@@ -277,12 +305,17 @@ class ZabbixServer(GenericServer):
                 last_check = max((int(item['lastclock']) for item in service['items']), default=0)
                 last_check = last_check if last_check > 0 else int(service['lastchange'])
                 
+                if len(problems) > 1:
+                    status_information += f" ({len(problems) - 1} more open " \
+                                          f"{'problem' if len(problems) == 2 else 'problems'} of this trigger)"
+
                 # Last event can be missing, for example if it was too old and got cleaned up by Zabbix.
                 # In such cases, we create a placeholder lastEvent instead of dropping the service.
                 if not service['lastEvent']:
                     service['lastEvent'] = {
                         'name': 'Trigger without event: ' + service['description'],
-                        'severity': '5',
+                        # the severity every problem of this trigger begins with
+                        'severity': service.get('priority') or '5',
                         'clock': service['lastchange'],
                         'acknowledged': '0',
                         'eventid': '0'
@@ -315,8 +348,8 @@ class ZabbixServer(GenericServer):
                         self.new_hosts[host['name']].services[service['triggerid']].host = host['name']
                         self.new_hosts[host['name']].services[service['triggerid']].hostid = host['hostid']
                 # a maintenance may cover only some problems of its host
-                service_obj.scheduled_downtime = scheduled_downtime if suppressed is None else \
-                    service_obj.eventid in suppressed
+                suppressed = service['lastEvent'].get('suppressed')
+                service_obj.scheduled_downtime = scheduled_downtime if open_problems is None else suppressed == '1'
         except ZabbixError as e:
             return Result(result='ERROR', error=e.result.error, status_code=e.result.status_code)
         except Exception:
@@ -372,7 +405,7 @@ class ZabbixServer(GenericServer):
                 if host_service.name == s:
                     eventid = host_service.eventid
                     # https://github.com/HenriWahl/Nagstamon/issues/826 we may have set eventid = -1 earlier if there was no associated event
-                    if eventid == -1:
+                    if eventid in (-1, '', '0'):
                         continue
                     eventids.add(eventid)
                     if not host_service.allow_manual_close:
@@ -495,15 +528,25 @@ class ZabbixServer(GenericServer):
             params.update(action=32 | 4, message=comment)
         return Result(result=self.api_request(self.generate_cgi_data('event.acknowledge', params)), status_code=200)
 
-    def get_suppressed_events(self, eventids):
+    def get_open_problems(self, triggerids):
         """
-        ids of the events which are suppressed, by hand or by a maintenance - None if Zabbix does not tell
+        lists of all open problems by trigger, None if this Zabbix does not tell them
         """
-        if not eventids:
-            return set()
-        answer = self.api_request(self.generate_cgi_data('problem.get', {'output': ['eventid'], 'eventids': eventids,
-                                                                         'suppressed': True}))
-        return {problem['eventid'] for problem in answer['result']} if 'result' in answer else None
+        if is_older(self.api_version, '4.0'):
+            return None
+        found = {}
+        for part in chunks(triggerids, 'trigger.get'):
+            try:
+                problems = get_problems(self.query, {'output': ['eventid', 'objectid', 'name', 'clock', 'severity',
+                                                                'acknowledged', 'suppressed'],
+                                                     'objectids': part})
+            except ZabbixError as error:
+                if error.permission_missing:
+                    return None
+                raise
+            for problem in problems:
+                found.setdefault(problem['objectid'], []).append(problem)
+        return found
 
     def get_start_end(self, host):
         return time.strftime("%Y-%m-%d %H:%M"), time.strftime("%Y-%m-%d %H:%M", time.localtime(time.time() + 7200))
@@ -539,12 +582,3 @@ class ZabbixServer(GenericServer):
             return Result(result=result, error=error)
 
         return Result(result=address)
-
-    def nagiosify_service(self, service):
-        """
-            next dirty workaround to get Zabbix events to look Nagios-esque
-        """
-        if ' on ' in service or ' is ' in service:
-            for separator in [' on ', ' is ']:
-                service = service.split(separator)[0]
-        return service

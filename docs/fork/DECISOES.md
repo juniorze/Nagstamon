@@ -186,3 +186,26 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Períodos:** semanas inteiras, para cada dia da semana pesar igual.
 - **Alternativas recusadas:** atualizar só ao clicar; filtrar a tabela principal; métrica de tempo em alerta.
 - **Consequência:** monitor oculto por um workspace continua contado, como já ocorre na barra de estado.
+
+## D29 — Token e problemas do Zabbix, arquivos de estado e simulação (2026-12-16)
+- **Contexto:** o dono pediu de 4 a 6 atividades em sequência, ausente. As escolhas abaixo são conservadoras, feitas sem consulta, e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Token:** é *Authentication: Bearer*, sem adivinhar pelo formato. Token recusado não é enviado de novo até ser trocado ou passar o prazo de nova tentativa.
+  - **Vários problemas da mesma trigger:** continua uma linha por trigger. Ela mostra o mais novo ainda não reconhecido e diz quantos outros há; reconhecer um revela o próximo.
+  - **Trigger sem evento:** usa a severidade da própria trigger, e não mais DISASTER.
+  - **Arquivos:** usam a mesma comparação do histórico, mas não dependem dele. Vão todos os alertas, com marca nos ocultos por filtro. Evento que não pôde ser gravado espera; número faltando em `cursor` significa perda.
+  - **Simulação:** o `dry_run` geral prevalece, e uma regra não consegue desligá-lo.
+- **Alternativas recusadas:** uma linha por problema no conector Zabbix, que mudaria a quantidade de alertas e já existe no problem based; mostrar "não classificado" sem perguntar.
+- **Consequência:** o conector Zabbix faz uma consulta a mais a cada 200 triggers e uma a menos por coleta, a dos suprimidos.
+
+## D30 — Execução governada e alertas instáveis (2026-12-16)
+- **Contexto:** o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele. As escolhas abaixo são conservadoras, feitas sem consulta, e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Nada muda sozinho:** validação, recheck, pausa, limites por alvo e marca de instável são opcionais. Só o registro das execuções é automático, porque não altera o que é executado.
+  - **Banco próprio:** `automation_runs.sqlite3` é separado do histórico de alertas, para um poder ser apagado sem o outro. Sem disco, os scripts continuam e a pausa vale só em memória.
+  - **Recuperação:** conta apenas coleta iniciada depois do fim do script. Monitor sem resposta é "não verificável", e não falha nem êxito.
+  - **Pausa:** alerta não recuperado conta como falha. Passado o prazo, uma tentativa; se falhar, pausa de novo.
+  - **Transição durante a pausa:** não é executada depois; fica no `automation.log` como `paused`.
+  - **Instável:** texto na mensagem, e não ícone, para não ser confundido com o flapping do monitor. A marca sai quando resta metade das mudanças. Mudança vista depois de lacuna não conta. Nada é gravado: após reiniciar, observa de novo.
+- **Alternativas recusadas:** ligar a pausa por padrão, que pararia regras em uso; filtrar ou silenciar alertas instáveis; estimar tempo economizado.
+- **Consequência:** scripts iniciados por regra seguem sem aprovação humana; isso é o B-108, do pacote 8A.

@@ -53,7 +53,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | BR-C — Migração técnica e publicação | Trocar o nome sem quebrar perfis. | BR-A com parecer favorável; BR-B; 3B; autorização expressa | — | B-130, B-129 (execução) |
 | Transversal | Preservar o que existe e documentar conectores. | 0A | B-047, B-132 | — |
 
-**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, e o 2D, no `3a0c0563`. O 2E foi autorizado em 2026-12-14 e está em andamento: verificação do B-006 e correções B-134 a B-139 feitas; o restante está em [Pendências](#pendências). O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. O 3A foi autorizado e iniciado em 2026-12-15. O 3B foi adiado para o fim (D23). O 4A foi autorizado em 2026-12-15 e implementado em 2026-12-16 (commit `e0b743eb`). O 4B foi autorizado e implementado em 2026-12-16 (commit `9256a2c0`). O 5A foi autorizado e implementado em 2026-12-16 (commit `0c1c3bcd`); na timeline faltam tratativas e chamados, que dependem de pacotes futuros. O 5B e o 5C foram autorizados e implementados em 2026-12-16 (commit `f0038261`). O 5D foi autorizado e implementado em 2026-12-16. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
+**Estado:** 0A concluído em 2026-12-14 ([baseline](BASELINE.md)). 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D implementados em 2026-12-14 (no 1C, falta ativar e testar o canal do B-004); até o 2C estão no commit `8f4df1e4`, e o 2D, no `3a0c0563`. O 2E foi autorizado em 2026-12-14 e está em andamento: verificação do B-006 e correções B-134 a B-139 feitas; o restante está em [Pendências](#pendências). O dono testou o aplicativo pelo código-fonte com um Nagios real em 2026-12-14; Zabbix, Dynatrace, Telegram e o executável ainda não foram testados. O 3A foi autorizado e iniciado em 2026-12-15. O 3B foi adiado para o fim (D23). O 4A foi autorizado em 2026-12-15 e implementado em 2026-12-16 (commit `e0b743eb`). O 4B foi autorizado e implementado em 2026-12-16 (commit `9256a2c0`). O 5A foi autorizado e implementado em 2026-12-16 (commit `0c1c3bcd`); na timeline faltam tratativas e chamados, que dependem de pacotes futuros. O 5B e o 5C foram autorizados e implementados em 2026-12-16 (commit `f0038261`). O 5D foi autorizado e implementado em 2026-12-16 (commit `cbb44f63`). Em 2026-12-16 o dono pediu de 4 a 6 atividades em sequência, sem depender dele: foram feitos B-063, B-064 e B-065 (6A), B-009 (6B), B-011 (8A) e B-132; o restante do 6A, do 6B e do 8A não está autorizado. No mesmo dia ele pediu mais 5 ou 6 nas mesmas condições: foram feitos B-110 a B-113 e B-062 (8B) e B-088 (7A); o restante do 7A e do 8B não está autorizado. Nenhum outro pacote está autorizado ou iniciado, e a BR está BLOQUEADA. O estado de cada item fica no [backlog](BACKLOG.md).
 
 ### Pendências
 Registradas em 2026-12-15. Nenhuma é executada sem o dono.
@@ -67,6 +67,10 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Testar histórico, timeline e marca de mensagem alterada com monitores reais | 5A | teste manual do dono |
 | Testar relatórios, prioridade e SLA na janela, com as regras e os prazos reais | 5B e 5C | teste manual do dono |
 | Testar o dashboard ao lado da janela principal, com monitores reais | 5D | teste manual do dono |
+| Decidir se problema "não classificado" do Zabbix deve aparecer; hoje é tratado como OK, como no oficial | B-064 | decisão do dono, por mudar os alertas exibidos |
+| Testar token, vários problemas da mesma trigger e os arquivos `status.json` e `events.jsonl` com monitores reais | B-063, B-064, B-009 | teste manual do dono |
+| Testar a janela *Automation runs*, uma regra com `verify_seconds` e `breaker_failures` e a marca de alerta instável | B-110 a B-113, B-062, B-088 | teste manual do dono |
+| Revisar o contrato dos conectores | B-132 | dono |
 | Comentários do Dynatrace | B-034 | ambiente de teste |
 | Nagios XI | B-006 | acesso a uma instância de teste |
 | Zabbix anterior ao 7.0 em servidor real | B-006 | saber se essas versões serão suportadas |
@@ -149,11 +153,10 @@ As seções seguintes são o roadmap anterior, preservado. O que está pendente 
 ## Integração com agentes de IA (Claude Code, Codex, Antigravity)
 Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica. Guia: `docs/fork/AGENTES-IA.md`.
 1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck). A versão empacotada oferece `nagstamon.exe --mcp`.
-2. **Proposto:** arquivo `status.json` atualizado a cada poll, mais `events.jsonl` com cada transição. (B-009)
+2. **Feito:** arquivo `status.json` atualizado a cada coleta, mais `events.jsonl` com cada transição, desligados por padrão. (B-009)
 3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional. (B-010)
 
 ## Pendências conhecidas
-- `dry_run` nas regras de automação (ideia). (B-011)
 - Fechamento de problema no Dynatrace (endpoint não verificado). (B-012)
 - Aviso de QtMultimedia ao rodar pelo código-fonte: verificar se o som funciona no exe. (B-008)
 

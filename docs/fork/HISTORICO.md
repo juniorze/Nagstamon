@@ -4,6 +4,25 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-16
 
+- **Automação governada e alertas instáveis (B-110 a B-113, B-062, B-088):**
+  - **Execuções:** cada script tem ID, origem, comando, etapas, saída mascarada e vínculo com o incidente. Janela *Automation runs* no menu. O que estava em andamento quando o Nagstamon fechou vira "desconhecido".
+  - **O alerta acabou?** `verify_seconds` espera o monitor confirmar; saída zero com o alerta ainda aberto aparece como não resolvido. `recheck_after` pede a nova checagem pelo mesmo caminho das outras ações.
+  - **Pausa após falhas:** `breaker_failures` pausa a regra só para aquele alerta. Depois do prazo, uma única tentativa decide. *End pause* encerra antes e fica registrado.
+  - **Limites:** por monitor, por alerta e por tempo de espera na fila.
+  - **Indicadores:** linha no dashboard, separando script que funcionou de alerta recuperado.
+  - **Alertas instáveis:** marca própria para alertas que vão e voltam, em qualquer monitor. Opção em *Display*, desligada.
+  - **Regras existentes:** nada muda sem as novas opções; só o registro das execuções é automático.
+  - **Validação:** suíte completa (1214 aprovados, 1 pulado). Capturas nos temas NOC e clássico. Não executados: teste manual do dono, monitores reais e recheck após script em monitor real.
+- **Seis itens sem dependência do dono (B-011, B-063, B-064, B-065, B-009, B-132):**
+  - **Simulação de regras:** `dry_run`, por regra ou geral, grava o comando no `automation.log` e não inicia nada.
+  - **Token do Zabbix:** campo *API token* com ajuda. Token inválido, vencido, ausente, sem permissão ou em Zabbix antigo têm mensagens próprias. O conector problem based passa a aceitar token.
+  - **Severidade e problemas do Zabbix:** fechar o último de vários problemas da mesma trigger escondia os outros; corrigido. O mesmo vale para reconhecer só o último.
+  - **Sessão encerrada:** o problem based não voltava a coletar quando o Zabbix encerrava a sessão; agora entra de novo.
+  - **Volume:** lotes por endpoint; o problem based deixa de fazer uma consulta por trigger. Falha no meio mantém a coleta anterior.
+  - **Arquivos para outros programas:** `status.json` e `events.jsonl`, desligados por padrão.
+  - **Contratos:** [CONECTORES.md](CONECTORES.md), conferido contra o código por teste.
+  - **Correção no diálogo do servidor:** usuário e senha reapareciam com Kerberos e Bearer.
+  - **Validação:** suíte completa (1162 aprovados, 1 pulado). Os dois conectores conferidos em Zabbix 7.0.32 e 7.4.16 de laboratório. Capturas nos temas NOC e clássico. Não executados: teste manual do dono, monitores reais, Zabbix anterior ao 7.0 em servidor real e disco realmente cheio.
 - **Pacote 5D (B-060, B-056):**
   - **Dashboard:** janela separada, aberta pelo menu, que não bloqueia as outras. Mostra os alertas ativos por prioridade, severidade e monitor, ao vivo. O clique num número lista os alertas dele, e o clique no alerta abre os eventos.
   - **Histórico:** volume, tempos de resposta, recorrência e percentual observado, recalculados a cada 5 minutos. Os números vêm das mesmas funções dos relatórios.

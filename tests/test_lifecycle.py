@@ -254,7 +254,7 @@ def test_scripts_are_logged_when_quitting(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, 'execute', lambda rule, item: release.wait(10))
 
     class Rule:
-        name = 'restart'
+        name, dry_run = 'restart', False
 
     for _ in range(3):
         engine.submit(Rule(), event())
@@ -275,7 +275,7 @@ def test_running_script_may_finish_within_the_time_left(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, 'execute', lambda rule, item: time.sleep(0.3) or done.append(1))
 
     class Rule:
-        name = 'restart'
+        name, dry_run = 'restart', False
 
     engine.submit(Rule(), event())
     time.sleep(0.05)

@@ -26,7 +26,7 @@ class Engine:
     def __init__(self):
         self.polls = []
 
-    def process(self, name, hosts):
+    def process(self, name, hosts, started=None):
         self.polls.append(sorted(hosts))
 
 

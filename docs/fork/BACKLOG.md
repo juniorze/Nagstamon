@@ -1033,7 +1033,7 @@ Fase 6A · P1 · M · A VERIFICAR
 - **Origem:** T14 · Estudo: RM21
 
 ### B-063 — Token de API do Zabbix
-Fase 6A · P1 · M · PARCIAL
+Fase 6A · P1 · M · IMPLEMENTADO
 - **Problema:** o token é informado no campo de senha, sem validação clara.
 - **Comportamento esperado:** opção explícita de token por perfil, com validação por consulta autorizada.
 - **Limites:** não deduzir que é token pelo formato; pode ser antecipado se virar bloqueio.
@@ -1043,12 +1043,12 @@ Fase 6A · P1 · M · PARCIAL
 - **Risco de regressão:** médio na autenticação existente.
 - **Aceite:** token válido, inválido e sem permissão têm mensagens distintas; token nunca aparece em log.
 - **Testes futuros:** respostas simuladas por versão da API.
-- **Evidência:** o modo `bearer` existe em `servers/Zabbix.py`.
+- **Evidência:** *Authentication: Bearer* mostra o campo *API token* com ajuda; conferência em `zabbix_api.py`, nos dois conectores; `tests/test_zabbix.py` e `tests/test_zabbix_window.py`. Conferido em Zabbix 7.0.32 e 7.4.16 com token válido, inválido, vencido e sem permissão; de 5.4 a 6.4, só respostas simuladas.
 - **Auditoria de cobertura:** pode ser antecipado para 2E se o acesso por token estiver bloqueado. Também: cobre versões suportadas, privilégio mínimo e tempo limite.
 - **Origem:** F05 · Estudo: RF03, RM20
 
 ### B-064 — Semântica do Zabbix: severidade, nomes e IDs
-Fase 6A · P1 · M · PARCIAL
+Fase 6A · P1 · M · IMPLEMENTADO
 - **Problema:** severidade, separadores de nome e vários problemas na mesma trigger podem ser mal representados.
 - **Comportamento esperado:** usar a severidade atual do problema, preservar IDs nativos e tratar nomes de forma previsível.
 - **Limites:** não mudar semântica fora do escopo.
@@ -1058,12 +1058,12 @@ Fase 6A · P1 · M · PARCIAL
 - **Risco de regressão:** médio; nomes mudam filtros do usuário.
 - **Aceite:** severidade alterada aparece sem criar incidente novo.
 - **Testes futuros:** fixtures por versão, com " on " e " is " no nome.
-- **Evidência:** `lastEvent.severity` e os dois separadores já são tratados em `servers/Zabbix.py`; múltiplos problemas a verificar.
+- **Evidência:** severidade atual do problema, com o mesmo evento e nome; vários problemas da mesma trigger lidos por `problem.get` (`get_open_problems()` em `servers/Zabbix.py`); `nagiosify_service()`, sem uso, removida. Testes em `tests/test_zabbix.py`; caso reproduzido em laboratório. Pendente: problema "não classificado" continua tratado como OK, à espera de decisão do dono.
 - **Auditoria de cobertura:** não confundir vários problemas do mesmo trigger; inclui separadores de nome, ACK e estados, com casos por versão.
 - **Origem:** F18, T13 · Estudo: RF18, RF25, RM20
 
 ### B-065 — Paginação do Zabbix
-Fase 6A · P1 · M · PARCIAL
+Fase 6A · P1 · M · IMPLEMENTADO
 - **Problema:** a lista inicial de IDs não tem limite, e o ProblemBased consulta trigger por trigger.
 - **Comportamento esperado:** lotes configuráveis por endpoint, menos consultas redundantes e página incompleta tratada.
 - **Limites:** 200 é referência, não obrigação.
@@ -1073,13 +1073,13 @@ Fase 6A · P1 · M · PARCIAL
 - **Risco de regressão:** médio.
 - **Aceite:** nenhuma perda ou duplicata; falha parcial não gera resolução.
 - **Testes futuros:** milhares de triggers simuladas, com falha no meio.
-- **Evidência:** detalhes já vêm em lotes de 200 em `servers/Zabbix.py`.
+- **Evidência:** tamanho por endpoint em `CHUNKS` (`zabbix_api.py`), definido no código e sem opção na tela; `problem.get` em páginas pelo número do evento; o problem based deixa de consultar trigger por trigger. 2500 problemas simulados em menos de 45 consultas e falha no meio, em `tests/test_zabbix.py`. A lista inicial de IDs do conector Zabbix continua numa consulta só, porque `trigger.get` não tem cursor.
 - **Origem:** F24 · Estudo: RF17, RM20
 
 ## Fase 6B — Eventos, webhooks e entregas
 
 ### B-009 — Arquivos `status.json` e `events.jsonl`
-Fase 6B · P1 · M · PROPOSTO
+Fase 6B · P1 · M · IMPLEMENTADO
 - **Problema:** ferramentas externas só consultam os alertas pela API ou pelo MCP.
 - **Comportamento esperado:** estado atualizado a cada coleta e uma linha por transição, com falha de coleta explícita.
 - **Limites:** fora do escopo: substituir a API; expor credenciais.
@@ -1089,7 +1089,7 @@ Fase 6B · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** escrita atômica, limite de tamanho e retenção; coleta que falhou não aparece como OK.
 - **Testes futuros:** transições, falha de coleta, rotação e disco cheio simulados.
-- **Evidência:** roadmap anterior, *Integração com agentes de IA*, item 2.
+- **Evidência:** `Nagstamon/status_files.py`, opção em *Integrations*; formato no [guia](../fork-user-guide.md#read-the-state-from-files); `tests/test_status_files.py` (transições, falha, reinício, rodízio, disco cheio e arquivo em uso).
 - **Complemento do catálogo:** inclui cursor, IDs e versão do esquema. Consumidores toleram reinício e replay, e falha de escrita não interrompe a coleta.
 - **Origem:** T22
 
@@ -1390,7 +1390,7 @@ Fase 7A · P1 · M · PROPOSTO
 - **Origem:** B42 · Estudo: RM01, RM04
 
 ### B-088 — Detecção própria de flapping
-Fase 7A · P2 · M · PROPOSTO
+Fase 7A · P2 · M · IMPLEMENTADO
 - **Problema:** só se mostra o flapping informado pelo monitor.
 - **Comportamento esperado:** calcular por transições observadas, com janela e limites.
 - **Limites:** lacuna de coleta não é transição.
@@ -1400,7 +1400,7 @@ Fase 7A · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** alternância aciona, e estabilidade limpa.
 - **Testes futuros:** sequências alternadas, estáveis e com lacunas.
-- **Evidência:** o indicador nativo já é lido pelos conectores.
+- **Evidência:** `flapping.py`; texto `[UNSTABLE, n changes]` na mensagem, distinto do ícone nativo; `tests/test_flapping.py`. Desligado por padrão.
 - **Auditoria de cobertura:** separar o flapping calculado do informado pelo monitor.
 - **Origem:** B06 · Estudo: RM01
 
@@ -1583,7 +1583,7 @@ Fase 7D · P2 · M · PROPOSTO
 ## Fase 8A — Runbooks, simulação e aprovação
 
 ### B-011 — `dry_run` nas regras de automação
-Fase 8A · P1 · S · PROPOSTO
+Fase 8A · P1 · S · IMPLEMENTADO
 - **Problema:** não há como testar uma regra sem executar o script.
 - **Comportamento esperado:** com `dry_run`, registra o comando que seria executado e não o executa.
 - **Limites:** fora do escopo: simular o efeito do script.
@@ -1593,7 +1593,7 @@ Fase 8A · P1 · S · PROPOSTO
 - **Risco de regressão:** baixo; regras sem a chave não mudam.
 - **Aceite:** nenhum processo iniciado; registro marcado como simulação no `automation.log`.
 - **Testes futuros:** regra com e sem `dry_run`.
-- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Evidência:** `dry_run` por regra ou geral em `automation.py`; evento `simulation` no `automation.log`; `tests/test_automation.py`.
 - **Complemento do catálogo:** a prévia mostra gatilho, parâmetros, alvo, ações e restrições, e também não envia notificação. Ela não garante sucesso na execução real.
 - **Origem:** T27
 
@@ -1656,7 +1656,7 @@ Fase 8A · P2 · L · PROPOSTO
 ## Fase 8B — Execução governada e validação
 
 ### B-110 — Histórico de execução
-Fase 8B · P1 · M · PARCIAL
+Fase 8B · P1 · M · IMPLEMENTADO
 - **Problema:** o registro atual é um arquivo, sem vínculo com o incidente.
 - **Comportamento esperado:** ID, origem, autor, parâmetros sanitizados, etapas, horários, estado e saída limitada.
 - **Limites:** saída sensível protegida.
@@ -1666,12 +1666,12 @@ Fase 8B · P1 · M · PARCIAL
 - **Risco de regressão:** baixo.
 - **Aceite:** falha, cancelamento e desconhecido persistem.
 - **Testes futuros:** reinício durante a execução.
-- **Evidência:** `automation.log` grava regra, comando, saída, duração e erro.
+- **Evidência:** `automation_runs.py` e `automation_runs.sqlite3`; janela *Automation runs*; `tests/test_automation_runs.py` e `tests/test_automation_window.py`. Reinício no meio vira "desconhecido", nunca êxito.
 - **Auditoria de cobertura:** cada execução fica ligada ao alerta ou incidente de origem.
 - **Origem:** B52 · Estudo: RM12
 
 ### B-111 — Validação após automação
-Fase 8B · P1 · M · PROPOSTO
+Fase 8B · P1 · M · IMPLEMENTADO
 - **Problema:** script terminado não prova recuperação.
 - **Comportamento esperado:** recheck ou nova consulta dentro de uma janela.
 - **Limites:** sem recheck onde o conector não suporta.
@@ -1681,11 +1681,11 @@ Fase 8B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** saída zero com monitor em `CRITICAL` não é resolução; prazo vencido pede ação humana.
 - **Testes futuros:** recuperação, falha e falta de resposta.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `verify_seconds` e `recheck_after` por regra; só vale coleta começada depois do fim do script; `tests/test_automation_runs.py`.
 - **Origem:** B53 · Estudo: RM12
 
 ### B-112 — Circuit breaker
-Fase 8B · P1 · M · PROPOSTO
+Fase 8B · P1 · M · IMPLEMENTADO
 - **Problema:** regra com defeito pode repetir falhas.
 - **Comportamento esperado:** interromper por regra e alvo após falhas, com espera e retomada controlada.
 - **Limites:** não afeta outros alvos.
@@ -1695,11 +1695,11 @@ Fase 8B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** novas execuções param; retomada auditada.
 - **Testes futuros:** falhas seguidas e recuperação parcial.
-- **Evidência:** hoje há só intervalo mínimo por regra e alvo em `automation.py`.
+- **Evidência:** `breaker_failures` e `breaker_seconds` por regra; a pausa vale por regra, monitor, host e serviço, sobrevive a reinício e é encerrada na janela, com registro `breaker_reset`.
 - **Origem:** B54
 
 ### B-113 — Concorrência e travas
-Fase 8B · P1 · M · PARCIAL
+Fase 8B · P1 · M · IMPLEMENTADO
 - **Problema:** duas ações podem disputar o mesmo recurso.
 - **Comportamento esperado:** limites globais, por conector e por alvo, com trava segura e fila.
 - **Limites:** trava não sobrevive a crash sem prazo.
@@ -1709,11 +1709,11 @@ Fase 8B · P1 · M · PARCIAL
 - **Risco de regressão:** médio; bloqueio indevido.
 - **Aceite:** ações simultâneas no mesmo alvo seguem a política.
 - **Testes futuros:** disputa, crash e prazo vencido.
-- **Evidência:** `automation.py` limita os workers no total, de 1 a 16; não por alvo.
+- **Evidência:** `max_workers`, `max_per_server`, `max_per_target` e `max_wait_seconds`; trava em memória, que não sobrevive a crash; a fila aparece na janela como `waiting`.
 - **Origem:** B55 · Estudo: RM12
 
 ### B-062 — Indicadores de automação
-Fase 8B · P2 · S · PROPOSTO
+Fase 8B · P2 · S · IMPLEMENTADO
 - **Problema:** não se sabe se a automação ajuda.
 - **Comportamento esperado:** execuções, êxitos, falhas, canceladas, desconhecidas, recuperações e duração.
 - **Limites:** economia de tempo é estimativa, com premissas.
@@ -1723,7 +1723,7 @@ Fase 8B · P2 · S · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** código de saída zero não conta como incidente resolvido.
 - **Testes futuros:** histórico com todos os resultados.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** linha *Automation* no dashboard, no período escolhido; economia de tempo não é estimada.
 - **Auditoria de cobertura:** B29 aparece em 5–8 na origem. Fica em 8B porque depende do histórico de execução; isso evita ciclo com 5D.
 - **Origem:** B29 · Estudo: RM12
 
@@ -2126,7 +2126,7 @@ Transversal · P1 · M · JÁ EXISTENTE
 - **Origem:** T35 · Estudo: RF33
 
 ### B-132 — Contrato e governança por conector
-Transversal · P1 · M · PARCIAL
+Transversal · P1 · M · IMPLEMENTADO
 - **Problema:** capacidades e limites dos conectores não estão num contrato único.
 - **Comportamento esperado:** documento por conector com leitura, escrita, versões, permissões, dados coletados e retenção.
 - **Limites:** nenhuma alegação de conformidade sem evidência; separar produto local, central opcional e serviços de terceiros.
@@ -2136,6 +2136,6 @@ Transversal · P1 · M · PARCIAL
 - **Risco de regressão:** nenhum.
 - **Aceite:** todo conector suportado tem contrato revisado.
 - **Testes futuros:** conferência do contrato contra o código.
-- **Evidência:** governança em [FORK.md](../../FORK.md#governança); contratos pendentes.
+- **Evidência:** [CONECTORES.md](CONECTORES.md), conferido contra o código por `tests/test_connector_contracts.py`. Falta a revisão do dono.
 - **Auditoria de cobertura:** registrar também minimização, rollback e compatibilidade; telemetria, se um dia proposta, só com opt-in.
 - **Origem:** T36 · Estudo: RM26

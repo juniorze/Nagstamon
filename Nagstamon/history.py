@@ -413,6 +413,14 @@ class History:
             events = incident and self.trails.get(incident['id'])
             return build_cases(incident, events, self.gap)[-1] if events else None
 
+    def find_incident(self, monitor, host, service):
+        """
+        id of the incident of an alert which exists at the moment
+        """
+        with self.lock:
+            return next((incident['id'] for (_, *name), incident in self.states.get(monitor, (None, {}))[1].items()
+                         if name == [host, service]), '')
+
     @staticmethod
     def mark(items, incidents, now):
         for key, item in items.items():
