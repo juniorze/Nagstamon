@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 139 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133 e, do laboratório do B-006, B-134 a B-139. Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 157 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) e B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -12,6 +12,7 @@ Requisitos detalhados, um item canônico por capacidade. Ordem, dependências en
 - A fase indicada em cada item é o pacote de entrega descrito em [PACOTES.md](PACOTES.md).
 - A evidência vem de leitura do código em `417bd3e1`. Nenhum teste foi executado para a consolidação; o resultado posterior está em [BASELINE.md](BASELINE.md).
 - Referências de estudo não autorizam copiar código nem garantem API, licença ou compatibilidade.
+- *Extensão proposta* registra uma ampliação ainda PROPOSTA; não muda o estado do item.
 - IMPLEMENTADO exige evidência no código; VALIDADO exige também registro de validação.
 
 ```
@@ -163,7 +164,7 @@ Fase 1C · P0 · L · IMPLEMENTADO
 
 ### B-004 — Canal de segurança do fork
 Fase 1C · P1 · S · PARCIAL
-- **Situação:** o dono escolheu o relato privado do GitHub (D16), e o `SECURITY.md` foi escrito. Falta o dono ativar o recurso no repositório, publicar o arquivo e testar o envio.
+- **Situação:** o dono escolheu o relato privado do GitHub (D16), e o `SECURITY.md` foi escrito. O arquivo já está publicado. Falta o dono ativar o recurso no repositório (ainda desativado em 2026-12-17) e testar o envio.
 - **Problema:** o `SECURITY.md` herdado indica o contato e as versões do projeto oficial, que não responde pelo código do fork.
 - **Comportamento esperado:** canal privado próprio, versões suportadas e orientação de quando avisar o oficial.
 - **Limites:** fora do escopo: prometer prazo de resposta.
@@ -350,6 +351,7 @@ Fase 2D · P1 · M · IMPLEMENTADO
 - **Testes futuros:** parada simulada da coleta e do processo.
 - **Evidência:** `Nagstamon/health.py`. Desligado por padrão (`heartbeat_file`); ligado em *Settings*, *Integrations*, *Health*. A cada 30 s, `heartbeat.json` na pasta de configuração recebe pid, versão, horário e, por servidor, estado da fonte, última tentativa, último sucesso, coleta em andamento, travamento e reinícios. Sem problemas, endereços nem textos de erro. Ao sair, `running: false` distingue o fechamento de uma queda; um arquivo velho indica processo ou janela parados.
 - **Limites conhecidos:** os nomes dos servidores aparecem no arquivo. Não há exportação ativa para um monitor externo: ele lê o arquivo.
+- **Extensão proposta (benchmark):** NV36: a saúde de ITSM, canais e armazenamento fica no B-157.
 - **Origem:** B67 · Estudo: RM02
 
 ### B-028 — Watchdog de progresso
@@ -383,6 +385,7 @@ Fase 2E · P1 · L · PARCIAL
 - **Evidência:** laboratório local de 2026-12-15 ([matriz](BASELINE.md#compatibilidade-com-versões-dos-monitores)). Confirmadas: #1230 (B-134); falhas novas em B-135 a B-138. Não reproduzidas: #1213 com `lastEvent` vazio, já tratado; #1174, pois um usuário comum coleta e reconhece; #1127 e #1103, pois o aplicativo abre com Zabbix inacessível. Falta: Nagios XI.
 - **Complemento do catálogo:** inclui Nagios XI, usuário sem Super Admin, permissões mínimas e mapa de capacidades por versão. Correções podem ser entregues nas fases 2 ou 6A.
 - **Auditoria de cobertura:** prioridade de origem P0/P1. Vira P0 se uma falha de ação ou de coleta for confirmada em versão atual do monitor.
+- **Extensão proposta (benchmark):** NV34: o adaptador dedicado ao Nagios XI é o B-147. Aqui fica só a conferência do conector atual.
 - **Origem:** T12 · Estudo: RF23, RF24, RM20, RM22
 
 ### B-013 — Telegram com bot real
@@ -821,6 +824,7 @@ Fase 4C · P2 · L · PROPOSTO
 - **Testes futuros:** árvores com estado misto e desconhecido.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Auditoria de cobertura:** primeira versão por monitor, ambiente e host. O nível de sistema entra quando B-091 existir.
+- **Extensão proposta (benchmark):** NV26: com B-151, a árvore ganha o nível de cliente; mapas dentro de mapas ficam no B-148.
 - **Origem:** B17 · Estudo: RM05, RM08
 
 ## Fase 5A — Eventos, persistência e timeline
@@ -941,6 +945,7 @@ Fase 5C · P1 · M · IMPLEMENTADO
 - **Aceite:** casos sem ACK ou abertos não viram zero; média e mediana visíveis.
 - **Testes futuros:** ciclos múltiplos, abertos e com lacunas.
 - **Evidência:** relatório *Response times* em `reports.py` e `tests/test_reports.py`. Os mesmos números aparecem no dashboard (B-060).
+- **Extensão proposta (benchmark):** NV05, pacote 8E: medir o tempo sem responsável e separar detecção, visualização, reconhecimento e início da tratativa. Depende de B-099 e B-145. Aceite: marco ausente aparece como desconhecido, nunca como zero; lacuna de coleta não conta como tempo atendido; os números atuais não mudam.
 - **Origem:** B22, B23 · Estudo: RM06
 
 ### B-057 — Relatório de turno
@@ -999,6 +1004,7 @@ Fase 5D · P1 · L · IMPLEMENTADO
 - **Aceite:** números conferem com fixtures; lacunas explícitas.
 - **Testes futuros:** histórico grande e filtros.
 - **Evidência:** `dashboard.py`, `qui/dialogs/dashboard.py`, `tests/test_dashboard.py` (números iguais aos dos relatórios) e `tests/test_dashboard_window.py`. Janela separada, aberta pelo menu; fechada, não faz nada.
+- **Extensão proposta (benchmark):** NV29, pacote 8E: severidades, incidentes, responsáveis, SLA e cobertura por cliente. Depende de B-151. Aceite: não mapeados aparecem à parte e a soma confere com o total. O isolamento entre clientes é do B-126.
 - **Origem:** T21 · Estudo: RM04, RM06, RM19
 
 ### B-056 — Heatmap de ocorrências
@@ -1014,6 +1020,36 @@ Fase 5D · P2 · S · IMPLEMENTADO
 - **Testes futuros:** fuso, virada de horário e lacunas.
 - **Evidência:** mapa por dia e hora no dashboard, em hora local ou UTC, para alertas novos ou reconhecimentos; `tests/test_dashboard.py` (soma, fuso, virada de horário e lacunas).
 - **Origem:** B25 · Estudo: RM19
+
+## Fase 5E — Sala de controle e demonstração
+
+### B-152 — Visão de sala de controle
+Fase 5E · P2 · M · PROPOSTO
+- **Problema:** a janela atual é feita para quem opera de perto, não para um monitor de parede.
+- **Comportamento esperado:** janela opcional em tela cheia com clientes, incidentes críticos, estado das integrações e horário da última coleta válida; fontes grandes e rotação configurável entre visões.
+- **Limites:** só leitura por padrão; feita com o Qt atual, sem página web; não mantém sessão de monitor viva por conta própria.
+- **UX mínima:** item de menu que abre a janela no monitor escolhido; Esc sai.
+- **Valor:** a sala inteira vê o mesmo quadro.
+- **Dependências:** B-024, B-060; B-151 para o recorte por cliente; B-157 para as integrações.
+- **Risco de regressão:** baixo; janela separada.
+- **Aceite:** nenhuma ação é possível nela; fonte velha ou com erro aparece, nunca como tudo certo; legível sem depender só de cor; a rotação para enquanto houver crítico novo, se configurado.
+- **Testes futuros:** janela em temas e tamanhos, fonte parada, rotação e monitor desconectado.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV30 · Estudo: RM27
+
+### B-153 — Modo demonstração
+Fase 5E · P2 · M · PROPOSTO
+- **Problema:** mostrar ou testar o produto exige monitores e dados reais.
+- **Comportamento esperado:** perfil descartável com monitores, chamados, incidentes e automações sintéticos, com sinal visível de demonstração.
+- **Limites:** não abre conexão com ambiente real, não lê o perfil do usuário e não executa ação, script nem envio.
+- **UX mínima:** opção de abertura própria e marca fixa na janela.
+- **Valor:** treinamento, capturas e testes manuais sem risco.
+- **Dependências:** B-024; B-141 para os chamados simulados.
+- **Risco de regressão:** médio; um caminho de ação esquecido agiria de verdade.
+- **Aceite:** tentativa de rede externa, script ou escrita falha em teste; nenhum dado real ou nome de cliente nos exemplos; fechar apaga o perfil.
+- **Testes futuros:** rede e processos bloqueados durante toda a demonstração; perfil real intacto.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV32 · Estudo: RM27
 
 ## Fase 6A — Conectores principais
 
@@ -1210,6 +1246,7 @@ Fase 6C · P1 · L · PROPOSTO
 - **Testes futuros:** API simulada com sucesso, permissão negada e resposta perdida.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Auditoria de cobertura:** permissão por projeto; comentários e anexos fora da primeira entrega.
+- **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
 - **Origem:** B30 · Estudo: RM14
 
 ### B-075 — Microsoft Teams
@@ -1238,6 +1275,7 @@ Fase 6C · P2 · L · PROPOSTO
 - **Aceite:** permissão mínima; erro não cria duplicata.
 - **Testes futuros:** API simulada.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
 - **Origem:** B31 · Estudo: RM15
 
 ### B-074 — Sincronização com ITSM
@@ -1252,6 +1290,7 @@ Fase 6C · P2 · L · PROPOSTO
 - **Aceite:** conflito e laço tratados; comentário interno não vira público.
 - **Testes futuros:** alterações simultâneas e eventos repetidos. ServiceNow entra quando B-073 existir.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Extensão proposta (benchmark):** NV18 e NV19: detectar chamado resolvido, encerrado, reatribuído ou alterado por outra equipe, sem laço de reabertura. Distinguir falha de autenticação, rede, permissão, indisponibilidade e ausência definitiva; só recusas repetidas e específicas do chamado, por um prazo mínimo, o marcam como inacessível, e o vínculo histórico é mantido. Chamado encerrado não encerra alerta. A parte do GLPI depende de B-141 e B-142, não do B-072, e é pré-requisito do 6G.
 - **Origem:** B32 · Estudo: RM04, RM14, RM15
 
 ### B-076 — Slack
@@ -1282,6 +1321,21 @@ Fase 6C · P2 · M · PROPOSTO
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Origem:** B63 · Estudo: RM03, RM09
 
+### B-156 — Microsoft Graph
+Fase 6C · P3 · M · PROPOSTO
+- **Problema:** e-mail corporativo sem SMTP e nomes de operadores dependem de serviços da Microsoft.
+- **Comportamento esperado:** envio de e-mail e leitura do nome do operador pelo Graph, com consentimento da organização.
+- **Limites:** opcional; SMTP e outros provedores continuam possíveis. Uma permissão por função, negadas em separado. Cache só do nome, com prazo.
+- **UX mínima:** conta, teste e permissões usadas em *Integrations*.
+- **Valor:** atende locatários que bloqueiam SMTP.
+- **Dependências:** B-017, B-066, B-077, B-078.
+- **Risco de regressão:** baixo; desligado por padrão.
+- **Aceite:** envio restrito à caixa autorizada; sem permissão de nomes, o resto funciona; token fora de logs; revogação tratada.
+- **Testes futuros:** Graph simulado, consentimento negado, token revogado, 429 e cache vencido.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Relação:** complementa B-075, B-077 e B-078, sem substituí-los.
+- **Origem:** NV35 · Estudo: RM16, RM27
+
 ## Fase 6D — Autenticação corporativa
 
 ### B-078 — SSO, OIDC e auxiliar de autenticação
@@ -1297,6 +1351,7 @@ Fase 6D · P2 · L · PARCIAL
 - **Testes futuros:** provedor de identidade simulado.
 - **Evidência:** já existem `basic`, `digest`, `bearer`, `kerberos`, `ecp` e `web` em `servers/Generic.py`.
 - **Auditoria de cobertura:** avaliar OAuth2, OIDC e Entra, com escopo de sessão.
+- **Extensão proposta (benchmark):** NV33: este item autentica o aplicativo nos monitores. A entrada do usuário na plataforma é o B-155.
 - **Origem:** F10, T25 · Estudo: RF04, RF32
 
 ### B-079 — Certificado de cliente (mTLS)
@@ -1359,6 +1414,116 @@ Fase 6E · P3 · L · A VERIFICAR
 - **Auditoria de cobertura:** prioridade de origem P2/P3; sobe para P2 só com demanda confirmada.
 - **Origem:** T24 · Estudo: RF28, RF29, RF30, RF31, RF32
 
+## Fase 6F — Contrato ITSM e GLPI
+
+### B-140 — Contrato genérico de ITSM
+Fase 6F · P1 · L · PROPOSTO
+- **Problema:** cada plataforma de chamados tem estados, campos e permissões próprios; sem contrato, Jira, ServiceNow e GLPI virariam três soluções.
+- **Comportamento esperado:** contrato único com capacidades declaradas (ler, vincular, criar, comentar, resolver, fechar, reabrir, relacionar), identidade do chamado por plataforma, instância e ID, estado normalizado ao lado do estado nativo, e autorização por operação.
+- **Limites:** só o comum; o que a plataforma não oferece é declarado como não suportado. Estado nativo desconhecido continua visível e nunca é lido como resolvido. Não escreve em monitor.
+- **UX mínima:** nenhuma própria; textos e campos usados pelos adaptadores.
+- **Valor:** B-072, B-073 e B-141 seguem as mesmas regras de segurança.
+- **Dependências:** B-016, B-017, B-022, B-132.
+- **Risco de regressão:** baixo; módulo novo, desligado sem adaptador.
+- **Aceite:** um adaptador de teste com suporte parcial passa pela mesma suíte de contrato que os reais; estado técnico, atendimento e estado do chamado são campos independentes; nenhuma credencial em log, exportação ou mensagem.
+- **Testes futuros:** suíte de contrato reutilizável, adaptador parcial, estado nativo novo e permissão negada.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV08 · Estudo: RM14, RM15, RM27, RM28
+
+### B-142 — Escrita confirmada e idempotente em ITSM
+Fase 6F · P1 · L · PROPOSTO
+- **Problema:** um HTTP de sucesso não prova o estado final, e uma resposta perdida pode duplicar chamado, comentário ou transição.
+- **Comportamento esperado:** cada escrita tem identidade própria, gravada antes do envio; o resultado é confirmado por releitura; um resultado desconhecido é reconciliado pela marca de correlação antes de qualquer nova tentativa.
+- **Limites:** **gate:** nenhuma automação de escrita em ITSM é habilitada sem este item. Se a plataforma não permitir procurar a marca, o resultado fica desconhecido e pede decisão humana.
+- **UX mínima:** estado da operação no detalhe: confirmada, falhou ou desconhecida.
+- **Valor:** sem chamados duplicados nem sucesso falso.
+- **Dependências:** B-022, B-066, B-140.
+- **Risco de regressão:** médio; reaproveita a fila de entregas sem mudar o que ela já envia.
+- **Aceite:** timeout depois de criar, reinício no meio, duas tentativas ao mesmo tempo e resposta perdida geram no máximo um chamado, um comentário e uma transição; aceite sem mudança de estado não conta como sucesso; rejeição definitiva não é repetida.
+- **Testes futuros:** servidor simulado que grava e não responde, que aceita e não aplica, 429, 401, 5xx e queda do processo em cada etapa.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Achado do benchmark:** a referência relê o chamado depois de resolver, fechar e reabrir, o que vale adotar. A criação não grava uma marca de correlação, então uma resposta perdida pode duplicar; aqui a marca é obrigatória.
+- **Arquitetura futura:** no modo central (B-126), avaliar restrição única, *transactional outbox* e coordenação de workers. Um só processo escreve até haver essa garantia.
+- **Origem:** NV20, NV21 · Estudo: RM27
+
+### B-141 — GLPI
+Fase 6F · P1 · L · PROPOSTO
+- **Problema:** abrir e acompanhar chamado no GLPI exige copiar dados entre telas.
+- **Comportamento esperado:** primeiro ler e vincular chamados existentes; depois criar manualmente, com prévia, validação de campos e autorização. Entidade, categoria, grupo, responsável e prioridade mapeados por cliente. Mostra ID, link, estado, responsável, grupo, última sincronização e divergência.
+- **Limites:** só as versões do GLPI verificadas; criação manual apenas depois do B-142. Sem abertura, resolução nem fechamento automáticos (B-143, B-144). Conta de menor privilégio.
+- **UX mínima:** ação no menu do alerta, prévia antes de criar e linha do chamado no painel de detalhes.
+- **Valor:** alerta e chamado ligados sem digitação.
+- **Dependências:** B-016, B-017, B-140, B-142; B-151 para entidade por cliente.
+- **Risco de regressão:** baixo; desligado por padrão.
+- **Aceite:** nada é criado sem confirmação; texto do alerta é escapado; conta sem permissão gera mensagem clara; sessão expirada não é tratada como chamado inexistente; vínculo sobrevive ao reinício.
+- **Testes futuros:** GLPI simulado por versão, sessão expirada, entidade negada, campo ignorado pelo servidor e texto hostil.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **APIs:** a antiga (`apirest.php`) usa token de usuário, token de aplicação e sessão. A v2 (`api.php`) usa OAuth2 e versão na URL. A documentação consultada não diz desde qual versão a v2 existe nem se está completa: escolha A VERIFICAR com a versão em uso.
+- **Atenção:** a documentação lista também o estado *Approval*; o adaptador precisa aceitar estados além dos que conhece.
+- **Origem:** NV09, NV10, NV12 · Estudo: RM27, RM28
+
+### B-157 — Saúde das integrações
+Fase 6F · P1 · M · PROPOSTO
+- **Problema:** o heartbeat cobre os monitores, mas uma falha de chamados, mensagens ou armazenamento pode passar despercebida.
+- **Comportamento esperado:** para cada monitor, ITSM, canal, armazenamento e serviço interno: última tentativa, último sucesso, latência, atualidade e diagnóstico sanitizado, com verificação sob demanda limitada por intervalo.
+- **Limites:** não mistura processo vivo com integração saudável. O endpoint externo só entra com B-125 ou B-126; até lá, vale a API local.
+- **UX mínima:** lista em *Settings* e resumo no dashboard.
+- **Valor:** descobrir a falha antes do incidente.
+- **Dependências:** B-024, B-027, B-028, B-066, B-123.
+- **Risco de regressão:** baixo; amplia `health.py` sem mudar os campos atuais.
+- **Aceite:** cada falha simulada aparece só na integração afetada; integração desligada não conta como falha; nenhum segredo, endereço com credencial ou nome de cliente no diagnóstico.
+- **Testes futuros:** credencial vencida, destino lento, banco só leitura, verificação repetida e contrato da API.
+- **Evidência:** `health.py` cobre os monitores e `GET /v1/health`, o processo. Faltam os demais serviços e a latência.
+- **Origem:** NV36 · Estudo: RM02, RM27
+
+## Fase 6G — Ciclo automático do chamado
+
+### B-143 — Abertura e atualização automática de chamados
+Fase 6G · P2 · L · PROPOSTO
+- **Problema:** problema persistente depende de alguém lembrar de abrir e atualizar o chamado.
+- **Comportamento esperado:** política por persistência, severidade, prioridade, cliente e estado da fonte abre o chamado; depois acrescenta só o que é relevante: agravamento, resultado autorizado de runbook e fatos do histórico.
+- **Limites:** desligada por padrão, com simulação antes. Nada é criado com fonte velha ou com erro, nem para os problemas que já existiam ao ligar. Agrupa pelo incidente quando houver.
+- **UX mínima:** editor de política com prévia do que seria aberto.
+- **Valor:** chamado no prazo, sem ruído.
+- **Dependências:** B-011, B-052, B-083, B-141, B-142, B-146.
+- **Risco de regressão:** alto; escreve em sistema de terceiros.
+- **Aceite:** fonte velha, downtime, reconhecido, instável e sintoma de causa conhecida não abrem chamado; a mesma evidência não é comentada duas vezes; teto de chamados por hora, com aviso ao atingir; comentário não leva segredo nem dado além do permitido.
+- **Testes futuros:** tempestade de alertas, fonte velha, reinício, política alterada e teto atingido.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV11, NV13 · Estudo: RM27
+
+### B-144 — Resolução, fechamento e reabertura controlados
+Fase 6G · P2 · L · PROPOSTO
+- **Problema:** chamado fica aberto depois da recuperação, ou é fechado quando o problema ainda existe.
+- **Comportamento esperado:** propor ou aplicar a resolução só depois de um período mínimo em OK observado. Resolução técnica, resolução do chamado e fechamento administrativo são passos separados. Se o problema voltar dentro da janela, reabrir quando a plataforma e a política deixarem; senão, criar outro chamado relacionado ao anterior.
+- **Limites:** falha do monitor, reinício, filtro e recurso que sumiu não são recuperação. Sem fechamento automático por padrão. Reconhecimento no monitor não é alterado sem política e autorização.
+- **UX mínima:** política por cliente e motivo visível no detalhe.
+- **Valor:** estado do chamado fiel ao que foi observado.
+- **Dependências:** B-024, B-048, B-074, B-084, B-142, B-143.
+- **Risco de regressão:** alto; fechar cedo esconde problema.
+- **Aceite:** o tempo em OK só conta com coleta válida e pausa quando a fonte fica velha; recurso removido pede decisão humana; fechamento recusado mantém o chamado resolvido e avisa; chamado fechado nunca é reaberto contra a regra da plataforma; histórico do chamado anterior preservado.
+- **Testes futuros:** queda da fonte durante a contagem, reinício, retorno no limite da janela, recurso removido e aprovação recusada.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Divergência da referência:** nela, um recurso que desaparece do monitor também leva à resolução. Aqui isso não é aceito como recuperação.
+- **Origem:** NV14, NV15, NV16, NV17 · Estudo: RM27, RM28
+
+## Fase 6H — Nagios XI
+
+### B-147 — Nagios XI pela API REST
+Fase 6H · P2 · L · PROPOSTO
+- **Problema:** o conector atual lê as páginas do Nagios Core; o XI tem API própria e nunca foi conferido.
+- **Comportamento esperado:** adaptador próprio, com contrato por versão, capacidades declaradas, paginação, identificadores estáveis e chave de menor privilégio.
+- **Limites:** o Nagios Core continua como está, sem migração automática. Comandos só depois da leitura validada.
+- **UX mínima:** novo tipo no diálogo do servidor.
+- **Valor:** suporte real a quem usa XI.
+- **Dependências:** B-016, B-023, B-024, B-132; instância de teste do XI.
+- **Risco de regressão:** baixo; tipo de servidor novo.
+- **Aceite:** a chave, que a API recebe na URL, não aparece em log, erro nem exportação; lista parcial não vira ausência de problemas; falha ao ler objetos auxiliares fica visível; suíte do Core igual.
+- **Testes futuros:** respostas gravadas por versão, página incompleta, chave inválida, somente leitura e comando sem resposta.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Relação com B-006:** B-006 confere se o conector atual funciona com o XI; este item é o adaptador dedicado.
+- **Origem:** NV34 · Estudo: RM22, RM27
+
 ## Fase 7A — Normalização, catálogo e tags
 
 ### B-091 — Catálogo de sistemas
@@ -1373,6 +1538,7 @@ Fase 7A · P1 · L · IMPLEMENTADO
 - **Aceite:** conflito e item não mapeado ficam visíveis.
 - **Testes futuros:** importação válida, inválida e com apelido repetido.
 - **Evidência:** `catalog.py`, `qui/dialogs/systems.py` e `catalog.json`; `tests/test_catalog.py` e `tests/test_incidents_window.py`. Alerta que serve a vários sistemas não pertence a nenhum, e aparece na aba *Check* com os não mapeados.
+- **Extensão proposta (benchmark):** NV28: a identidade de cliente é o B-151.
 - **Origem:** B40 · Estudo: RM07, RM11
 
 ### B-093 — Tags locais e nativas
@@ -1505,6 +1671,7 @@ Fase 7C · P2 · L · IMPLEMENTADO
 - **Aceite:** ciclos tratados; sintomas continuam visíveis.
 - **Testes futuros:** ciclo, nó ausente e importação parcial.
 - **Evidência:** `system_map.py` (posições, ciclos e ausentes), `qui/widgets/system_map.py` e aba *Map* da janela *Systems*; `tests/test_system_map.py` e `tests/test_oncall_window.py`. Relação verificada em linha cheia e sugerida em tracejada; o estado é só o dos alertas do próprio sistema, em cor e em texto.
+- **Extensão proposta (benchmark):** NV22 a NV27: importação de mapas no B-148 e relações lidas dos monitores no B-150; este mapa continua.
 - **Origem:** B43 · Estudo: RM07, RM08
 
 ### B-096 — Correlação com deploys
@@ -1579,6 +1746,50 @@ Fase 7D · P2 · M · IMPLEMENTADO
 - **Testes futuros:** casos semelhantes, parecidos e sem relação.
 - **Evidência:** `find_similar()` em `incidents.py`, com relevância e motivos; sem RAG.
 - **Origem:** B07 · Estudo: RM04, RM11
+
+## Fase 7E — Mapas importados e dependências nativas
+
+### B-148 — Mapas importados
+Fase 7E · P2 · L · PROPOSTO
+- **Problema:** diagramas e mapas NagVis já existentes teriam de ser refeitos à mão.
+- **Comportamento esperado:** importar `.cfg` do NagVis com a imagem de fundo (hosts, serviços, grupos, linhas, textos e mapas citados) e diagramas SVG, PNG e JPG. Cada elemento é ligado ao identificador do recurso e mostra o estado atual. Mapas podem conter mapas: cliente, ambiente, infraestrutura, sistema e serviço.
+- **Limites:** o mapa de dependências do B-094 continua. Objeto não suportado é listado, não descartado em silêncio. Nada é buscado fora do arquivo.
+- **UX mínima:** importação com resumo do que foi reconhecido, ligação manual e navegação com caminho de volta.
+- **Valor:** aproveita mapas que a equipe já conhece.
+- **Dependências:** B-024, B-091, B-094; B-151 para o nível de cliente.
+- **Risco de regressão:** médio; arquivo externo é entrada não confiável.
+- **Aceite:** SVG não executa script, evento nem CSS ativo e não carrega recurso externo; tipo real, tamanho, dimensões e profundidade são limitados; caminho fora da pasta é recusado; elemento sem correspondência, fonte velha e ciclo entre mapas ficam visíveis.
+- **Testes futuros:** SVG hostil, imagem gigante, extensão falsa, `.cfg` quebrado, mapa circular e nomes repetidos entre monitores.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV22, NV23, NV24, NV26 · Estudo: RM05, RM08, RM27, RM29
+
+### B-150 — Dependências informadas pelos monitores
+Fase 7E · P2 · L · PROPOSTO
+- **Problema:** a relação entre hosts já existe nos monitores, mas hoje é cadastrada à mão no catálogo.
+- **Comportamento esperado:** ler pai e filho do Nagios e, quando viável, dependências do Zabbix e topologia do Dynatrace, e entregá-las ao mapa e à correlação com origem e horário.
+- **Limites:** só leitura; os alertas originais continuam visíveis. Relação do monitor indica causa provável, nunca confirmada.
+- **UX mínima:** origem da relação no mapa e no motivo do agrupamento.
+- **Valor:** menos cadastro e agrupamento melhor.
+- **Dependências:** B-083, B-087, B-094, B-132.
+- **Risco de regressão:** médio; relação errada esconderia aviso.
+- **Aceite:** falha ao ler relações não apaga as anteriores nem muda alertas, e a idade fica visível; ciclos tratados; relação importada só inibe aviso depois de aceita pelo usuário.
+- **Testes futuros:** fixtures por monitor, ciclo, relação removida e leitura parcial.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV27 · Estudo: RM07, RM20, RM21, RM27
+
+### B-149 — Sugestão de associações por OCR
+Fase 7E · P3 · M · PROPOSTO
+- **Problema:** imagem sem texto selecionável exige ligar cada elemento à mão.
+- **Comportamento esperado:** sugerir a ligação a partir dos textos encontrados na imagem, com grau de confiança.
+- **Limites:** opcional e local: a imagem não sai do computador e nada é baixado em tempo de uso. Nunca liga sozinho.
+- **UX mínima:** lista de sugestões para aceitar ou recusar.
+- **Valor:** agiliza a importação de imagens.
+- **Dependências:** B-032, B-148.
+- **Risco de regressão:** baixo; recurso separado.
+- **Aceite:** sem revisão humana nada é gravado; funciona sem rede; licença e CVEs da dependência aprovadas antes.
+- **Testes futuros:** imagem sem texto, nomes parecidos, imagem grande e cancelamento.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV25 · Estudo: RM27
 
 ## Fase 8A — Runbooks, simulação e aprovação
 
@@ -1797,6 +2008,7 @@ Fase 8C · P2 · M · IMPLEMENTADO
 - **Aceite:** mudança auditada; compartilhamento só com B-126.
 - **Testes futuros:** assumir, repassar e reiniciar.
 - **Evidência:** `alert_marks.py`, `qui/dialogs/responsible.py` e coluna *Responsible*, oculta por padrão; `tests/test_alert_marks.py` e `tests/test_deliveries_window.py`. Só local, e o diálogo diz isso.
+- **Extensão proposta (benchmark):** NV03: equipe além da pessoa, pacote 8E, só local. No modo central (B-126), dois operadores não assumem o mesmo incidente sem resolver o conflito: o segundo vê quem assumiu e confirma a troca, e ambos ficam no registro.
 - **Origem:** B13 · Estudo: RM06, RM09, RM10
 
 ### B-104 — Pós-incidente
@@ -1858,6 +2070,51 @@ Fase 8D · P2 · L · IMPLEMENTADO
 - **Evidência:** `oncall.py` e janela *On call*; `tests/test_oncall.py` e `tests/test_oncall_window.py`. Rotação, substituição, ausência, reserva, fuso, janelas e feriados; lacunas aparecem no calendário. Importa e exporta JSON, sem chats nem ausências na exportação.
 - **Auditoria de cobertura:** uso compartilhado exige B-126.
 - **Origem:** B34 · Estudo: RM09
+
+## Fase 8E — Triagem operacional e clientes
+
+### B-151 — Identidade de cliente
+Fase 8E · P1 · M · PROPOSTO
+- **Problema:** hosts e serviços com o mesmo nome em clientes diferentes podem se confundir, e não há como recortar por cliente.
+- **Comportamento esperado:** cliente com ID estável, ligado a ambientes, instâncias de monitor, grupos e organizações do ITSM; nome e apelido podem mudar sem perder o vínculo.
+- **Limites:** um alerta sem cliente fica como não mapeado, nunca no cliente errado. Não é isolamento de acesso: isso é do B-126.
+- **UX mínima:** campo no catálogo e filtro por cliente.
+- **Valor:** base para contadores, chamados e mapas por cliente.
+- **Dependências:** B-048, B-091.
+- **Risco de regressão:** médio; o catálogo existente precisa abrir sem mudança.
+- **Aceite:** nomes iguais em clientes diferentes nunca se juntam; renomear não altera histórico; conflito de regra fica visível; catálogo antigo continua válido.
+- **Testes futuros:** colisão de nomes, renomeação, regra ambígua e catálogo sem clientes.
+- **Evidência:** `catalog.py` tem sistema e ambiente, sem cliente.
+- **Origem:** NV28 · Estudo: RM27
+
+### B-145 — Fluxo operacional de atendimento
+Fase 8E · P1 · L · PROPOSTO
+- **Problema:** não se vê o que é novo, o que alguém já viu e o que está em tratamento.
+- **Comportamento esperado:** etapa do atendimento por alerta ou incidente: novo, visualizado, em atendimento, aguardando, em validação e concluído. *Visualizado* guarda operador e horário. O item volta à fila, com motivo, quando é abandonado, transferido ou tem o chamado encerrado sem recuperação técnica. Contadores por etapa, monitor, cliente e prioridade.
+- **Limites:** estado técnico, atendimento e chamado são dimensões independentes. Visualizar não reconhece, não atribui e não muda o monitor. O reconhecimento nunca é removido automaticamente sem política e autorização. Local até o B-126, com aviso.
+- **UX mínima:** coluna, ação no menu e contadores no dashboard, sem tela nova.
+- **Valor:** nada se perde entre o alerta e o atendimento.
+- **Dependências:** B-049, B-060, B-083, B-099; B-151 para o recorte por cliente.
+- **Risco de regressão:** médio; amplia a janela e as marcas locais.
+- **Aceite:** nenhuma mudança de etapa gera chamada ao monitor; concluído não encerra problema ativo; a passagem de tempo sozinha não marca como visualizado; nova ocorrência volta como nova; cada mudança registra operador, origem, horário, alvo e resultado; contadores conferem com a lista.
+- **Testes futuros:** transições inválidas, reinício, nova ocorrência, chamado fechado com problema ativo e fonte velha.
+- **Evidência:** existem *Responsible* (B-099), o reconhecimento do monitor e o ciclo do incidente (B-083); não há etapa de atendimento nem registro de visualização.
+- **Divergências da referência:** nela o sistema marca como visto após dois minutos e remove o reconhecimento quando o chamado é fechado à mão. Nenhum dos dois é adotado por padrão.
+- **Origem:** NV01, NV02, NV04, NV06 · Estudo: RM06, RM10, RM27
+
+### B-146 — Regras globais de triagem
+Fase 8E · P2 · L · PROPOSTO
+- **Problema:** filtros, silêncios, avisos e automações têm regras separadas, e não se vê qual delas afetou um alerta.
+- **Comportamento esperado:** regras por cliente, fonte, ambiente, grupo, host, serviço, severidade, duração e prioridade, com efeito explícito em um de quatro alvos: exibição, aviso, criação de chamado ou comando no monitor.
+- **Limites:** um efeito nunca implica outro: ocultar não silencia chamado nem muda o monitor. Comando continua exigindo a aprovação e os limites atuais. Os filtros existentes não são convertidos.
+- **UX mínima:** editor com prévia dos alertas afetados e o motivo no detalhe do alerta.
+- **Valor:** menos ruído sem perder controle.
+- **Dependências:** B-036, B-041, B-107, B-145, B-151.
+- **Risco de regressão:** médio; regra ampla demais esconde alerta.
+- **Aceite:** ordem e conflito entre regras são previsíveis; toda regra tem autor, motivo e prazo opcional; o total ocultado fica sempre visível; simulação não altera nada.
+- **Testes futuros:** conflito, regra vencida, campo ausente na fonte e simulação contra o histórico.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV07 · Estudo: RM03, RM27
 
 ## Fase 9A — Governança, modelo e conhecimento locais
 
@@ -2015,6 +2272,21 @@ Fase 10B · P3 · L · PROPOSTO
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Origem:** T33 · Estudo: RF06
 
+### B-154 — Distribuição de eventos em tempo real
+Fase 10B · P3 · L · PROPOSTO
+- **Problema:** vários consumidores teriam de consultar a API em laço para saber o que mudou.
+- **Comportamento esperado:** *Server-Sent Events* ou equivalente, com snapshot inicial e eventos numerados, para o núcleo sem janela e o futuro modo central.
+- **Limites:** local e só leitura até o B-126; não abre porta na rede. A consulta comum continua.
+- **UX mínima:** nenhuma.
+- **Valor:** menos carga e atraso para painéis e clientes.
+- **Dependências:** B-069, B-122, B-123.
+- **Risco de regressão:** médio; conexões longas ocupam recursos.
+- **Aceite:** token e autorização conferidos na abertura e durante a conexão; reconexão retoma do último evento ou pede snapshot novo, sem lacuna silenciosa; heartbeat; limite de conexões, e consumidor lento é desligado sem travar a coleta.
+- **Testes futuros:** queda, retomada, evento já descartado, consumidor lento, token revogado e muitos clientes.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Nota do benchmark:** a referência reenvia o estado inteiro a cada mudança, sem número de evento. É simples, mas não permite retomada.
+- **Origem:** NV31 · Estudo: RM27
+
 ## Fase 10C — Centralização e multiusuário
 
 ### B-126 — Operação centralizada e multiusuário
@@ -2029,7 +2301,22 @@ Fase 10C · P3 · L · PROPOSTO
 - **Aceite:** concorrência, isolamento e acesso negado demonstrados.
 - **Testes futuros:** usuários simultâneos, queda e restauração.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Extensão proposta (benchmark):** NV03, NV29, NV31 e NV33: posse de incidente com controle de concorrência, isolamento por cliente conferido no backend em consultas, streams e exportações, eventos pelo B-154 e acesso pelo B-155.
 - **Origem:** T34 · Estudo: RM06
+
+### B-155 — Autenticação e papéis na plataforma
+Fase 10C · P3 · L · PROPOSTO
+- **Problema:** o modo central precisa saber quem é o operador e o que ele pode ver e fazer.
+- **Comportamento esperado:** entrada por OIDC, incluindo Entra ID, com papéis, expiração e revogação de sessão e acesso por cliente.
+- **Limites:** diferente do B-078, que autentica o aplicativo nos monitores. Nenhum provedor é obrigatório. O desktop local continua sem login.
+- **UX mínima:** entrar, sair e papel atual visível.
+- **Valor:** responsabilidade individual e acesso mínimo.
+- **Dependências:** B-078, B-126, B-151.
+- **Risco de regressão:** médio; só existe no modo central.
+- **Aceite:** autorização conferida no backend em consulta, stream, exportação e ação; papel removido vale sem esperar novo login além do prazo definido; tela de parede usa conta só de leitura; troca de provedor demonstrada.
+- **Testes futuros:** provedor simulado, sessão vencida, grupo removido, acesso cruzado entre clientes e CSRF.
+- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Origem:** NV33 · Estudo: RF32, RM27
 
 ### B-127 — Status page
 Fase 10C · P3 · L · PROPOSTO

@@ -2,7 +2,7 @@
 
 > MEERONANCE — projeto em evolução a partir do Nagstamon. Visão: [VISAO.md](VISAO.md). Requisitos e critérios de aceite: [BACKLOG.md](BACKLOG.md).
 >
-> **Este roadmap não autoriza implementação.** Só os pacotes 0A, 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D foram autorizados; cada execução exige aprovação expressa do dono (ver [governança](../../FORK.md#governança)). Não há datas prometidas.
+> **Este roadmap não autoriza implementação.** Os pacotes autorizados até aqui estão em *Estado*, abaixo da tabela; cada execução exige aprovação expressa do dono (ver [governança](../../FORK.md#governança)). Não há datas prometidas.
 
 ## Fases e pacotes
 Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacote indica tema e ordem; não é versão, prazo nem promessa. Objetivos, exclusões, riscos, testes e prova esperada de cada um estão em [PACOTES.md](PACOTES.md).
@@ -27,26 +27,32 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 5B — Recorrência | Mostrar o que mais reincide. | 5A | B-055 | — |
 | 5C — Prioridade, SLA, tempos e relatórios | Medir a resposta e fechar o turno com dados. | 5A | B-052, B-053, B-054, B-057 | B-058, B-059 |
 | 5D — Agregações e dashboard | Visão resumida e opcional. | 5B; 5C | B-060 | B-056 |
+| 5E — Sala de controle e demonstração | Mostrar o quadro na parede e demonstrar sem risco. | 5D; 6F; B-151 | — | B-152, B-153 |
 | 6A — Conectores principais | Zabbix e Dynatrace com contrato claro. | 1A; 1D; 2B; 2E | B-012, B-063, B-064, B-065 | — |
 | 6B — Eventos, webhooks e entregas | Entregar e receber eventos sem perda nem duplicação. | 1B; 1C; 2B; 5A; 5C só para B-067 | B-009, B-010, B-066, B-067, B-068 | B-069, B-070, B-071 |
-| 6C — ITSM e canais | Chamado e aviso no lugar onde a equipe trabalha. | 2D; 6B; conta e licença autorizadas | B-072, B-075 | B-073, B-074, B-076, B-077 |
+| 6C — ITSM e canais | Chamado e aviso no lugar onde a equipe trabalha. | 2D; 6B; conta e licença autorizadas | B-072, B-075 | B-073, B-074, B-076, B-077, B-156 |
 | 6D — Autenticação corporativa | SSO e certificado de cliente por conector. | 1B; 1C; demanda confirmada | — | B-078, B-079 |
 | 6E — Conectores experimentais | Decidir por evidência se vale adotar. | contrato por conector (B-132); demanda | — | B-080, B-081, B-082 |
+| 6F — Contrato ITSM e GLPI | Ligar alerta e chamado com segurança, começando pela leitura. | 2D; 6B; versão e instância de teste do GLPI | B-140, B-141, B-142, B-157 | — |
+| 6G — Ciclo automático do chamado | Abrir, atualizar, resolver e reabrir por política. | 6F com o gate do B-142; B-074 (parte do GLPI); B-146 | — | B-143, B-144 |
+| 6H — Nagios XI | Ler o Nagios XI pela API dele. | 2B; instância de teste do XI | — | B-147 |
 | 7A — Normalização, catálogo e tags | Dar nome comum aos mesmos sistemas. | 5A | B-091, B-093 | B-088 |
 | 7B — Deduplicação e correlação | Agrupar por regra explicável e reversível. | 6B; 7A | B-083, B-084, B-086 | — |
 | 7C — Contexto, topologia e impacto | Relacionar mudanças, dependências e processos. | 7B; fonte autorizada | B-095 | B-087, B-092, B-094, B-096, B-097, B-098 |
 | 7D — Causa provável e semelhantes | Sugerir hipóteses com evidência. | 7C; histórico suficiente de 5A | — | B-085, B-089 |
+| 7E — Mapas importados e dependências nativas | Aproveitar mapas e relações que já existem. | 7C; B-151 | — | B-148, B-149, B-150 |
 | 8A — Runbooks, simulação e aprovação | Preparar a ação com segurança, sem executar. | 1C; 2D | B-011, B-106, B-108, B-115 | B-107 |
 | 8B — Execução governada e validação | Executar com limites e provar a recuperação. | 1B; 5A; 8A | B-110, B-111, B-112, B-113 | B-062, B-109, B-114 |
 | 8C — Gestão local do incidente | Acompanhar, passar o turno e documentar. | 5A; 5C; 6B para comunicados | B-102, B-103 | B-099, B-104, B-105 |
 | 8D — Plantão e escalonamento | Avisar a pessoa certa no prazo. | 6B; 7C | — | B-100, B-101 |
+| 8E — Triagem operacional e clientes | Mostrar em que etapa está cada problema, por cliente. | 5D; 7A; 8C | B-145, B-151 | B-146 |
 | 9A — Governança, modelo e conhecimento locais | IA local com evidência e controle. | 1B; 1C; 8A | B-121 | B-117, B-120 |
 | 9B — Assistente e sugestões | Ajudar no alerta, sem agir. | 4B; 8A; 9A | — | B-116, B-118 |
 | 9C — Provedores externos e agentes | Opções externas e agentes sob o núcleo. | 9A; 8B; autorização corporativa | — | B-120 (provedores externos), B-121 (agentes com escrita) |
 | 9D — Análise preventiva | Indicar padrões para investigação. | 5B; histórico suficiente | — | B-119 |
 | 10A — Núcleo headless e API | Coletar e servir dados sem interface. | 2C; 5A; 6B | — | B-122, B-123 |
-| 10B — Grafana, serviço e contêiner | Formas opcionais de execução. | 2D; 10A | — | B-124, B-125 |
-| 10C — Centralização e multiusuário | Estado compartilhado com autoridade central. | 8C; 10A; demanda confirmada | — | B-126, B-127 |
+| 10B — Grafana, serviço e contêiner | Formas opcionais de execução. | 2D; 10A | — | B-124, B-125, B-154 |
+| 10C — Centralização e multiusuário | Estado compartilhado com autoridade central. | 8C; 10A; demanda confirmada | — | B-126, B-127, B-155 |
 | 3B — Build, instalador e distribuição | Pacote Windows verificável e reversível. **Último passo, adiado pelo dono (D23).** | 3A; demais fases escolhidas testadas pelo código-fonte | B-008, B-029, B-030, B-031 | — |
 | BR-A — Liberação do nome | Saber se o nome pode ser adotado. | autorização para a pesquisa e especialista | — | B-014 |
 | BR-B — Diretrizes e plano de migração | Planejar a troca sem executá-la. | BR-A; 3B para o plano de migração | — | B-128, B-129 |
@@ -80,8 +86,9 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Enviar um deploy pelo CI/CD real, que precisa rodar neste computador | B-096 | dono escolher o programa |
 | Rodar sem janela por um dia com os monitores reais e ler a API com outro programa | B-122, B-123 | teste manual do dono |
 | Revisar o contrato dos conectores | B-132 | dono |
+| Informar a versão do GLPI e autorizar uma instância de teste | B-141 | dono |
 | Comentários do Dynatrace | B-034 | ambiente de teste |
-| Nagios XI | B-006 | acesso a uma instância de teste |
+| Nagios XI | B-006, B-147 | acesso a uma instância de teste |
 | Zabbix anterior ao 7.0 em servidor real | B-006 | saber se essas versões serão suportadas |
 | Ações clicadas na janela, com Zabbix | B-006 | teste manual do dono |
 | Dynatrace real | B-012 | ambiente de teste |
@@ -102,6 +109,24 @@ P0 comprovado → P1 de valor e suas dependências → P2 → P3. Na mesma prior
 - **IA e automação:** incidentes e autorização antes de remediação e de agentes.
 - **Núcleo:** a separação da interface é gradual. Nenhuma refatoração completa é antecipada para atender a fase 10.
 
+### Sequência do benchmark complementar
+Sugestão de 2026-12-17 para os pacotes 5E, 6F, 6G, 6H, 7E e 8E ([D36](DECISOES.md#d36--benchmark-complementar-2026-12-17)). **Nenhum está autorizado**, e os pacotes já autorizados não mudam.
+
+| Passo | Tema | Pacote ou itens |
+|---|---|---|
+| 1 | Contrato ITSM e escrita confirmada | 6F: B-140, B-142 |
+| 2 | GLPI: leitura e vínculo, depois criação manual; saúde das integrações | 6F: B-141, B-157 |
+| 3 | Clientes, triagem e acompanhamento | 8E |
+| 4 | Reconciliação e ciclo automático de chamados | B-074 (parte do GLPI) e 6G |
+| 5 | Nagios XI | 6H, quando houver instância de teste |
+| 6 | Integrações corporativas | 6C (B-072, B-073, B-075, B-076, B-077, B-156) e 6D |
+| 7 | Mapas importados e dependências | 7E |
+| 8 | Sala de controle e demonstração | 5E |
+| 9 | Grafana, serviço e distribuição de eventos (núcleo sem janela já pronto) | 10B |
+| 10 | Operação centralizada e multiusuário | 10C |
+
+**Adaptações:** o B-142 veio do passo 4 para o 1, porque até a criação manual pode duplicar um chamado se a resposta se perder. O B-151 abre o passo 3, porque contadores e regras dependem do cliente. O 6H não depende dos passos 1 a 4 e pode ser antecipado.
+
 ### Ciclos evitados
 | Relação | Solução |
 |---|---|
@@ -109,6 +134,8 @@ P0 comprovado → P1 de valor e suas dependências → P2 → P3. Na mesma prior
 | 5D ↔ histórico de automações | 5D usa só o histórico de alertas. Os indicadores de automação (B-062) ficam em 8B. |
 | 7D ↔ catálogo e histórico | 7D vem depois de 7C e de histórico suficiente de 5A. |
 | 4C ↔ 7A | A árvore começa por monitor e host. O nível de sistema entra com o catálogo. |
+| 6F ↔ 8E | O GLPI começa com uma entidade padrão; a entidade por cliente entra com o B-151. |
+| 6G ↔ 8E | 8E mostra o chamado sem depender do ciclo automático; 6G usa as regras do B-146. |
 | 4B ↔ 5A | Snooze e notas usam armazenamento local próprio, sem esperar o histórico. |
 
 ### Gates
@@ -122,7 +149,7 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 | 3 | Artefatos e testes rastreáveis |
 | 4 | Uso atual preservado e melhoria verificável |
 | 5 | Dados rastreáveis, com cobertura, retenção e migração |
-| 6 | Contratos e mocks aprovados, autorização e transporte seguros |
+| 6 | Contratos e mocks aprovados, autorização e transporte seguros. Escrita automática em ITSM só com o B-142 demonstrado |
 | 7 | Originais preservados, agrupamento explicado, sem encerramento falso nem inibição indevida |
 | 8 | Nenhuma escrita fora da política; resultado desconhecido não vira sucesso |
 | 9 | Dados protegidos, resposta com evidência, núcleo no controle das ações |
@@ -163,11 +190,11 @@ As seções seguintes são o roadmap anterior, preservado. O que está pendente 
 Objetivo: qualquer pessoa que use o fork poder ligar o Nagstamon ao seu agente, sem depender de uma conta específica. Guia: `docs/fork/AGENTES-IA.md`.
 1. **Feito:** servidor MCP (`nagstamon_mcp.py`) e API local (`agent_api.py`), com leitura e ações (acknowledge, downtime, recheck). A versão empacotada oferece `nagstamon.exe --mcp`.
 2. **Feito:** arquivo `status.json` atualizado a cada coleta, mais `events.jsonl` com cada transição, desligados por padrão. (B-009)
-3. **Proposto:** webhook com POST JSON nas transições, com assinatura HMAC opcional. (B-010)
+3. **Feito:** webhook com POST JSON nas transições, com assinatura HMAC opcional. (B-010)
 
 ## Pendências conhecidas
 - Fechamento de problema no Dynatrace (endpoint não verificado). (B-012)
 - Aviso de QtMultimedia ao rodar pelo código-fonte: verificar se o som funciona no exe. (B-008)
 
 ## Ideias
-- Issues do oficial que afetam o fork: Nagios 4.5.12 com CSRF (#1230), Zabbix 7.4 (#1213), Zabbix sem Super Admin (#1174), crash com servidor inacessível na inicialização (#1127/#1103). (B-006)
+- Issues do oficial que podiam afetar o fork (#1230, #1213, #1174, #1127 e #1103): conferidas em laboratório em 2026-12-15; só a #1230 se confirmou, e foi corrigida. (B-006, B-134)

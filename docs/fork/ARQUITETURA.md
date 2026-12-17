@@ -1,6 +1,6 @@
 # Arquitetura
 
-Inspeção de leitura em 2026-12-13, branch `feature/nagios-zabbix-automation`, HEAD `417bd3e1`. Nenhum teste foi executado nessa inspeção. A estrutura geral do código está no [`AGENTS.md`](../../AGENTS.md), e o mapa de arquivos do fork, no [`FORK.md`](../../FORK.md).
+Inspeção de leitura em 2026-12-13, branch `feature/nagios-zabbix-automation`, HEAD `417bd3e1`. Nenhum teste foi executado nessa inspeção. A tabela foi atualizada nas entregas seguintes; última revisão em 2026-12-17. A estrutura geral do código está no [`AGENTS.md`](../../AGENTS.md), e o mapa de arquivos do fork, no [`FORK.md`](../../FORK.md).
 
 ## Stack
 Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo código-fonte; o pacote Windows fica para o fim (decisão D23). A compatibilidade herdada com Linux, macOS e Qt5 deve ser preservada onde existe; o fork ainda não a verificou (A VERIFICAR).
@@ -10,8 +10,8 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 
 | Capacidade | Estado | Evidência | Limites conhecidos |
 |---|---|---|---|
-| Nagios | IMPLEMENTADO | `servers/Nagios.py` | Issue oficial #1230 (4.5.12 com CSRF) A VERIFICAR |
-| Zabbix | IMPLEMENTADO | `servers/Zabbix.py` | Sem recheck; issues oficiais #1213 e #1174 A VERIFICAR |
+| Nagios | IMPLEMENTADO | `servers/Nagios.py` | Conferido no 4.5.11 e no 4.5.15 (B-134); Nagios XI não conferido |
+| Zabbix | IMPLEMENTADO | `servers/Zabbix.py` | Sem recheck; 7.0 e 7.4 conferidos em laboratório (B-006); Zabbix real ainda não |
 | Zabbix ProblemBased | PARCIAL | `servers/ZabbixProblemBased.py` | Só leitura: não oferece ações no menu |
 | Dynatrace | PARCIAL (experimental) | `servers/Dynatrace.py`, `test_dynatrace.py` | Reconhecer publica um comentário; sem recheck, downtime ou fechamento |
 | Temas NOC e clássico | IMPLEMENTADO | `qui/theme.py`, `test_theme.py` | A troca completa exige reiniciar |
@@ -20,8 +20,8 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Duração do downtime | IMPLEMENTADO | `helpers.py`, `test_downtime.py` | Depende de reconhecer o formato de data do monitor |
 | Downtime noturno | IMPLEMENTADO | `automatic_downtime.py`, `test_automatic_downtime.py` | Só Nagios, só serviços em `WARNING`, uma regra por perfil |
 | Downtime por GMUD | IMPLEMENTADO | idem | Só Nagios, três cadastros, `WARNING` e `CRITICAL` |
-| Ações com `$STATUS$` e `$DURATION$` | IMPLEMENTADO | `qui/widgets/treeview.py` | Ausentes do tooltip de ações |
-| Automação por scripts | IMPLEMENTADO | `automation.py`, `automation_runs.py`, `test_automation.py`, `test_automation_runs.py` | Regras editadas em arquivo, sem tela; sem aprovação antes de executar |
+| Ações com `$STATUS$` e `$DURATION$` | IMPLEMENTADO | `qui/widgets/treeview.py` | — |
+| Automação por scripts | IMPLEMENTADO | `automation.py`, `automation_runs.py`, `test_automation.py`, `test_automation_runs.py` | Sem aprovação antes de executar; a simulação e as pausas são opcionais |
 | Telegram | IMPLEMENTADO | `telegram_bot.py`, `test_telegram_bot.py` | Testado só com transporte simulado; bot real A VERIFICAR |
 | Runbooks, aprovação e diagnóstico | IMPLEMENTADO | `runbooks.py`, `approvals.py`, `diagnostics.py`, `test_runbooks.py` | Execução desligada por padrão; só testado com monitor simulado |
 | Entrada de alertas e eventos | IMPLEMENTADO | `inbound.py`, `servers/External.py`, `test_inbound.py` | Só 127.0.0.1; só testado com emissor simulado |
@@ -33,10 +33,10 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Execução sem janela | IMPLEMENTADO | `headless.py`, `nagstamon_headless.py`, `test_headless.py` | Só testado no Windows e com monitores simulados; a configuração é feita no desktop |
 | API local e MCP | IMPLEMENTADO | `agent_api.py`, `api_contract.py`, `nagstamon_mcp.py`, `test_agent_api.py`, `test_api_contract.py` | Exige o aplicativo aberto, com ou sem janela; o resultado das ações manuais não é confirmado no monitor |
 
-### Divergências encontradas
-- **Resultado das ações:** API, MCP e Telegram respondem sucesso quando a chamada ao conector termina sem erro, mesmo que o conector não ofereça aquela ação (por exemplo, recheck no Zabbix). Só o downtime automático exige a confirmação do Nagios. Ver B-002 no [backlog](BACKLOG.md).
-- **CI:** o workflow usa `unittest`, que não coleta as funções de teste no estilo `pytest`, maioria nos arquivos do fork. O efeito no GitHub Actions está A VERIFICAR. Ver B-003.
-- **Contribuições ao oficial:** os PRs #1273, #1274 e #1275 estavam abertos em 2026-12-13.
+### Divergências encontradas em 2026-12-13
+- **Resultado das ações:** API, MCP e Telegram respondem sucesso quando a chamada ao conector termina sem erro, mesmo que o conector não ofereça aquela ação (por exemplo, recheck no Zabbix). **Resolvido:** B-002 e B-022 no [backlog](BACKLOG.md).
+- **CI:** o workflow usa `unittest`, que não coleta as funções de teste no estilo `pytest`, maioria nos arquivos do fork. **Resolvido:** `fork-ci.yml` roda a suíte com `pytest` no Windows (B-003).
+- **Contribuições ao oficial:** os PRs #1273, #1274 e #1275 continuavam abertos em 2026-12-17.
 
 ## Componentes atuais
 ```
@@ -73,6 +73,11 @@ Valem para toda evolução futura. Não autorizam implementação.
 - Identidade estável, ciclo de vida e revisão do conteúdo são conceitos separados.
 - Deduplicação, idempotência e replay controlado.
 - Consulta que falhou, veio vazia ou foi filtrada nunca vira OK sem evidência. O último snapshot válido é preservado, e a lacuna de observação fica explícita.
+
+### Atendimento e ITSM (planejado)
+- Três estados independentes por incidente: técnico (do monitor), atendimento (da equipe) e chamado (do ITSM, normalizado e nativo). Nenhum é deduzido dos outros sem política. (B-140, B-145)
+- Adaptadores de ITSM ficam separados dos de monitor e declaram capacidades. A escrita usa a fila persistente, com identidade, releitura e reconciliação. (B-142)
+- No modo central, avaliar restrição única, *transactional outbox* e coordenação de workers antes de ter mais de um processo escrevendo. (B-126)
 
 ### Persistência
 - SQLite é o candidato para histórico local: transações, índices, migração reversível ou com backup, limite de tamanho e retenção configurável.

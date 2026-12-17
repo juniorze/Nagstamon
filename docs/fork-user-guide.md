@@ -4,11 +4,11 @@ The alert window identifies this build as **Nagstamon Fork**. Use **Fork on GitH
 
 ## Run on Windows
 
-Launch `nagstamon.exe` from the installed or portable build. For a source checkout, run these PowerShell commands from the repository root with Python 3.14:
+This fork has no installer or packaged version yet. Run it from source with Python 3.14: open PowerShell in the repository root and run these commands.
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r .\build\requirements\windows.txt
+.\.venv\Scripts\python.exe -m pip install -r .\build\requirements\windows.txt -c .\build\requirements\windows-lock.txt
 .\.venv\Scripts\python.exe .\nagstamon.py
 ```
 
@@ -19,8 +19,6 @@ The default profile folder is `%USERPROFILE%\.nagstamon`. If `nagstamon.config` 
 ```
 
 On Windows, Nagstamon shows a warning if another instance is already using the same profile. Close that instance before reopening the profile, or choose another profile folder.
-
-This fork has no installer or packaged version yet. Run it from source.
 
 ## Add a monitor
 
@@ -52,7 +50,7 @@ If the answer to an acknowledgement or downtime gets lost, the result is *unknow
 - **Custom actions.** Add `$STATUS$` or `$DURATION$` to a custom action. Nagstamon replaces them with the selected item's current state and the time spent in that state when the action runs.
 - **Alert text in commands.** In actions of the type *Command* and in notification actions, shell characters such as `&`, `|`, `%` or quotes in values that come from the monitor are replaced by `_`. Put `$SERVICE$` and `$STATUS-INFO$` into double quotes because they often contain spaces. Nagstamon asks before saving a command that contains `$PASSWORD$` or lacks these quotes.
 
-Opening the alert window from the tray, a notification, or the taskbar keeps any open dialog in front. **Change defaults** in the Acknowledge and Downtime dialogs opens Settings after closing the current dialog.
+Opening the alert window from the tray, a notification, or the taskbar keeps any open dialog in front. **Change acknowledgement defaults...** in the Acknowledge dialog and **Change downtime defaults...** in the Downtime dialog open Settings after closing the current dialog.
 
 ## Search alerts
 

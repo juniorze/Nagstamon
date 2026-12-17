@@ -4,13 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-17
 
+- **Benchmark complementar (só documentação):** as 36 melhorias NV01 a NV36 foram comparadas com o backlog e ligadas a 18 itens novos (B-140 a B-157) e a extensões de itens existentes ([matriz](RASTREABILIDADE.md#nv--benchmark-complementar), [D36](DECISOES.md#d36--benchmark-complementar-2026-12-17)). Nenhum código mudou e nenhum pacote foi autorizado.
+- **Revisão geral (só documentação):** Git, CI, estados e textos conferidos contra o código do commit `64c35e2c`. Corrigidas informações antigas em arquitetura, roadmap, pacotes, rastreabilidade, segurança e guia do usuário, que agora instala as versões testadas.
 - **Núcleo sem janela e API (B-122, B-123):**
   - **Sem janela:** `python nagstamon_headless.py [pasta]` coleta e mantém API, Telegram, webhook, automação e avisos, sem Qt. O desktop não mudou e não depende dele.
   - **API local:** contrato publicado em OpenAPI, saúde, paginação, erros com código e limites declarados.
   - **Token só de leitura:** em `agent_api_read.json`, para programas que nunca devem agir.
   - **Correção:** durante uma coleta, a API e o Telegram podiam ler uma lista incompleta de problemas; agora leem sempre a última completa.
   - **Filtro inválido:** `min_severity` desconhecido devolvia tudo; agora é recusado.
-  - **Validação:** suíte completa com 1571 aprovados, 1 pulado e 3 falhas de limite de tempo, com o notebook na bateria: dois testes de mensagens longas falham igual no commit anterior, e os três tinham passado na execução anterior. Desktop aberto com pasta descartável. Não executados: monitores reais, Linux e uso prolongado.
+  - **Validação:** suíte completa com 1571 aprovados, 1 pulado e 3 falhas de limite de tempo, com o notebook na bateria: dois testes de mensagens longas falham igual no commit anterior, e os três tinham passado na execução anterior. Desktop aberto com pasta descartável. Não executados: monitores reais, Linux e uso prolongado. O CI do commit `64c35e2c` passou: 1574 aprovados e 1 pulado.
 - **Plantão, mapa, deploys e encadeamento (B-094, B-096, B-100, B-101, B-109):**
   - **Plantão:** janela *On call* com calendário de 14 dias, escalas, pessoas, ausências e substituições. Trata fuso, horário de verão, feriados e reserva; as lacunas aparecem em negrito.
   - **Escalonamento:** avisa níveis pelo Telegram quando ninguém assume o alerta no prazo. Para com reconhecimento, responsável ou downtime. Desligado por padrão, com modo de simulação.

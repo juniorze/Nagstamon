@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Só 0A (concluído), 1A, 1B, 1C, 1D, 2A, 2B, 2C e 2D (implementados), 2E e 3A (em andamento) e 4A, 4B, 5A, 5B, 5C e 5D (implementados) foram autorizados.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-17:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 5A a 5D, 6B, 7A, 7B, 8A, 8C, 8D e 10A, concluídos ou implementados; 2E, 3A, 6A, 7C, 7D e 8B, em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -248,6 +248,16 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Cenários de teste:** histórico grande, filtros e lacunas.
 - **Resultado demonstrável:** dashboard que confere com as fixtures.
 
+### 5E — Sala de controle e demonstração
+- **Objetivo:** Mostrar o quadro na parede e demonstrar sem risco.
+- **Itens:** B-152, B-153
+- **Complexidade:** M
+- **Exclusões:** ações na sala de controle; página web; dados reais.
+- **Pré-requisitos:** 5D; 6F para chamados e integrações; B-151 para clientes.
+- **Risco e rollback:** ação real na demonstração; caminho bloqueado por teste.
+- **Cenários de teste:** rede e processos bloqueados, fonte parada e vários monitores.
+- **Resultado demonstrável:** demonstração completa sem nenhuma conexão externa.
+
 ## Fase 6
 
 ### 6A — Conectores principais
@@ -274,7 +284,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 6C — ITSM e canais
 - **Objetivo:** Chamado e aviso no lugar onde a equipe trabalha.
-- **Itens:** B-072, B-075, B-073, B-074, B-076, B-077
+- **Itens:** B-072, B-075, B-073, B-074, B-076, B-077, B-156
 - **Complexidade:** L
 - **Exclusões:** fechar alerta por ticket; criação sem confirmação.
 - **Pré-requisitos:** 2D; 6B; conta e licença autorizadas.
@@ -301,6 +311,36 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** nenhum no estudo.
 - **Cenários de teste:** fixture pública ou cedida.
 - **Resultado demonstrável:** parecer: adotar, adiar ou descartar.
+
+### 6F — Contrato ITSM e GLPI
+- **Objetivo:** Ligar alerta e chamado com segurança, começando pela leitura.
+- **Itens:** B-140, B-142, B-141, B-157
+- **Complexidade:** L
+- **Exclusões:** abertura, resolução e fechamento automáticos.
+- **Pré-requisitos:** 2D; 6B; versão do GLPI confirmada e instância de teste autorizada.
+- **Risco e rollback:** chamado duplicado; desligar mantém os vínculos.
+- **Cenários de teste:** resposta perdida, sessão expirada, permissão negada e estado desconhecido.
+- **Resultado demonstrável:** contrato aprovado, depois leitura e vínculo e, por fim, um chamado manual criado uma só vez.
+
+### 6G — Ciclo automático do chamado
+- **Objetivo:** Abrir, atualizar, resolver e reabrir por política.
+- **Itens:** B-143, B-144; parte do GLPI do B-074
+- **Complexidade:** L
+- **Exclusões:** ligar por padrão; fechar por falha do monitor ou recurso ausente.
+- **Pré-requisitos:** 6F com o gate do B-142 demonstrado; B-146 para as regras.
+- **Risco e rollback:** chamados em massa ou fechamento falso; simulação, teto e desligamento geral.
+- **Cenários de teste:** tempestade, fonte velha, reinício, reabertura recusada e alteração externa.
+- **Resultado demonstrável:** ciclo completo em laboratório, sem duplicata nem fechamento indevido.
+
+### 6H — Nagios XI
+- **Objetivo:** Ler o Nagios XI pela API dele.
+- **Itens:** B-147
+- **Complexidade:** L
+- **Exclusões:** mudar o conector do Nagios Core.
+- **Pré-requisitos:** 2B; instância de teste do XI.
+- **Risco e rollback:** regressão no Core; tipo de servidor separado.
+- **Cenários de teste:** respostas gravadas por versão, página parcial e chave inválida.
+- **Resultado demonstrável:** problemas do XI iguais aos da interface dele, só leitura primeiro.
 
 ## Fase 7
 
@@ -348,6 +388,16 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Resultado demonstrável:** hipótese com sinais e alternativas.
 - **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementado só o B-089. O B-085 espera histórico real suficiente.
 
+### 7E — Mapas importados e dependências nativas
+- **Objetivo:** Aproveitar mapas e relações que já existem.
+- **Itens:** B-148, B-150, B-149
+- **Complexidade:** L
+- **Exclusões:** executar conteúdo do arquivo; confirmar causa; OCR sem revisão.
+- **Pré-requisitos:** 7C; B-151; auditoria da dependência para o OCR.
+- **Risco e rollback:** arquivo hostil ou relação errada; remover a importação restaura o mapa.
+- **Cenários de teste:** SVG hostil, ciclo, relação velha e nomes repetidos.
+- **Resultado demonstrável:** mapa NagVis importado com estados atuais e pendências listadas.
+
 ## Fase 8
 
 ### 8A — Runbooks, simulação e aprovação
@@ -393,6 +443,16 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Cenários de teste:** feriado, lacuna, fuso e destinatário fora.
 - **Resultado demonstrável:** simulação local; uso compartilhado só depois de 10C.
 - **Autorização:** em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementados B-100 e B-101, só locais, o que conclui o pacote.
+
+### 8E — Triagem operacional e clientes
+- **Objetivo:** Mostrar em que etapa está cada problema, por cliente.
+- **Itens:** B-151, B-145, B-146; extensões de B-054, B-060 e B-099
+- **Complexidade:** L
+- **Exclusões:** mudar o monitor por mudança de etapa; prometer uso compartilhado.
+- **Pré-requisitos:** 5D; 7A; 8C.
+- **Risco e rollback:** confundir atendimento com estado técnico; tudo desligável, sem tocar no monitor.
+- **Cenários de teste:** nova ocorrência, reinício, colisão de clientes e conflito de regras.
+- **Resultado demonstrável:** fila por etapa e cliente, com tempos sem atendimento conferidos.
 
 ## Fase 9
 
@@ -451,7 +511,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 10B — Grafana, serviço e contêiner
 - **Objetivo:** Formas opcionais de execução.
-- **Itens:** B-124, B-125
+- **Itens:** B-124, B-125, B-154
 - **Complexidade:** L
 - **Exclusões:** tornar servidor obrigatório.
 - **Pré-requisitos:** 2D; 10A.
@@ -461,7 +521,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 10C — Centralização e multiusuário
 - **Objetivo:** Estado compartilhado com autoridade central.
-- **Itens:** B-126, B-127
+- **Itens:** B-126, B-155, B-127
 - **Complexidade:** L
 - **Exclusões:** SQLite em rede; publicação sem aprovação.
 - **Pré-requisitos:** 8C; 10A; demanda confirmada.

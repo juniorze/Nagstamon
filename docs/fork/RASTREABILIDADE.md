@@ -19,9 +19,9 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F08 | B-025 Encerramento com prazo global | 2C | IMPLEMENTADO | F22 é o mesmo encerramento |
 | F09 | B-029 Build Windows independente | 3B | PARCIAL |  |
 | F10 | B-078 SSO, OIDC e auxiliar de autenticação | 6D | PARCIAL | T25 acrescenta o contrato de autenticação |
-| F11 | B-032 Política de dependências | 3A | PROPOSTO |  |
+| F11 | B-032 Política de dependências | 3A | IMPLEMENTADO |  |
 | F12 | B-124 Grafana | 10B | PROPOSTO |  |
-| F13 | B-033 Promoção entre branches | 3A | PROPOSTO |  |
+| F13 | B-033 Promoção entre branches | 3A | PARCIAL |  |
 | F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
 | F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
@@ -161,6 +161,54 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | BR04 | B-129 Migração técnica do nome | BR-B | BLOQUEADO | plano em BR-B e execução em BR-C |
 | BR05 | B-130 Repositório e comunicação da marca | BR-C | BLOQUEADO |  |
 
+### NV — Benchmark complementar
+Catálogo complementar do dono, de 2026-12-17. A referência é um projeto externo de painel NOC, de código aberto; a identificação fica com o dono, fora do repositório. Foram lidos como texto o README, o histórico, a instalação, o backend, parte dos testes e, na página, o tratamento de mapas; nada foi executado nem copiado. *Extensão* não muda o estado do item existente; tudo aqui está PROPOSTO.
+
+| Origem | Item canônico | Pacote | Tipo | Observação |
+|---|---|---|---|---|
+| NV01 Fluxo operacional de atendimento | B-145 | 8E | Novo |  |
+| NV02 Visualizado sem ACK | B-145 | 8E | Novo | só por ação do operador |
+| NV03 Assumir atendimento | B-099, B-126 | 8E, 10C | Extensão | assumir já existe localmente; faltam equipe e conflito central |
+| NV04 Contadores por etapa | B-145 | 8E | Novo | exibidos no dashboard do B-060 |
+| NV05 Tempo sem atendimento | B-054 | 8E | Extensão | MTTA e MTTR já existem |
+| NV06 Retorno à fila | B-145 | 8E | Novo | ACK nunca removido sem autorização |
+| NV07 Regras globais de triagem | B-146 | 8E | Novo | filtros, snooze e automação já existem, separados |
+| NV08 Contrato genérico ITSM | B-140 | 6F | Novo | vale também para B-072 e B-073 |
+| NV09 GLPI | B-141 | 6F | Novo |  |
+| NV10 Abertura manual | B-141, B-072, B-073 | 6F, 6C | Novo + existente | o requisito já existia para Jira e ServiceNow |
+| NV11 Abertura automática | B-143 | 6G | Novo | desligada por padrão |
+| NV12 Visibilidade dos chamados | B-141, B-074 | 6F, 6C | Novo + extensão | no painel do B-042 |
+| NV13 Follow-ups automáticos | B-143 | 6G | Novo |  |
+| NV14 Resolução após recuperação estável | B-144 | 6G | Novo | apoia-se no B-024 |
+| NV15 Fechamento controlado | B-144 | 6G | Novo |  |
+| NV16 Reabertura | B-144 | 6G | Novo |  |
+| NV17 Novo chamado relacionado | B-144 | 6G | Novo |  |
+| NV18 Reconciliação externa | B-074 | 6C (GLPI antes do 6G) | Extensão | autoridade por campo já era critério |
+| NV19 Chamado inacessível ou removido | B-074 | 6C (GLPI antes do 6G) | Extensão |  |
+| NV20 Confirmação de escrita | B-142 | 6F | Novo | gate; mesma ideia do B-022 para monitores |
+| NV21 Idempotência ITSM | B-142 | 6F | Novo | gate; reúne NV20 |
+| NV22 Importação NagVis | B-148 | 7E | Novo |  |
+| NV23 Importação de diagramas | B-148 | 7E | Novo |  |
+| NV24 Associação de elementos | B-148 | 7E | Novo |  |
+| NV25 OCR opcional | B-149 | 7E | Novo | depende de auditoria da dependência |
+| NV26 Mapas aninhados | B-148, B-090 | 7E, 4C | Novo + extensão | mapa do B-094 preservado |
+| NV27 Dependências nativas | B-150 | 7E | Novo | alimenta B-083, B-087 e B-094 |
+| NV28 Identidade de cliente | B-151 | 8E | Novo | amplia o catálogo do B-091 |
+| NV29 Indicadores por cliente | B-060, B-126 | 8E, 10C | Extensão | isolamento só no modo central |
+| NV30 Control Room | B-152 | 5E | Novo |  |
+| NV31 SSE | B-154 | 10B | Novo | parte do B-123 |
+| NV32 Modo demonstração | B-153 | 5E | Novo |  |
+| NV33 Autenticação corporativa da plataforma | B-155 | 10C | Novo | B-078 trata dos monitores |
+| NV34 Nagios XI REST | B-147 | 6H | Novo | B-006 confere o conector atual |
+| NV35 Microsoft Graph | B-156 | 6C | Novo | complementa B-075, B-077 e B-078 |
+| NV36 Integration Health | B-157 | 6F | Novo | amplia B-027, B-028 e B-123 |
+
+**Cobertura:** 36 de 36, sem descarte: 18 itens novos (B-140 a B-157) e extensões em 13 itens existentes.
+
+**Duplicidades evitadas:** NV20 e NV21 são um só item, porque a releitura faz parte da idempotência. NV14 a NV17 são o mesmo ciclo. NV01, NV02, NV04 e NV06 são estados da mesma fila. NV22 a NV24 são uma só importação. NV03, NV05, NV18, NV19 e NV29 ampliam itens existentes, sem ID novo.
+
+**Conferidos, sem mudança de estado:** B-024, B-027, B-028, B-060, B-083, B-084, B-094, B-099, B-100, B-122 e B-123 estão IMPLEMENTADOS. B-078 está PARCIAL. B-072 a B-077, B-079, B-090 e B-126 estão PROPOSTOS.
+
 ### Itens sem origem no catálogo
 Vêm do roadmap anterior ou da inspeção do código: B-002 (Resultado confiável das ações), B-004 (Canal de segurança do fork), B-007 (Variáveis no tooltip de ações), B-013 (Telegram com bot real). B-133 (Limites de resposta e redirecionamentos) veio da conferência do B-001.
 
@@ -276,3 +324,7 @@ Vários forks não declaram uma licença reconhecida pelo GitHub; a licença pre
 | RM24 | Ollama: execução local | <https://docs.ollama.com/> | respondeu 403; A VERIFICAR |
 | RM25 | Kestra e n8n: workflows e integrações | <https://kestra.io/docs><br><https://docs.n8n.io/> | responde |
 | RM26 | Segurança, OWASP e cadeia de suprimentos | <https://owasp.org/><br><https://osv.dev/><br><https://github.com/pypa/pip-audit><br><https://cyclonedx.org/> | responde |
+| RM27 | Projeto externo de painel NOC: triagem, ciclo de chamados, mapas e saúde das integrações | identificação mantida pelo dono, fora do repositório | código lido em 2026-12-17; demonstração não aberta |
+| RM28 | GLPI: API antiga, API v2 e ciclo do chamado | <https://help.glpi-project.org/documentation/modules/configuration/general/api/api><br><https://help.glpi-project.org/documentation/modules/configuration/general/api/restful-api-v2><br><https://help.glpi-project.org/documentation/modules/assistance/tickets/ticketlifecycle> | lido em 2026-12-17 |
+| RM29 | NagVis: mapas e formato `.cfg` | <https://github.com/NagVis/nagvis> | só o estado do repositório; formato A VERIFICAR |
+| RM30 | Apache 2.0 e GPL: compatibilidade | <https://www.apache.org/licenses/GPL-compatibility> | lido em 2026-12-17 |

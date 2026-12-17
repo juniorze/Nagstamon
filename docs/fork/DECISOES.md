@@ -275,3 +275,14 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Paginação por posição:** o cursor guarda o último problema, não um número de linha, porque a lista muda a cada coleta.
 - **Alternativas recusadas:** Qt sem tela (`offscreen`), que ainda exigiria o Qt; framework web; porta fixa ou aberta para a rede.
 - **Consequência:** B-124 pode usar o token de leitura, e B-125 pode partir do modo sem janela. Acesso por outros computadores continua fora.
+
+## D36 — Benchmark complementar (2026-12-17)
+- **Contexto:** o dono pediu para estudar um projeto externo de painel NOC e registrar as melhorias NV01 a NV36 no roadmap, sem implementar.
+- **Decisão técnica de planejamento** (revisável pelo dono):
+  - **Três dimensões:** estado técnico, atendimento humano e chamado nunca se substituem. Reconhecer não é resolver, visualizar não é atender e fechar chamado não é recuperar.
+  - **Contrato antes do adaptador:** GLPI, Jira e ServiceNow seguem o B-140.
+  - **Gate de escrita:** o B-142 vem antes de qualquer escrita em ITSM, inclusive a criação manual.
+  - **Interface:** continua em Qt. Nada que funcione localmente espera página web ou servidor central.
+- **Não adotado da referência:** marcar como visto por tempo, tratar recurso ausente como recuperado, remover reconhecimento quando o chamado é fechado à mão, carregar OCR da internet e reenviar o estado inteiro a cada mudança.
+- **Licença:** a referência usa Apache 2.0; o Nagstamon é distribuído sob GPL v2, e os cabeçalhos conferidos dizem "ou posterior". Segundo a Apache, o código dela cabe em GPL v3, mas não em GPL v2. Por isso a implementação é independente, sem copiar código, e a licença do fork não muda. Como o PyQt6 é GPL v3, a combinação distribuída já segue a GPL v3 ([licenças](SEGURANCA.md#conferência-do-código-2026-12-14)), mas isso não dispensa a análise. Incorporar código exigiria análise jurídica, autorização do dono e os avisos legais. Isto não é parecer jurídico.
+- **Consequência:** pacotes novos 5E, 6F, 6G, 6H, 7E e 8E; itens novos em 6C, 10B e 10C. Nenhum está autorizado.

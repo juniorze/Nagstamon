@@ -35,6 +35,18 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 - Cookies `HttpOnly`, `Secure` e `SameSite`, proteção contra CSRF e validação no backend.
 - Nenhum token em `localStorage` ou `sessionStorage`, nem segredo em variável pública. Limpar dados transitórios.
 
+## ITSM e atendimento, se existirem
+- Falha, lacuna ou reinício do monitor e recurso ausente nunca resolvem nem fecham chamado.
+- Reconhecimento não é resolução, visualização não é atendimento e chamado encerrado não é recuperação técnica.
+- Escrita automática desligada por padrão, com política explícita, simulação, teto, limite de concorrência e desligamento geral.
+- Toda escrita tem identidade própria, releitura e reconciliação. Um só processo escreve até haver garantia contra efeitos duplicados.
+- Auditoria com operador, origem, horário, alvo e resultado.
+- No modo central, o isolamento entre clientes é conferido no backend em consulta, stream, exportação e ação. Nenhuma operação multiusuário usa SQLite exposto em rede.
+
+## Arquivos e textos de terceiros
+- Alertas, chamados, diagramas e documentos são entrada não confiável: escapar na saída e limitar tipo real, tamanho e dimensões.
+- SVG importado não executa script, evento nem CSS ativo e não carrega recurso externo.
+
 ## Dependências e CI
 - Inventário com procedência, licença compatível com a GPL v2 e CVEs (pip-audit, OSV ou ferramenta oficial em uso).
 - Versões fixadas conforme o projeto; atualizações pequenas e homologadas.
@@ -68,12 +80,12 @@ Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de
 | Aprovação presa à ação | atendido nos runbooks | B-108: uso único, 5 minutos, conferida no núcleo contra alvo, parâmetros, comando, script e estado; no encadeamento (B-109), uma por passo, com validade de até 65 minutos; regras automáticas não passam por ela |
 | Webhook de saída: TLS, assinatura, replay e segredo | atendido | B-010: só HTTPS fora do próprio computador, sem redirecionamento, HMAC opcional com horário, endereço e segredo no keyring; a resposta é ignorada |
 | `dry_run` de scripts | atendido | B-011: nada é iniciado; o geral prevalece sobre a regra |
-| Circuit breaker e idempotência | parcial | B-112 atendido, opcional por regra; falta B-028 |
+| Circuit breaker e idempotência | atendido | B-112, opcional por regra; B-022 e B-028 |
 | Downtime automático: escalada, fuso e escopo | atendido | B-005, B-021; limites no backlog |
 | Autenticação própria ou interface web | não se aplica | não existem |
-| Inventário de CVEs e licenças | parcial | conferido nesta data, sem rotina; política em B-032 |
-| Versões fixadas, SBOM e testes no CI | parcial | só o Qt está fixado; B-003, B-032 |
-| Canal próprio de segurança | parcial | `SECURITY.md` escrito; falta ativar e testar (B-004) |
+| Inventário de CVEs e licenças | parcial | CVEs conferidas a cada push e toda segunda-feira pelo job `audit` (B-032); licenças conferidas à mão em 2026-12-14 |
+| Versões fixadas, SBOM e testes no CI | parcial | versões em `windows-lock.txt` e suíte no CI (B-003, B-032); sem SBOM |
+| Canal próprio de segurança | parcial | `SECURITY.md` publicado, mas o formulário que ele indica está desativado no GitHub (conferido em 2026-12-17); falta o dono ativar e testar (B-004) |
 
 **Dependências:** os 56 pacotes do ambiente foram consultados no [OSV](https://osv.dev/). Só o `pip` 26.1.2 apareceu (GHSA-qwm4-qh6w-59xr, PYSEC-2026-3721). Ele é ferramenta de instalação, não é usado pelo aplicativo; a mitigação é atualizá-lo no ambiente. O risco residual são falhas ainda não publicadas e versões diferentes no build.
 
