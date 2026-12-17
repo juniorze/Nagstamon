@@ -19,6 +19,7 @@ from os import sep
 
 from Nagstamon.alert_search import split_words
 from Nagstamon.config import AppInfo, conf, RESOURCES
+from Nagstamon.helpers import webbrowser_open
 from Nagstamon.qui.constants import SPACE
 from Nagstamon.qui.globals import app
 from Nagstamon.qui.qt import (QAction,
@@ -88,6 +89,9 @@ class TopArea(QWidget):
         # top button box
         self.logo = NagstamonLogo(self.icons['nagstamon_logo_toparea'], width=150, height=42, parent=self)
         self.label_version = DraggableLabel(text=f'Fork · {AppInfo.VERSION}', parent=self)
+        self.label_author = QLabel(f'by: <a href="{AppInfo.FORK_REPOSITORY}">{AppInfo.FORK_AUTHOR}</a>', self)
+        self.label_author.setToolTip(AppInfo.FORK_REPOSITORY)
+        self.label_author.linkActivated.connect(lambda url: webbrowser_open(url))
         self.label_empty_space = DraggableLabel(text='', parent=self)
         self.label_empty_space.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Ignored)
         self.combobox_servers = ComboBoxServers(parent=self)
@@ -107,6 +111,10 @@ class TopArea(QWidget):
         self.button_snoozed = Button('', parent=self)
         self.button_snoozed.setToolTip('Show the snoozed alerts and bring them back')
         self.button_snoozed.hide()
+        # tells about a storm of alerts
+        self.button_storm = Button('', parent=self)
+        self.button_storm.setToolTip('Many new alerts of the same system, show the incidents')
+        self.button_storm.hide()
         self.button_details = Button("Details", parent=self)
         self.button_details.setCheckable(True)
         self.button_details.setChecked(conf.details_panel is True)
@@ -152,10 +160,12 @@ class TopArea(QWidget):
 
         self.hbox.addWidget(self.logo)
         self.hbox.addWidget(self.label_version)
+        self.hbox.addWidget(self.label_author)
         self.hbox.addWidget(self.search)
         self.hbox.addWidget(self.search_count)
         self.hbox.addWidget(self.button_favorites)
         self.hbox.addWidget(self.button_snoozed)
+        self.hbox.addWidget(self.button_storm)
         self.hbox.addWidget(self.label_empty_space)
         self.hbox.addWidget(self.button_workspaces)
         self.hbox.addWidget(self.combobox_servers)
@@ -180,9 +190,9 @@ class TopArea(QWidget):
 
     def fit(self):
         """
-        a narrow window rather does without version and logo than without buttons - a popup gets as wide as needed
+        a narrow window rather does without author, version and logo than without buttons - a popup gets as wide as needed
         """
-        optional = self.label_version, self.logo
+        optional = self.label_author, self.label_version, self.logo
         for widget in optional:
             widget.show()
         if conf.windowed or conf.fullscreen:
@@ -208,6 +218,12 @@ class TopArea(QWidget):
         """
         self.search_count.setText(f'{found} of {total}, {total - found} hidden' if self.search_words else '')
         self.search_count.setVisible(bool(self.search_words))
+        self.fit()
+
+    def show_storms(self, storms):
+        self.button_storm.setText(f'⚠ Storm: {storms[0]["scope"]}' + (
+            f' and {len(storms) - 1} more' if len(storms) > 1 else '') if storms else '')
+        self.button_storm.setVisible(bool(storms))
         self.fit()
 
     def show_snoozed_count(self, number):

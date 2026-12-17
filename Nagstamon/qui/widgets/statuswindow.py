@@ -37,6 +37,7 @@ from Nagstamon.custom_actions import event_command
 from Nagstamon.helpers import (STATES,
                                STATES_SOUND)
 from Nagstamon.log_sanitizer import print_exc
+from Nagstamon.incidents import get_incidents
 from Nagstamon.qui.constants import DUMMY_COLUMN, WINDOW_FLAGS
 from Nagstamon.qui.globals import (dbus_connection,
                                    statuswindow_properties)
@@ -316,6 +317,8 @@ class StatusWindow(QWidget):
         # alerts hidden for a while
         self.toparea.button_snoozed.clicked.connect(self.hide_window)
         self.toparea.button_snoozed.clicked.connect(self.injected_dialogs.snoozed.show)
+        self.toparea.button_storm.clicked.connect(self.hide_window)
+        self.toparea.button_storm.clicked.connect(self.injected_dialogs.incidents.show_all)
         self.injected_dialogs.snooze.changed.connect(self.show_snoozed_count)
         self.injected_dialogs.snoozed.changed.connect(self.show_snoozed_count)
 
@@ -1423,6 +1426,7 @@ class StatusWindow(QWidget):
         number = count_snoozed()
         self.toparea.show_snoozed_count(number)
         self.label_all_ok.show_snoozed_count(number)
+        self.toparea.show_storms(get_incidents(conf.configdir).storms() if conf.incidents_enabled is True else [])
 
     @Slot(bool)
     def show_details(self, visible):

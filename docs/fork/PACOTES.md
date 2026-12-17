@@ -313,7 +313,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** cadastro errado; tags e catálogo não alteram o monitor.
 - **Cenários de teste:** apelido repetido, colisão de tag e ambientes distintos.
 - **Resultado demonstrável:** um sistema ligado a dois monitores.
-- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; só o B-088 foi implementado.
+- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; só o B-088 foi implementado. Em 2026-12-17 pediu o máximo possível, nas mesmas condições: implementados B-091 e B-093, o que conclui o pacote.
 
 ### 7B — Deduplicação e correlação
 - **Objetivo:** Agrupar por regra explicável e reversível.
@@ -324,6 +324,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** associação errada; desfazer ou desligar o agrupamento.
 - **Cenários de teste:** replay, ordem trocada, rajada e produção contra homologação.
 - **Resultado demonstrável:** incidente com motivo e originais.
+- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-083, B-084 e B-086.
 
 ### 7C — Contexto, topologia e impacto
 - **Objetivo:** Relacionar mudanças, dependências e processos.
@@ -334,6 +335,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** inibição indevida; regra com prazo e anulação.
 - **Cenários de teste:** ciclo, nó ausente, janela no limite e fonte velha.
 - **Resultado demonstrável:** GMUD ou deploy indicado como coincidência, com evidência.
+- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-087, B-095, B-097 e B-098; B-094 parcial. Faltam B-092 (CMDB) e B-096 (depende do B-070).
 
 ### 7D — Causa provável e semelhantes
 - **Objetivo:** Sugerir hipóteses com evidência.
@@ -344,6 +346,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** confiança indevida; hipótese rotulada e corrigível.
 - **Cenários de teste:** causa conhecida, ambígua e ausente.
 - **Resultado demonstrável:** hipótese com sinais e alternativas.
+- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementado só o B-089. O B-085 espera histórico real suficiente.
 
 ## Fase 8
 
@@ -378,7 +381,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** parecer compartilhado; aviso de modo local.
 - **Cenários de teste:** reinício, versão do checklist e conteúdo sensível.
 - **Resultado demonstrável:** passagem de turno exportada com as pendências.
-- **Autorização:** em 2026-12-16 o dono pediu as próximas atividades já definidas que não dependessem dele; implementados B-099 e B-102. Faltam B-103, B-104 e B-105.
+- **Autorização:** em 2026-12-16 o dono pediu as próximas atividades já definidas que não dependessem dele; implementados B-099 e B-102. Em 2026-12-17, nas mesmas condições, B-103, B-104 e B-105, o que conclui o pacote.
 
 ### 8D — Plantão e escalonamento
 - **Objetivo:** Avisar a pessoa certa no prazo.

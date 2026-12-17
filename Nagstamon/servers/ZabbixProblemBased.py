@@ -15,7 +15,7 @@ from Nagstamon.log_sanitizer import SanitizingFilter
 from Nagstamon.objects import GenericHost, GenericService, Result
 from Nagstamon.servers.Generic import BearerAuth, GenericServer, TLS_ERRORS
 from Nagstamon.zabbix_api import (chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
-                                  is_older)
+                                  is_older, read_tags, wanted_tags)
 
 class ZabbixLightApi():
 
@@ -238,7 +238,8 @@ class ZabbixProblemBasedServer(GenericServer):
                                                                                      'ipmi_available', 'ipmi_error', 'ipmi_errors_from',
                                                                                      'jmx_available', 'jmx_error', 'jmx_errors_from',
                                                                                      'snmp_available', 'snmp_error', 'snmp_errors_from'],
-                                                                     'selectItems': ['key_', 'lastclock']}):
+                                                                     'selectItems': ['key_', 'lastclock'],
+                                                                     **wanted_tags()}):
                     triggers[trigger['triggerid']] = trigger
 
             #new api shows host interfaces status in hostinterfaces object
@@ -313,6 +314,7 @@ class ZabbixProblemBasedServer(GenericServer):
                 items = trigger['items']
                 self.new_hosts[host_id].services[service_id] = GenericService()
                 self.new_hosts[host_id].services[service_id].eventid = service_id
+                self.new_hosts[host_id].services[service_id].native_tags = read_tags(trigger)
                 self.new_hosts[host_id].services[service_id].host = trigger['hosts'][0]['name']
                 self.new_hosts[host_id].services[service_id].status = self.statemap.get(problem['severity'], problem['severity'])
                 self.new_hosts[host_id].services[service_id].duration = human_readable_duration_from_timestamp(problem['clock'])

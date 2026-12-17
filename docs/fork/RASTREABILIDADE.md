@@ -41,13 +41,13 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 ### B — Benchmark
 | Origem | Item canônico | Fase | Estado | Observação |
 |---|---|---|---|---|
-| B01 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO | T26 detalha o motor |
-| B02 | B-084 Deduplicação por ciclo de vida | 7B | PROPOSTO |  |
+| B01 | B-083 Motor de incidentes e correlação | 7B | IMPLEMENTADO | T26 detalha o motor |
+| B02 | B-084 Deduplicação por ciclo de vida | 7B | IMPLEMENTADO |  |
 | B03 | B-085 Hipóteses de causa raiz | 7D | PROPOSTO |  |
-| B04 | B-086 Detecção de tempestade de alertas | 7B | PROPOSTO |  |
-| B05 | B-087 Inibição por dependência | 7C | PROPOSTO |  |
+| B04 | B-086 Detecção de tempestade de alertas | 7B | IMPLEMENTADO |  |
+| B05 | B-087 Inibição por dependência | 7C | IMPLEMENTADO |  |
 | B06 | B-088 Detecção própria de flapping | 7A | IMPLEMENTADO |  |
-| B07 | B-089 Incidentes semelhantes | 7D | PROPOSTO |  |
+| B07 | B-089 Incidentes semelhantes | 7D | IMPLEMENTADO |  |
 | B08 | B-037 Pesquisa global | 4A | IMPLEMENTADO |  |
 | B09 | B-038 Filtros favoritos | 4B | IMPLEMENTADO |  |
 | B10 | B-039 Workspaces locais | 4B | IMPLEMENTADO |  |
@@ -76,18 +76,18 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B33 | B-100 Escalonamento N1, N2 e N3 | 8D | PROPOSTO |  |
 | B34 | B-101 Plantão | 8D | PROPOSTO |  |
 | B35 | B-102 Passagem de turno | 8C | IMPLEMENTADO |  |
-| B36 | B-103 Checklist por tipo de incidente | 8C | PROPOSTO |  |
-| B37 | B-104 Pós-incidente | 8C | PROPOSTO |  |
-| B38 | B-105 Comunicado de indisponibilidade | 8C | PROPOSTO |  |
+| B36 | B-103 Checklist por tipo de incidente | 8C | IMPLEMENTADO |  |
+| B37 | B-104 Pós-incidente | 8C | IMPLEMENTADO |  |
+| B38 | B-105 Comunicado de indisponibilidade | 8C | IMPLEMENTADO |  |
 | B39 | B-127 Status page | 10C | PROPOSTO |  |
-| B40 | B-091 Catálogo de sistemas | 7A | PROPOSTO |  |
+| B40 | B-091 Catálogo de sistemas | 7A | IMPLEMENTADO |  |
 | B41 | B-092 Consulta à CMDB | 7C | PROPOSTO |  |
-| B42 | B-093 Tags locais e nativas | 7A | PROPOSTO |  |
-| B43 | B-094 Mapa de dependências | 7C | PROPOSTO |  |
-| B44 | B-095 Correlação com GMUD | 7C | PROPOSTO |  |
+| B42 | B-093 Tags locais e nativas | 7A | IMPLEMENTADO |  |
+| B43 | B-094 Mapa de dependências | 7C | PARCIAL |  |
+| B44 | B-095 Correlação com GMUD | 7C | IMPLEMENTADO |  |
 | B45 | B-096 Correlação com deploys | 7C | PROPOSTO |  |
-| B46 | B-097 Impacto de negócio | 7C | PROPOSTO |  |
-| B47 | B-098 Contatos por serviço | 7C | PROPOSTO |  |
+| B46 | B-097 Impacto de negócio | 7C | IMPLEMENTADO |  |
+| B47 | B-098 Contatos por serviço | 7C | IMPLEMENTADO |  |
 | B48 | B-106 Biblioteca de runbooks | 8A | PROPOSTO |  |
 | B49 | B-107 Editor visual de regras | 8A | PROPOSTO |  |
 | B50 | B-108 Aprovação vinculada à ação | 8A | PROPOSTO |  |
@@ -140,7 +140,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T23 | B-010 Webhook de transições | 6B | IMPLEMENTADO |  |
 | T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
 | T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
-| T26 | B-083 Motor de incidentes e correlação | 7B | PROPOSTO |  |
+| T26 | B-083 Motor de incidentes e correlação | 7B | IMPLEMENTADO |  |
 | T27 | B-011 `dry_run` nas regras de automação | 8A | IMPLEMENTADO |  |
 | T28 | B-115 Diagnóstico somente leitura | 8A | PROPOSTO |  |
 | T29 | B-120 Modelos locais e provedores externos | 9A | PROPOSTO | entregue em duas partes |

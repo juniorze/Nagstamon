@@ -2,6 +2,19 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-17
+
+- **Autor na barra superior:** `by: José Wilson` antes da pesquisa, com link para o repositório do fork. Some primeiro quando a janela é estreita.
+- **Sistemas e incidentes (B-083, B-084, B-086, B-087, B-089, B-091, B-093 a B-095, B-097, B-098, B-103 a B-105):**
+  - **Catálogo:** janela *Systems* com sistemas, ambientes, donos, tags, processos, dependências, contatos, mudanças e checklists; importa e exporta JSON. A aba *Check* mostra conflitos e alertas sem sistema.
+  - **Incidentes:** janela *Incidents* junta alertas do mesmo sistema, de vários monitores, e diz o motivo. Dá para unir, separar, marcar em tratamento e fechar. As tabelas de alertas não mudam.
+  - **Contexto:** contatos, dependências, processos afetados, mudanças no mesmo horário e incidentes parecidos.
+  - **Tempestade e espera pela causa:** avisos de Telegram e webhook são agrupados, ou esperam até 1 hora quando o sistema do qual dependem não funciona. Desligados por padrão; P1 nunca espera.
+  - **Documentos:** checklist com evidência, revisão pós-incidente com versões e comunicado que só sai depois de aprovado.
+  - **Colunas:** *System* e *Tags*, ocultas. Com *Tags* visível, a consulta `trigger.get` do Zabbix pede também as tags.
+  - **Tema NOC:** caixas de seleção dentro de tabelas ganham borda; desmarcadas, não apareciam.
+  - **Validação:** suíte completa (1339 aprovados, 1 pulado). Capturas nos temas NOC e clássico. Não executados: teste manual do dono, Telegram e monitores reais.
+
 ## 2026-12-16
 
 - **Entregas, responsável e passagem de turno (B-010, B-066 a B-068, B-099, B-102):**

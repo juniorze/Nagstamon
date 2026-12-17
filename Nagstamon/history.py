@@ -624,6 +624,15 @@ class History:
         incident = read_incident(rows[0])
         return incident, self.events(incident['id'])
 
+    def events_around(self, monitor, host, service, started, tolerance=GAP_SECONDS):
+        """
+        events of the incident of an alert which began at about this time
+        """
+        rows = self.read('SELECT id FROM incidents WHERE monitor = ? AND host = ? AND service = ? AND '
+                         'abs(started - ?) <= ? ORDER BY abs(started - ?) LIMIT 1',
+                         (monitor, host, service, started, tolerance, started))
+        return self.events(rows[0][0]) if rows else []
+
     def events(self, identifier):
         return [dict(zip(EVENT, row)) for row in
                 self.read(f'SELECT {", ".join(EVENT)} FROM events WHERE incident = ? ORDER BY number', (identifier,))]

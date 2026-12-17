@@ -223,3 +223,15 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Passagem de turno:** guardada em `handovers.json` (200 últimas), para a próxima começar do que foi combinado. Comentários das ações não entram no arquivo exportado.
 - **Alternativas recusadas:** vários destinos de webhook com o mesmo segredo; repetir também a notificação da área de trabalho; gravar o responsável no monitor como comentário.
 - **Consequência:** B-072 a B-077 e B-100 podem usar a mesma fila.
+
+## D32 — Sistemas e incidentes (2026-12-17)
+- **Contexto:** o dono pediu o máximo de demandas que não dependessem dele. As escolhas abaixo são conservadoras, feitas sem consulta, e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Catálogo:** um arquivo, `catalog.json`, validado inteiro antes de gravar. Conflito deixa o alerta sem sistema, porque a associação errada é pior que nenhuma. Contatos e donos ficam fora da exportação.
+  - **Incidente:** uma só regra, o mesmo sistema com início próximo (15 minutos por padrão). Nada é deduzido por texto parecido. Coleta com falha nunca encerra incidente, e fechar não avisa o monitor.
+  - **Estado próprio:** `incidents.json` (500 últimos), separado do histórico, que pode estar desligado. A comparação de coletas é a mesma.
+  - **Espera pela causa:** só dependência verificada, do mesmo ambiente e com dado recente. Em dependência circular ninguém espera. Tabelas, sons e notificações da área de trabalho não mudam.
+  - **Tempestade:** conta alertas novos por sistema em 5 minutos; o que existia na primeira coleta não conta.
+  - **Comunicado:** os textos-modelo são em inglês, como a interface, e editáveis antes da aprovação.
+- **Alternativas recusadas:** agrupar por semelhança de texto; esconder alertas secundários da tabela; usar as tags nas regras de prioridade, o que mudaria a prioridade de quem já as usa.
+- **Consequência:** B-085, B-092, B-096 e B-101 podem partir do catálogo. A visualização do mapa (B-094) e os modelos de texto em português dependem de escolha do dono.

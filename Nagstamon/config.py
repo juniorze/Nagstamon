@@ -142,6 +142,7 @@ class AppInfo:
     DISPLAY_NAME = 'Nagstamon Fork'
     VERSION = '3.19-20261111'
     WEBSITE = 'https://nagstamon.de'
+    FORK_AUTHOR = 'José Wilson'
     FORK_REPOSITORY = 'https://github.com/juniorze/Nagstamon'
     UPSTREAM_REPOSITORY = 'https://github.com/HenriWahl/Nagstamon'
     COPYRIGHT = '©2008-2026 Henri Wahl et al.'
@@ -383,6 +384,11 @@ class Config:
         self.delivery_minutes = 60
         self.notify_group_seconds = 0
         self.reminder_rules = ''
+        # systems of the catalog and what is made out of them
+        self.incidents_enabled = False
+        self.incident_minutes = 15
+        self.storm_alerts = 0
+        self.inhibit_enabled = False
         self.automatic_downtime_rule = '{}'
         # heartbeat.json for an external monitor, see Nagstamon/health.py
         self.heartbeat_file = False

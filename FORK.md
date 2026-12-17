@@ -87,6 +87,7 @@ Para toda implementação futura:
 | Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*`; token e demais segredos avulsos em `SECRETS` de `config.py` |
 | Entregas, webhook e lembretes | `Nagstamon/deliveries.py` (fila), `webhook.py`, `notifier.py` (o que é contado), `qui/dialogs/deliveries.py`. Todo aviso externo novo passa pela fila; comando para monitor, nunca |
+| Sistemas e incidentes | `Nagstamon/catalog.py`, `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |
 | Detalhes e mensagens longas | `qui/widgets/details.py`, `Nagstamon/alert_text.py`; ações do menu, do painel e dos atalhos saem de `get_actions()` em `qui/widgets/treeview.py` |

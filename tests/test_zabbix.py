@@ -303,3 +303,17 @@ def test_big_lists_are_not_asked_at_once(monkeypatch):
     assert zabbix_api.get_problems(
         lambda method, params: [entry for entry in known if int(entry['eventid']) >= int(params.get('eventid_from', 0))]
         [:params['limit']], {}) == known
+
+
+@pytest.mark.parametrize('kind', ('Zabbix', 'ZabbixProblemBased'))
+def test_tags_are_only_asked_for_if_shown(web, monkeypatch, kind):
+    from Nagstamon.config import conf
+    seen, tagged = [], {**trigger(1), 'tags': [{'tag': 'team', 'value': 'db'}, {'tag': 'web', 'value': ''}]}
+    server = make_server(web(fake([tagged], [problem(91)], seen=seen)).url, kind)
+    server.get_status()
+    assert not any('selectTags' in params for _, params in seen)
+    monkeypatch.setattr(conf, 'table_columns', 'host,tags')
+    server.get_status()
+    item, = services(server)
+    assert item.native_tags == ('zabbix:team=db', 'zabbix:web')
+    assert any('selectTags' in params for method, params in seen if method == 'trigger.get')

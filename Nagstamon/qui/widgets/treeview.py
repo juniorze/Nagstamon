@@ -25,6 +25,7 @@ from sys import stdout
 from Nagstamon.alert_marks import get_marks
 from Nagstamon.alert_ranking import NOT_RANKED, Ranking
 from Nagstamon.alert_text import message_lines, wrap
+from Nagstamon.catalog import describe, load, make_tags
 from Nagstamon.comments import latest_comment
 from Nagstamon.config import conf
 from Nagstamon.custom_actions import fill
@@ -45,6 +46,8 @@ from Nagstamon.qui.constants import (COLORS,
                                      ROW_PINNED,
                                      ROW_REASON,
                                      RESPONSIBLE_COLUMN,
+                                     SYSTEM_COLUMN,
+                                     TAGS_COLUMN,
                                      SLA_COLUMN,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
@@ -561,6 +564,7 @@ class TreeView(QTreeView):
 
         self.parent_statuswindow.injected_dialogs.priority.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.responsible.changed.connect(self.worker.update_ranking)
+        self.parent_statuswindow.injected_dialogs.systems.changed.connect(self.worker.update_ranking)
         # connect signals for showing comments
         self.get_comments.connect(self.worker.get_comments)
         self.worker.comments_available.connect(self.parent_statuswindow.injected_dialogs.comments.show_comments)
@@ -1051,6 +1055,8 @@ class TreeView(QTreeView):
                    ('priority', 'Priority...', self.action_priority, is_shown(conf.table_columns, 'priority')),
                    ('responsible', 'Responsible...', self.action_responsible,
                     is_shown(conf.table_columns, 'responsible')),
+                   ('incident', 'Incident...', self.action_incident,
+                    conf.incidents_enabled is True and count == 1),
                    ('pin', 'Unpin' if self.are_pinned(alerts) else 'Pin', self.action_pin, True))
         return [(key, text, method) for key, text, method, possible in actions if possible and count > 0]
 
@@ -1202,6 +1208,13 @@ class TreeView(QTreeView):
             dialog = self.parent_statuswindow.injected_dialogs.responsible
             dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
             dialog.show()
+
+    @action_response_decorator
+    def action_incident(self):
+        row = next((index.row() for index in self.selectedIndexes()), None)
+        if row is not None:
+            self.parent_statuswindow.injected_dialogs.incidents.show_alert(self.server.name,
+                                                                           *self.model().get_alert(row))
 
     @action_response_decorator
     def action_snooze(self):
@@ -1752,6 +1765,9 @@ class TreeView(QTreeView):
             show_priority = is_shown(conf.table_columns, 'priority')
             show_sla = is_shown(conf.table_columns, 'sla')
             show_responsible = is_shown(conf.table_columns, 'responsible')
+            show_system = is_shown(conf.table_columns, 'system')
+            show_tags = is_shown(conf.table_columns, 'tags')
+            catalog = load(conf.configdir) if show_system or show_tags else None
             marks = get_marks(conf.configdir)
             rank = Ranking(conf) if show_priority or show_sla else None
 
@@ -1804,6 +1820,15 @@ class TreeView(QTreeView):
                             if show_responsible:
                                 self.data_array[-1][RESPONSIBLE_COLUMN] = marks.get_responsible(
                                     self.server.name, self.data_array[-1][0], self.data_array[-1][2])
+                            if catalog:
+                                system, problem = catalog.find(self.server.name, self.data_array[-1][0],
+                                                               self.data_array[-1][2])
+                                if show_system:
+                                    self.data_array[-1][SYSTEM_COLUMN] = describe(system) if system else \
+                                        '? several' if problem else ''
+                                if show_tags:
+                                    self.data_array[-1][TAGS_COLUMN] = ', '.join(
+                                        make_tags(system, item.groups, item.native_tags))
                             self.data_array[-1].extend((ranked.remaining, ranked.reason))
 
                             # check if hosts and services flags should be shown

@@ -44,6 +44,7 @@ from Nagstamon.cookies import (cookie_data_to_jar,
                                load_cookies)
 
 from Nagstamon.history import GAP_SECONDS, get_history
+from Nagstamon.incidents import get_incidents
 from Nagstamon import notifier
 from Nagstamon.status_files import update_status_files
 from Nagstamon.http_session import (MonitorSession,
@@ -1861,6 +1862,13 @@ class GenericServer:
             self.error(sys.exc_info())
 
         self.update_files()
+
+        # decides which notifications wait for their cause
+        try:
+            if conf.incidents_enabled is True:
+                get_incidents(conf.configdir).observe(self.name, self.new_hosts, conf)
+        except Exception:
+            self.error(sys.exc_info())
 
         try:
             notifier.observe(self.name, self.new_hosts, conf)

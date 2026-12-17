@@ -128,12 +128,12 @@ QPushButton:focus, QPushButton:default {{ border-color: {FOCUS}; }}
 QPushButton:pressed, QPushButton:checked {{ background-color: {HIGHLIGHT}; }}
 QPushButton:disabled {{ color: {TEXT_MUTED}; }}
 
-QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator, QListWidget::indicator {{
+QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator, QListWidget::indicator, QTableWidget::indicator {{
     width: 13px; height: 13px; border: 1px solid {CONTROL_BORDER}; background-color: {WINDOW}; }}
-QCheckBox::indicator, QGroupBox::indicator, QListWidget::indicator {{ border-radius: 2px; }}
+QCheckBox::indicator, QGroupBox::indicator, QListWidget::indicator, QTableWidget::indicator {{ border-radius: 2px; }}
 QRadioButton::indicator {{ border-radius: 7px; }}
 QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {CONTROL_BORDER_HOVER}; }}
-QCheckBox::indicator:checked, QGroupBox::indicator:checked, QListWidget::indicator:checked {{ background-color: {FOCUS}; border-color: {FOCUS};
+QCheckBox::indicator:checked, QGroupBox::indicator:checked, QListWidget::indicator:checked, QTableWidget::indicator:checked {{ background-color: {FOCUS}; border-color: {FOCUS};
     image: url({icon['check']}); }}
 QRadioButton::indicator:checked {{ background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
     stop:0 {FOCUS}, stop:0.45 {FOCUS}, stop:0.55 {WINDOW}, stop:1 {WINDOW}); border-color: {FOCUS}; }}

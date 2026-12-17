@@ -1362,7 +1362,7 @@ Fase 6E · P3 · L · A VERIFICAR
 ## Fase 7A — Normalização, catálogo e tags
 
 ### B-091 — Catálogo de sistemas
-Fase 7A · P1 · L · PROPOSTO
+Fase 7A · P1 · L · IMPLEMENTADO
 - **Problema:** cada monitor usa nomes próprios.
 - **Comportamento esperado:** entidade com ID, apelidos, ambiente, criticidade e donos, ligada a vários monitores.
 - **Limites:** ambientes não se cruzam.
@@ -1372,11 +1372,11 @@ Fase 7A · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; cadastro desatualizado.
 - **Aceite:** conflito e item não mapeado ficam visíveis.
 - **Testes futuros:** importação válida, inválida e com apelido repetido.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `catalog.py`, `qui/dialogs/systems.py` e `catalog.json`; `tests/test_catalog.py` e `tests/test_incidents_window.py`. Alerta que serve a vários sistemas não pertence a nenhum, e aparece na aba *Check* com os não mapeados.
 - **Origem:** B40 · Estudo: RM07, RM11
 
 ### B-093 — Tags locais e nativas
-Fase 7A · P1 · M · PROPOSTO
+Fase 7A · P1 · M · IMPLEMENTADO
 - **Problema:** não há classificação comum entre monitores.
 - **Comportamento esperado:** tags por origem, com prefixo, usadas em regras e filtros.
 - **Limites:** tag local não altera o monitor.
@@ -1386,7 +1386,7 @@ Fase 7A · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** nomes iguais de origens diferentes não colidem.
 - **Testes futuros:** colisão, remoção e filtro combinado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** colunas *System* e *Tags*, ocultas por padrão, e `make_tags()` em `catalog.py`; prefixos `local:`, `group:` e `zabbix:`. Filtro pela pesquisa. Nas regras, por enquanto só os checklists e os incidentes semelhantes usam tags.
 - **Origem:** B42 · Estudo: RM01, RM04
 
 ### B-088 — Detecção própria de flapping
@@ -1407,7 +1407,7 @@ Fase 7A · P2 · M · IMPLEMENTADO
 ## Fase 7B — Deduplicação e correlação
 
 ### B-083 — Motor de incidentes e correlação
-Fase 7B · P1 · L · PROPOSTO
+Fase 7B · P1 · L · IMPLEMENTADO
 - **Problema:** sinais do mesmo problema aparecem soltos entre monitores.
 - **Comportamento esperado:** agrupar por identidade mapeada, ambiente, janela e regras explicáveis, com ciclo de vida e união ou separação manual.
 - **Limites:** o monitor continua sendo a autoridade do estado técnico; produção não se mistura a homologação sem regra.
@@ -1417,12 +1417,12 @@ Fase 7B · P1 · L · PROPOSTO
 - **Risco de regressão:** alto; associação errada.
 - **Aceite:** mostra motivo e originais; agrupamento reversível; replay não altera o resultado.
 - **Testes futuros:** fixtures de vários monitores, fora de ordem e concorrentes.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `incidents.py`, `qui/dialogs/incidents.py` e `incidents.json`; desligado por padrão. Uma regra: mesmo sistema, e portanto mesmo ambiente, com início próximo. Mostra o motivo; permite unir e separar. Só entram alertas de sistemas do catálogo.
 - **Auditoria de cobertura:** ciclo: novo, aberto, reconhecido, em tratamento, resolvido e fechado, conforme política. Configuração de regras versionada. Nunca encerra por lacuna de coleta.
 - **Origem:** B01, T26 · Estudo: RM01, RM04, RM07
 
 ### B-084 — Deduplicação por ciclo de vida
-Fase 7B · P1 · M · PROPOSTO
+Fase 7B · P1 · M · IMPLEMENTADO
 - **Problema:** repetição pode virar alerta novo.
 - **Comportamento esperado:** repetição atualiza a última observação e o contador; retorno após resolução é ocorrência nova.
 - **Limites:** texto sozinho não define identidade.
@@ -1432,11 +1432,11 @@ Fase 7B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** replay idempotente; serviços diferentes não se fundem.
 - **Testes futuros:** repetição, revisão e retorno.
-- **Evidência:** contagem atual por monitor, host, serviço e estado em `alert_occurrences.py`.
+- **Evidência:** `incidents.py`, sobre a mesma comparação do histórico: repetição só conta, retorno é ocorrência nova; `tests/test_incidents.py`.
 - **Origem:** B02 · Estudo: RM01, RM03
 
 ### B-086 — Detecção de tempestade de alertas
-Fase 7B · P1 · M · PROPOSTO
+Fase 7B · P1 · M · IMPLEMENTADO
 - **Problema:** volume anormal esconde o que importa.
 - **Comportamento esperado:** detectar por ambiente e serviço, com limite e histerese, e consolidar o aviso.
 - **Limites:** crítico de prioridade P1 nunca some.
@@ -1446,13 +1446,13 @@ Fase 7B · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** entra e sai do estado sem oscilar.
 - **Testes futuros:** rajada, retorno e oscilação no limite.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `count_storms()` em `incidents.py` e aviso na barra superior; entra no limite e sai na metade dele. Agrupa mensagens de Telegram e webhook, exceto P1. Desligado por padrão.
 - **Origem:** B04 · Estudo: RM03, RM04
 
 ## Fase 7C — Contexto, topologia e impacto
 
 ### B-095 — Correlação com GMUD
-Fase 7C · P1 · M · PROPOSTO
+Fase 7C · P1 · M · IMPLEMENTADO
 - **Problema:** não se vê que um alerta começou durante uma mudança.
 - **Comportamento esperado:** associar por horário, escopo e componente, incluindo mudanças recentes.
 - **Limites:** não é o downtime por GMUD; coincidência não é causa.
@@ -1462,11 +1462,11 @@ Fase 7C · P1 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** mostra evidência e janela; crítico continua visível.
 - **Testes futuros:** dentro, fora e no limite da janela.
-- **Evidência:** os cadastros atuais de GMUD só controlam downtime.
+- **Evidência:** `find_changes()` em `incidents.py`: mudanças cadastradas em *Systems* e GMUDs ativas, até 2 horas depois do fim, sempre como coincidência.
 - **Origem:** B44 · Estudo: RM04, RM07
 
 ### B-087 — Inibição por dependência
-Fase 7C · P2 · M · PROPOSTO
+Fase 7C · P2 · M · IMPLEMENTADO
 - **Problema:** sintomas geram avisos junto com a causa.
 - **Comportamento esperado:** suprimir a notificação secundária por regra, com motivo, prazo e anulação.
 - **Limites:** não apaga evento nem cria downtime.
@@ -1476,7 +1476,7 @@ Fase 7C · P2 · M · PROPOSTO
 - **Risco de regressão:** alto; supressão indevida.
 - **Aceite:** agravamento ou fim da causa reavalia; modo desligado disponível.
 - **Testes futuros:** causa resolvida, expirada e regra incorreta.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `inhibit()` em `incidents.py`, desligado por padrão. Só Telegram e webhook, por até 1 hora e nunca para P1. Agravamento, fim da causa ou *Tell it anyway* liberam o aviso.
 - **Origem:** B05 · Estudo: RM03
 
 ### B-092 — Consulta à CMDB
@@ -1494,7 +1494,7 @@ Fase 7C · P2 · L · PROPOSTO
 - **Origem:** B41 · Estudo: RM04, RM07, RM15
 
 ### B-094 — Mapa de dependências
-Fase 7C · P2 · L · PROPOSTO
+Fase 7C · P2 · L · PARCIAL
 - **Problema:** relações entre serviços não são conhecidas.
 - **Comportamento esperado:** grafo configurado ou importado, separando relação verificada de sugerida.
 - **Limites:** dependência não é causalidade.
@@ -1504,7 +1504,7 @@ Fase 7C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** ciclos tratados; sintomas continuam visíveis.
 - **Testes futuros:** ciclo, nó ausente e importação parcial.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `causes()` e `affected()` em `catalog.py`, com ciclos e sistemas ausentes tratados e relação verificada separada de sugerida. O caminho é mostrado em texto; falta a visualização navegável.
 - **Origem:** B43 · Estudo: RM07, RM08
 
 ### B-096 — Correlação com deploys
@@ -1522,7 +1522,7 @@ Fase 7C · P2 · M · PROPOSTO
 - **Origem:** B45 · Estudo: RM04, RM07
 
 ### B-097 — Impacto de negócio
-Fase 7C · P2 · L · PROPOSTO
+Fase 7C · P2 · L · IMPLEMENTADO
 - **Problema:** o alerta técnico não diz qual processo parou.
 - **Comportamento esperado:** relacionar incidente a processo, criticidade e dependência, com regra documentada.
 - **Limites:** estimativa não é perda real.
@@ -1532,11 +1532,11 @@ Fase 7C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** distingue impactado, degradado e desconhecido, com evidência.
 - **Testes futuros:** regras de agregação e dados ausentes.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `processes()` em `catalog.py`: impactado, degradado, desconhecido ou sem problema conhecido, com evidência. É estimativa a partir dos alertas abertos.
 - **Origem:** B46 · Estudo: RM07, RM08
 
 ### B-098 — Contatos por serviço
-Fase 7C · P2 · S · PROPOSTO
+Fase 7C · P2 · S · IMPLEMENTADO
 - **Problema:** descobrir quem acionar demora.
 - **Comportamento esperado:** canais autorizados conforme catálogo e plantão.
 - **Limites:** mínimo de dados pessoais; fora das exportações.
@@ -1546,7 +1546,7 @@ Fase 7C · P2 · S · PROPOSTO
 - **Risco de regressão:** médio; privacidade.
 - **Aceite:** contato ausente ou vencido é sinalizado.
 - **Testes futuros:** vencido, ausente e exportação.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** aba *Context* dos incidentes; contato vencido ou ausente é sinalizado e não sai na exportação. O plantão depende do B-101.
 - **Origem:** B47 · Estudo: RM09, RM11
 
 ## Fase 7D — Causa provável e semelhantes
@@ -1567,7 +1567,7 @@ Fase 7D · P2 · L · PROPOSTO
 - **Origem:** B03 · Estudo: RM04, RM07
 
 ### B-089 — Incidentes semelhantes
-Fase 7D · P2 · M · PROPOSTO
+Fase 7D · P2 · M · IMPLEMENTADO
 - **Problema:** soluções anteriores não são encontradas.
 - **Comportamento esperado:** buscar por serviço, tags, mensagem, causa e ações; RAG só depois, opcional.
 - **Limites:** semelhança não garante solução.
@@ -1577,7 +1577,7 @@ Fase 7D · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** mostra origem, relevância e contexto.
 - **Testes futuros:** casos semelhantes, parecidos e sem relação.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `find_similar()` em `incidents.py`, com relevância e motivos; sem RAG.
 - **Origem:** B07 · Estudo: RM04, RM11
 
 ## Fase 8A — Runbooks, simulação e aprovação
@@ -1772,7 +1772,7 @@ Fase 8C · P1 · M · IMPLEMENTADO
 - **Origem:** B35 · Estudo: RM10, RM11
 
 ### B-103 — Checklist por tipo de incidente
-Fase 8C · P1 · M · PROPOSTO
+Fase 8C · P1 · M · IMPLEMENTADO
 - **Problema:** etapas dependem da memória.
 - **Comportamento esperado:** etapas obrigatórias e opcionais, com evidência.
 - **Limites:** marcar não executa comando.
@@ -1782,7 +1782,7 @@ Fase 8C · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** versão e estado persistem; conclusão exige as obrigatórias.
 - **Testes futuros:** mudança de versão no meio do uso.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `incident_documents.py` e aba *Checklist*; `tests/test_incident_documents.py`. O incidente guarda uma cópia da versão usada, e fechar exige as etapas obrigatórias.
 - **Origem:** B36 · Estudo: RM11, RM12
 
 ### B-099 — Responsável pelo incidente
@@ -1800,7 +1800,7 @@ Fase 8C · P2 · M · IMPLEMENTADO
 - **Origem:** B13 · Estudo: RM06, RM09, RM10
 
 ### B-104 — Pós-incidente
-Fase 8C · P2 · M · PROPOSTO
+Fase 8C · P2 · M · IMPLEMENTADO
 - **Problema:** o aprendizado não é registrado.
 - **Comportamento esperado:** modelo com causa, timeline, impacto, solução, ações e prazos.
 - **Limites:** hipótese separada de fato; revisão humana.
@@ -1810,11 +1810,11 @@ Fase 8C · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** vínculo e versão preservados.
 - **Testes futuros:** incidente com causa confirmada e sem causa.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** aba *Review*, com versões e exportação em CSV, JSON ou PDF. Causa não confirmada sai como hipótese. A timeline vem do histórico.
 - **Origem:** B37 · Estudo: RM11
 
 ### B-105 — Comunicado de indisponibilidade
-Fase 8C · P2 · M · PROPOSTO
+Fase 8C · P2 · M · IMPLEMENTADO
 - **Problema:** cada comunicado é escrito do zero.
 - **Comportamento esperado:** modelos por público, com impacto, estado e próxima atualização.
 - **Limites:** revisão obrigatória; sem detalhes internos.
@@ -1824,7 +1824,7 @@ Fase 8C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; divulgação indevida.
 - **Aceite:** nada sai sem aprovação; envio auditado.
 - **Testes futuros:** modelos com campos ausentes e sensíveis.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** aba *Message*: três públicos, prévia e bloqueio de nome de host, IP, endereço, senha e campo ausente. Copia ou envia ao Telegram só depois da aprovação, com registro em `agent_actions.log`.
 - **Origem:** B38 · Estudo: RM09, RM11
 
 ## Fase 8D — Plantão e escalonamento

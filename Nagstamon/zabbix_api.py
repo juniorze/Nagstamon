@@ -25,6 +25,8 @@ No GUI imports here: this module must stay importable without Qt.
 
 from packaging import version
 
+from Nagstamon.table_columns import is_shown
+
 # how many objects are asked for at once, Zabbix gets slow or runs out of memory with too many
 CHUNKS = {'trigger.get': 200, 'problem.get': 1000, 'hostinterface.get': 200}
 
@@ -79,6 +81,19 @@ def choose_problem(problems):
     which of several open problems of the same trigger is shown - an acknowledged one must not hide the others
     """
     return max(problems, key=lambda problem: (problem['acknowledged'] == '0', int(problem['eventid'])))
+
+
+def wanted_tags():
+    """
+    tags are only asked for if the user wants to see them
+    """
+    from Nagstamon.config import conf
+    return {'selectTags': 'extend'} if is_shown(conf.table_columns, 'tags') else {}
+
+
+def read_tags(trigger):
+    return tuple(f'zabbix:{tag["tag"]}' + (f'={tag["value"]}' if tag.get('value') else '')
+                 for tag in trigger.get('tags') or ())
 
 
 def get_problems(request, parameters):

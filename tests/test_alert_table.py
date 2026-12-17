@@ -339,3 +339,25 @@ statuswindow.show_window()
 app.processEvents()
 assert toparea.search_count.isVisible() and toparea.search_count.text() == '1 of 5, 4 hidden'
 ''', tmp_path)
+
+
+def test_author_leads_to_the_project(tmp_path):
+    run('''
+from Nagstamon.config import AppInfo
+from Nagstamon.qui.widgets import toparea as module
+opened = []
+module.webbrowser_open = opened.append
+label = toparea.label_author
+assert 'by: ' in label.text() and 'José Wilson' in label.text()
+assert toparea.hbox.indexOf(label) == toparea.hbox.indexOf(toparea.search) - 1
+from PyQt6.QtCore import QPoint
+from PyQt6.QtTest import QTest
+conf.windowed = True
+statuswindow.show_window()
+statuswindow.resize(3000, 400)
+app.processEvents()
+# only the name is a link
+for x in (3, label.width() - 10):
+    QTest.mouseClick(label, Qt.MouseButton.LeftButton, pos=QPoint(x, label.height() // 2))
+assert opened == ['https://github.com/juniorze/Nagstamon'], opened
+''', tmp_path)

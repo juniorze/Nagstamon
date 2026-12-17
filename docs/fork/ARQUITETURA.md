@@ -24,6 +24,7 @@ Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo
 | Automação por scripts | IMPLEMENTADO | `automation.py`, `automation_runs.py`, `test_automation.py`, `test_automation_runs.py` | Regras editadas em arquivo, sem tela; sem aprovação antes de executar |
 | Telegram | IMPLEMENTADO | `telegram_bot.py`, `test_telegram_bot.py` | Testado só com transporte simulado; bot real A VERIFICAR |
 | Entregas e webhook | IMPLEMENTADO | `deliveries.py`, `webhook.py`, `notifier.py`, `test_deliveries.py` | Entrega ao menos uma vez; testado só com servidor local simulado |
+| Sistemas e incidentes | IMPLEMENTADO | `catalog.py`, `incidents.py`, `incident_documents.py`, `test_catalog.py`, `test_incidents.py`, `test_incident_documents.py` | Só local; agrupa apenas o que está no catálogo |
 | API local e MCP | IMPLEMENTADO | `agent_api.py`, `nagstamon_mcp.py`, `test_agent_api.py` | Exige o aplicativo aberto; o resultado das ações manuais não é confirmado no monitor |
 
 ### Divergências encontradas

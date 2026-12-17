@@ -39,7 +39,9 @@ class GenericObject:
         # only filled for the table
         self.comment = ''
         # filled by the table, see Nagstamon/alert_ranking.py
-        self.priority = self.sla = self.responsible = ''
+        self.priority = self.sla = self.responsible = self.system = self.tags = ''
+        # tags of the monitor with its name as prefix
+        self.native_tags = ()
         self.passiveonly = False
         self.acknowledged = False
         self.notifications_disabled = False

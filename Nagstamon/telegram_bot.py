@@ -45,6 +45,7 @@ from Nagstamon.agent_api import (ActionError,
                                  run_action,
                                  snapshot)
 from Nagstamon.deliveries import DeliveryError, get_deliveries
+from Nagstamon.incidents import get_group_seconds, get_priority, is_storm, why_inhibited
 
 API_URL = 'https://api.telegram.org/bot{token}/{method}'
 POLL_TIMEOUT = 25
@@ -171,7 +172,9 @@ class TelegramSender:
 
 class TelegramBot:
     def __init__(self, token, chat_ids, servers, config_dir, defaults, states,
-                 alerts=True, commands=True, transport=None, user_ids=''):
+                 alerts=True, commands=True, transport=None, user_ids='', conf=None):
+        # decides about incidents, without it nothing is inhibited
+        self.conf = conf
         self.token = token
         self.chat_ids = parse_chat_ids(chat_ids)
         # empty means everybody in the allowed chats
@@ -412,6 +415,9 @@ class TelegramBot:
             if problem['status'] not in self.states or problem['acknowledged'] or \
                     problem['scheduled_downtime'] and not problem['escalated']:
                 continue
+            if self.conf and why_inhibited(self.conf, *problem_key(problem)):
+                # it is new as soon as it does not wait for its cause anymore
+                continue
             key = problem_key(problem) + (problem['status'],)
             current.add(key)
             if problem['server'] in self.baselined and key not in self.known:
@@ -424,13 +430,18 @@ class TelegramBot:
     def check_alerts(self):
         fresh = self.new_alerts()
         if fresh:
+            queue = get_deliveries(self.config_dir)
+            storm = self.conf is not None and is_storm(self.conf)
+            if self.conf is not None:
+                queue.window = get_group_seconds(self.conf)
             # the queue tries again if Telegram is not reachable
             entries = [{'id': uuid.uuid4().hex, 'summary': describe(problem),
-                        'urgent': problem['status'] in URGENT_STATES,
+                        'urgent': get_priority(self.conf, *problem_key(problem), problem['status']) == 1 if storm
+                        else problem['status'] in URGENT_STATES,
                         'payload': {'text': describe(problem) + f'\n  {problem["status_information"]}'}}
                        for problem in fresh]
             for chat_id in sorted(self.chat_ids):
-                get_deliveries(self.config_dir).add('telegram', chat_id, entries)
+                queue.add('telegram', chat_id, entries)
 
     # --- threads ------------------------------------------------------------------------
 
@@ -501,10 +512,10 @@ def apply_telegram(conf=None, servers=None):
     current = TelegramBot(conf.telegram_bot_token, conf.telegram_chat_ids, servers, conf.configdir,
                           conf_defaults(conf), alert_states(conf),
                           alerts=conf.telegram_alerts, commands=conf.telegram_commands,
-                          user_ids=conf.telegram_user_ids).start()
+                          user_ids=conf.telegram_user_ids, conf=conf).start()
     if conf.telegram_alerts:
         queue.valid_seconds = max(1, int(conf.delivery_minutes)) * 60
-        queue.window = max(0, int(conf.notify_group_seconds))
+        queue.window = get_group_seconds(conf)
         queue.start('telegram', TelegramSender(current))
     return current
 

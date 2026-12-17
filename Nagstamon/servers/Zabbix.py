@@ -18,7 +18,7 @@ from Nagstamon.objects import (GenericHost,
                                Result)
 from Nagstamon.servers.Generic import GenericServer, BearerAuth
 from Nagstamon.zabbix_api import (choose_problem, chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
-                                   is_missing_permission, is_older)
+                                   is_missing_permission, is_older, read_tags, wanted_tags)
 
 
 class ZabbixError(Exception):
@@ -280,7 +280,8 @@ class ZabbixServer(GenericServer):
                                                                    'value', 'severity'],
                                                'selectHosts': ["hostid", "host", "name", "status", "available",
                                                                "active_available", "maintenance_status", "maintenance_from"],
-                                               'selectItems': ['name', 'lastvalue', 'state', 'lastclock']
+                                               'selectItems': ['name', 'lastvalue', 'state', 'lastclock'],
+                                               **wanted_tags()
                                            }))
             open_problems = self.get_open_problems([service['triggerid'] for service in services])
             for service in services:
@@ -329,6 +330,7 @@ class ZabbixServer(GenericServer):
                 service_obj.acknowledged = False if service['lastEvent']['acknowledged'] == '0' else True
                 #service_obj.address = ''  # Todo: check if address is available
                 service_obj.triggerid = service['triggerid']
+                service_obj.native_tags = read_tags(service)
                 service_obj.eventid = service['lastEvent']['eventid']
                 service_obj.allow_manual_close = False if str(service['manual_close']) == '0' else True
                 scheduled_downtime = False

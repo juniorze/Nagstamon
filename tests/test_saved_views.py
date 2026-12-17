@@ -305,14 +305,14 @@ assert toparea.logo.isVisible() and toparea.label_version.isVisible()
 needed = toparea.hbox.minimumSize().width()
 statuswindow.resize(needed - 10, 400)
 app.processEvents()
-assert not toparea.label_version.isVisible()
+assert not toparea.label_author.isVisible() and toparea.label_version.isVisible()
 for button in (toparea.button_settings, toparea.button_hamburger_menu, toparea.button_workspaces):
     wait(lambda: button.isVisible() and button.mapTo(statuswindow, button.rect().topRight()).x() < needed - 10)
 # longer texts need the space too
 statuswindow.resize(needed, 400)
 app.processEvents()
-assert toparea.logo.isVisible() and toparea.label_version.isVisible()
-conf.workspace = 'a really long name of it'
+assert toparea.logo.isVisible() and toparea.label_author.isVisible()
+conf.workspace = 'a really long name of it, which needs a lot more space'
 toparea.workspaces.toggle_monitor('other')
 app.processEvents()
 assert not toparea.logo.isVisible()

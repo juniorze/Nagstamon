@@ -33,6 +33,8 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - Optional webhook with every change of an alert as signed JSON. Messages which could not be delivered are tried again, also after a restart.
 - Optional reminders of alerts nobody acknowledged, and grouping of bursts.
 - Responsible for an alert and shift handover with next steps, kept on this computer.
+- Optional catalog of systems with owners, contacts, dependencies, tags and changes, and incidents which put alerts of several monitors together.
+- Checklists, reviews and approved messages for incidents, kept on this computer.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
 - A local MCP integration for querying problems and requesting acknowledgements, downtime, and rechecks.
 

@@ -114,6 +114,16 @@ class MenuContext(MenuAtCursor):
         self.action_dashboard.triggered.connect(self.parent_statuswindow.injected_dialogs.dashboard.show_all)
         self.addAction(self.action_dashboard)
 
+        self.action_incidents = QAction('Incidents...', self)
+        self.action_incidents.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_incidents.triggered.connect(self.parent_statuswindow.injected_dialogs.incidents.show_all)
+        self.addAction(self.action_incidents)
+
+        self.action_systems = QAction('Systems...', self)
+        self.action_systems.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_systems.triggered.connect(self.parent_statuswindow.injected_dialogs.systems.show_all)
+        self.addAction(self.action_systems)
+
         self.action_history = QAction('History...', self)
         self.action_history.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_history.triggered.connect(self.parent_statuswindow.injected_dialogs.history.show_all)

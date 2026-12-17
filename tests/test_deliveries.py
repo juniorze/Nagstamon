@@ -263,7 +263,8 @@ def settings(tmp_path, **others):
         'webhook_details': True, 'telegram_enabled': False, 'telegram_alerts': True, 'telegram_chat_ids': '',
         'telegram_bot_token': '', 'reminder_rules': '', 'priority_rules': '', 'delivery_minutes': 60,
         'notify_group_seconds': 0, 'notify_if_critical': True, 'notify_if_warning': False,
-        'notify_if_unknown': True, **others})
+        'notify_if_unknown': True, 'incidents_enabled': False, 'incident_minutes': 15, 'storm_alerts': 0,
+        'inhibit_enabled': False, 'gmud_downtime_rules': '[]', **others})
 
 
 @pytest.fixture

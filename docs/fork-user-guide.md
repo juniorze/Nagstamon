@@ -169,6 +169,39 @@ Switch on the column **Responsible** in **Settings → Columns**. Then right-cli
 
 This is only known in this Nagstamon. Neither the monitor nor your colleagues see it. It ends when the alert is over.
 
+## Tell which alerts belong to a system
+
+Choose **Systems...** in the main menu and **New**. Under **Alerts**, every line has regular expressions for monitor, host and service; one line which fits is enough, empty fields fit to everything. So one system can have alerts of several monitors.
+
+- An alert which fits to several systems belongs to none of them. **Check** lists these, and open alerts without a system.
+- **Depends on** takes the names of other systems. Only those marked as **Verified** are used for more than information.
+- **Contacts** are personal data, so keep them short. Expired ones are not shown. Contacts and owners are never exported.
+- **Changes** are planned works with begin and end. They are shown in incidents and never cause a downtime.
+- **Checklists** are for systems, for tags, or for every incident if both are empty.
+
+**Import...** replaces everything in the window by a JSON file, and nothing is stored before **OK**. **Export...** shows how such a file looks.
+
+The columns **System** and **Tags** are off by default, see **Settings → Columns**. Both are found by the search. The prefix tells where a tag comes from: `local:` is yours, `zabbix:` comes from Zabbix.
+
+## Work with incidents
+
+Switch on **Put alerts of the same system together** in **Settings → Notifications → Systems and incidents**. Alerts of one system which begin within 15 minutes after each other become one incident. Choose **Incidents...** in the main menu or in the menu of an alert. The tables of alerts do not change.
+
+- **Alerts** tells why each one belongs to the incident. **Split** and **Merge** correct it, which stays so.
+- **Context** shows contacts, dependencies, processes, changes at the same time and similar incidents before. A change at the same time is no proof, and the state of a process is an estimate.
+- **Checklist** keeps who did what, with evidence. An incident can not be closed while a required step is open. Checking a step executes nothing.
+- **Review** has cause, impact, solution and actions. A cause which is not confirmed is exported as a hypothesis. Versions before are kept.
+- **Message** drafts a text for customers, management or technicians. It can only be approved if nothing is missing and it has no host names, addresses or passwords. Approved messages are copied or sent by Telegram, and written to `agent_actions.log`.
+
+An incident is resolved when all of its alerts are over. A monitor which can not be asked never resolves anything, and closing an incident does not tell the monitor.
+
+Two more options are off by default:
+
+- **Storm of alerts from:** so many new alerts of a system within 5 minutes are told in the top bar. Meanwhile messages of Telegram and the webhook are grouped, except P1.
+- **Telegram and webhook wait if a system it depends on does not work:** for one hour at most, never for P1, and not if the alert gets worse. **Tell it anyway** in the incident ends it. The tables and the notifications on your desktop do not change.
+
+Everything is only known in this Nagstamon.
+
 ## Use the keyboard
 
 | Keys | Action |

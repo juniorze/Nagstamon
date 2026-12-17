@@ -32,6 +32,7 @@ import uuid
 from Nagstamon.alert_marks import get_marks
 from Nagstamon.deliveries import get_deliveries
 from Nagstamon.history import collect_alerts, compare
+from Nagstamon.incidents import get_group_seconds, is_storm, why_inhibited
 from Nagstamon.priority import decide, load_rules, PRIORITIES
 from Nagstamon.status_files import iso
 from Nagstamon.telegram_bot import alert_states, get_telegram_targets
@@ -77,7 +78,7 @@ def get_reminded_chats(conf):
 
 def configure(queue, conf):
     queue.valid_seconds = max(1, int(conf.delivery_minutes)) * 60
-    queue.window = max(0, int(conf.notify_group_seconds))
+    queue.window = get_group_seconds(conf)
 
 
 def apply_webhook(conf=None, queue=None):
@@ -139,7 +140,8 @@ def update(monitor, known, items, conf, now, marks):
             incident.setdefault(name, value)
         # only needed by the history
         incident['message'] = ''
-        wanted = bool(item.visible) and item.status in states
+        wanted = bool(item.visible) and item.status in states and \
+            not why_inhibited(conf, monitor, incident['host'], incident['service'])
         news = by_incident.get(incident['id'], [])
         if not incident['told']:
             if not wanted:
@@ -181,6 +183,7 @@ def observe(monitor, hosts, conf, queue=None):
     # every monitor has only one thread, so nobody else changes its state
     if monitor not in queue.known:
         queue.known[monitor] = queue.load_known(monitor)
+    storm = is_storm(conf)
     known, events = update(monitor, queue.known[monitor], collect_alerts(hosts), conf, queue.clock(),
                            get_marks(conf.configdir))
     queue.known[monitor] = known
@@ -189,7 +192,8 @@ def observe(monitor, hosts, conf, queue=None):
         wanted = [event for event in events if conf.webhook_details is True or event['event'] not in DETAILS]
         queue.add('webhook', get_target(conf.webhook_url), [
             {'id': event['id'], 'summary': f'{event["event"]}: {describe(event)}',
-             'urgent': event['status'] in URGENT_STATES and event['event'] in ('opened', 'status', 'reminder'),
+             'urgent': event['event'] in ('opened', 'status', 'reminder') and
+             (event['priority'] == 'P1' if storm else event['status'] in URGENT_STATES),
              'payload': event} for event in wanted], state)
         state = None
     for chat in chats:

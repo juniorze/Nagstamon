@@ -437,6 +437,7 @@ class IntegrationSettings:
         # in front of the empty space at the end
         notifications = window.tab_notifications.layout()
         notifications.insertWidget(notifications.count() - 1, self.create_messages())
+        notifications.insertWidget(notifications.count() - 1, self.create_incidents())
         box.addWidget(health)
         box.addWidget(exported)
         box.addStretch(1)
@@ -513,6 +514,12 @@ class IntegrationSettings:
         self.webhook_secret.setText(str(conf.webhook_secret or ''))
         self.webhook_details.setChecked(conf.webhook_details is True)
         self.group_seconds.setValue(int(conf.notify_group_seconds))
+        self.incidents_enabled.setChecked(conf.incidents_enabled is True)
+        self.incident_minutes.setValue(int(conf.incident_minutes))
+        self.storm_alerts.setValue(int(conf.storm_alerts))
+        self.inhibit.setChecked(conf.inhibit_enabled is True)
+        for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
+            widget.setEnabled(self.incidents_enabled.isChecked())
         self.delivery_minutes.setValue(int(conf.delivery_minutes))
         rules = notifier.load_reminders(conf.reminder_rules)
         for priority, (minutes, times) in self.reminders.items():
@@ -714,6 +721,33 @@ class IntegrationSettings:
         layout.addLayout(grid)
         return group
 
+    def create_incidents(self):
+        """
+        what is made out of the catalog of systems
+        """
+        group = QGroupBox('Systems and incidents:')
+        form = QFormLayout(group)
+        self.incidents_enabled = QCheckBox('Put alerts of the same system together')
+        self.incidents_enabled.setToolTip('The menu "Systems..." tells which alerts belong to a system, "Incidents..." '
+                                          'shows the result. The tables do not change.')
+        self.incident_minutes, self.storm_alerts = QSpinBox(), QSpinBox()
+        self.incident_minutes.setRange(1, 1440)
+        self.incident_minutes.setSuffix(' min')
+        self.storm_alerts.setRange(0, 1000)
+        self.storm_alerts.setSpecialValueText('off')
+        self.storm_alerts.setToolTip('New alerts of one system within 5 minutes. Meanwhile messages of Telegram and the '
+                                     'webhook are grouped, except P1.')
+        self.inhibit = QCheckBox('Telegram and webhook wait if a system it depends on does not work')
+        self.inhibit.setToolTip('At most one hour, never for P1, and not if the alert gets worse. Only verified '
+                                'dependencies count. Tables and notifications of the desktop do not change.')
+        form.addRow(self.incidents_enabled)
+        form.addRow('If they begin within:', self.incident_minutes)
+        form.addRow('Storm of alerts from:', self.storm_alerts)
+        form.addRow(self.inhibit)
+        for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
+            self.incidents_enabled.toggled.connect(widget.setEnabled)
+        return group
+
     def test_webhook(self):
         error = webhook.send_test(self.webhook_url.text().strip(), self.webhook_secret.text())
         if error:
@@ -820,6 +854,10 @@ class IntegrationSettings:
         conf.webhook_secret = self.webhook_secret.text()
         conf.webhook_details = self.webhook_details.isChecked()
         conf.notify_group_seconds = self.group_seconds.value()
+        conf.incidents_enabled = self.incidents_enabled.isChecked()
+        conf.incident_minutes = self.incident_minutes.value()
+        conf.storm_alerts = self.storm_alerts.value()
+        conf.inhibit_enabled = self.inhibit.isChecked()
         conf.delivery_minutes = self.delivery_minutes.value()
         conf.reminder_rules = notifier.save_reminders({
             priority: {'minutes': minutes.value(), 'times': times.value()}

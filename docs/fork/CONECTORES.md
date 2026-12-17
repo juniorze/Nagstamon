@@ -20,6 +20,8 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 | `automation_runs.sqlite3` | execuções de scripts, com saída mascarada, e regras em pausa | 90 dias ou 10 mil execuções |
 | `deliveries.sqlite3` | mensagens para Telegram e webhook, mascaradas, e o que já foi contado de cada alerta | só se um deles estiver ligado; 7 dias após o envio |
 | `alert_marks.json` | snooze, fixação, prioridade e responsável | até o alerta acabar; fixação por 30 dias |
+| `catalog.json` | sistemas, dependências, mudanças, checklists e contatos, cadastrados pelo usuário | até ser apagado |
+| `incidents.json` | alertas agrupados, com mensagem mascarada, checklist, revisão e comunicados | 500 últimos; só se ligado |
 | `handovers.json` | passagens de turno, com nomes e próximos passos | 200 últimas |
 | `agent_actions.log` | ações enviadas e resultado | sem limite |
 
@@ -40,7 +42,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## Zabbix
 - **Estado:** suportado.
 - **Ações:** Monitor, Acknowledge, Downtime.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários).
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags.
 - **Escrita:** `event.acknowledge` (reconhecer, comentar, fechar e suprimir um problema) e `maintenance.create` (downtime de host).
 - **Dados coletados:** trigger, problema, severidade, host, estado de manutenção e nome, valor e horário dos itens da trigger.
 - **Linha da tabela:** uma por trigger. Com vários problemas abertos na mesma trigger, aparece o mais novo ainda não reconhecido, e o texto diz quantos outros há. As ações valem para o problema mostrado.
@@ -53,7 +55,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## ZabbixProblemBased
 - **Estado:** suportado, só leitura.
 - **Ações:** nenhuma.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários).
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags.
 - **Escrita:** nenhuma.
 - **Dados coletados:** problema, severidade, dados operacionais, host, disponibilidade das interfaces, chave e horário do item.
 - **Linha da tabela:** uma por problema. O nome do serviço é a chave do primeiro item.
