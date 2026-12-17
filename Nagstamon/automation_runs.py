@@ -306,6 +306,12 @@ class Runs:
             runs.append(run)
         return runs
 
+    def get(self, identifier):
+        with self.lock:
+            if self.connect() is None:
+                return None
+            return next(iter(self.select('id = ?', (identifier,))), None)
+
     def latest(self, limit=200, monitor=''):
         """
         newest first

@@ -102,6 +102,14 @@ try:
             from Nagstamon.log_sanitizer import print_exc
             print_exc()
 
+        # alerts and events of other programs - same rule, never stop Nagstamon
+        try:
+            from Nagstamon.inbound import apply_inbound
+            apply_inbound()
+        except Exception:
+            from Nagstamon.log_sanitizer import print_exc
+            print_exc()
+
         # webhook - same rule, never stop Nagstamon
         try:
             from Nagstamon.notifier import apply_webhook

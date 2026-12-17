@@ -14,6 +14,7 @@
 # Triggering
 #   trigger: transition  - only when the state of host/service changes (default)
 #   trigger: always      - on every poll while the rule matches
+#   trigger: manual      - never by itself, only as approved step of a runbook, which needs allowed_paths too
 #   cooldown_seconds     - minimum time between runs per rule + server + host + service
 #   fire_on_startup      - also run for problems already present at the first poll
 #   respect_filters      - ignore items hidden by Nagstamon filters (default true)
@@ -24,7 +25,7 @@
 #   .bat  runs with cmd.exe /c - alert values in args get & | < > ^ % ! " replaced by _
 #   .exe  runs directly
 #   args may use $SERVER$ $HOST$ $SERVICE$ $STATUS$ $PREVIOUS-STATUS$ $STATUS-INFO$
-#   $DURATION$ $ATTEMPT$ $RULE$. The same values are always available as environment
+#   $DURATION$ $ATTEMPT$ $RULE$, runbooks also $PARAM-name$. The same values are always available as environment
 #   variables NAGSTAMON_SERVER, NAGSTAMON_HOST, NAGSTAMON_SERVICE, NAGSTAMON_STATUS,
 #   NAGSTAMON_PREVIOUS_STATUS, NAGSTAMON_STATUS_INFO, NAGSTAMON_DURATION,
 #   NAGSTAMON_ATTEMPT and NAGSTAMON_RULE. Monitor credentials are never passed.

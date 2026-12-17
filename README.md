@@ -9,6 +9,7 @@ The [original Nagstamon project](https://github.com/HenriWahl/Nagstamon) was cre
 - Nagios
 - Zabbix, including the `ZabbixProblemBased` connector
 - Dynatrace Problems API v2 (experimental)
+- Other programs on the same computer, which send their alerts as signed JSON
 
 Existing profiles can be reused. Entries for connectors that are unavailable in this fork are skipped.
 
@@ -29,6 +30,8 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - Up to three GMUDs with keyword-based downtime for WARNING and CRITICAL service alerts.
 - `$STATUS$` and `$DURATION$` variables for custom actions.
 - Local script automation driven by alert states and transitions, with a simulation mode.
+- A form for the automation rules, which keeps the comments of the file.
+- Runbooks with versions, a diagnosis which only reads, and steps which have to be approved one by one.
 - Optional `status.json` and `events.jsonl` files for other programs on the same computer.
 - Optional webhook with every change of an alert as signed JSON. Messages which could not be delivered are tried again, also after a restart.
 - Optional reminders of alerts nobody acknowledged, and grouping of bursts.

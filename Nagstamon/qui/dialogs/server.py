@@ -243,7 +243,9 @@ class DialogServer(Dialog):
         for widget in self.AUTHENTICATION_BEARER_WIDGETS:
             if uses_token:
                 widget.hide()
-        self.window.label_password.setText('API token:' if uses_token else 'Password:')
+        self.window.label_password.setText(
+            'Secret:' if self.window.input_combobox_type.currentText() == 'External' else
+            'API token:' if uses_token else 'Password:')
         self.window.label_token_help.setVisible(
             uses_token and self.window.input_combobox_type.currentText() in ('Zabbix', 'ZabbixProblemBased'))
 

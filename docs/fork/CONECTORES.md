@@ -22,6 +22,8 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 | `alert_marks.json` | snooze, fixação, prioridade e responsável | até o alerta acabar; fixação por 30 dias |
 | `catalog.json` | sistemas, dependências, mudanças, checklists e contatos, cadastrados pelo usuário | até ser apagado |
 | `incidents.json` | alertas agrupados, com mensagem mascarada, checklist, revisão e comunicados | 500 últimos; só se ligado |
+| `runbooks.json` | procedimentos, versões e quem liberou | até ser apagado; 20 versões anteriores de cada |
+| `inbound_alerts.json` | alertas recebidos de outros programas, com a mensagem | abertos; encerrados por 24 horas; some quando o monitor é removido |
 | `handovers.json` | passagens de turno, com nomes e próximos passos | 200 últimas |
 | `agent_actions.log` | ações enviadas e resultado | sem limite |
 
@@ -76,6 +78,18 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Versões conferidas:** nenhuma; testes com respostas simuladas da API v2.
 - **Volume:** páginas de 500, até 20 páginas.
 - **Limites:** problemas iniciados há mais de 30 dias e além de 10 mil não são lidos, sem aviso. Dois problemas com o mesmo título na mesma entidade viram uma linha. Downtime, recheck e fechamento não existem.
+
+## External
+- **Estado:** testado só com emissor local simulado.
+- **Ações:** Monitor.
+- **Leitura:** nenhuma consulta. Recebe `POST /v1/alerts` em `127.0.0.1`, quando ligado em *Integrations*. O contrato está no [guia](../fork-user-guide.md#receive-alerts-from-another-program).
+- **Escrita:** nenhuma. A origem só recebe a resposta da própria mensagem.
+- **Dados coletados:** os campos enviados: ID, host, serviço, estado, mensagem, horários, reconhecimento, tags e endereço.
+- **Autenticação:** HMAC-SHA256 com o segredo no campo de senha, horário com tolerância de 5 minutos e ID único.
+- **Permissões:** nenhuma no Nagstamon além de entregar alertas da própria origem.
+- **Versões conferidas:** contrato 1.
+- **Volume:** 500 alertas e 256 KB por mensagem, 2 mil alertas abertos por origem, 120 mensagens por minuto.
+- **Limites:** só programas do mesmo computador. Downtime, recheck e reconhecimento pelo Nagstamon não existem. Enquanto o Nagstamon está fechado, nada é recebido: a origem precisa reenviar ou mandar a lista completa.
 
 ## Revisão
 Ao mudar um conector: atualizar a seção dele, rodar `tests/test_connector_contracts.py` e registrar versões só depois de conferidas.

@@ -89,8 +89,11 @@ CREATE_NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
 VARIABLES = ('SERVER', 'HOST', 'SERVICE', 'STATUS', 'PREVIOUS-STATUS', 'STATUS-INFO',
              'DURATION', 'ATTEMPT', 'RULE')
-PLACEHOLDER = re.compile(r'\$(' + '|'.join(VARIABLES) + r')\$')
+# values given by somebody who starts a runbook, see runbooks.py
+PARAMETER = 'PARAM-'
+PLACEHOLDER = re.compile(r'\$(' + '|'.join(VARIABLES) + '|' + PARAMETER + r'[A-Za-z0-9_]+)\$')
 
+TRIGGERS = ('transition', 'always', 'manual')
 
 RULE_FIELDS = ('name', 'enabled', 'ignore_case', 'server', 'host', 'service', 'status', 'status_info', 'trigger',
                'cooldown_seconds', 'timeout_seconds', 'respect_filters', 'fire_on_startup', 'script', 'args',
@@ -157,8 +160,9 @@ class Rule:
             self.patterns[field] = re.compile(str(pattern), flags) if pattern not in (None, '') else None
         self.patterns['status'] = re.compile(str(data.get('status') or DEFAULT_STATUS_PATTERN), flags)
         self.trigger = str(data.get('trigger', 'transition')).lower()
-        if self.trigger not in ('transition', 'always'):
-            raise ValueError(f"trigger must be 'transition' or 'always', not {self.trigger!r}")
+        # manual ones are only started by runbooks
+        if self.trigger not in TRIGGERS:
+            raise ValueError(f"trigger must be 'transition', 'always' or 'manual', not {self.trigger!r}")
         self.cooldown = float(data.get('cooldown_seconds', defaults.get('cooldown_seconds', 300)))
         self.timeout = float(data.get('timeout_seconds', defaults.get('timeout_seconds', 120)))
         if not (math.isfinite(self.cooldown) and self.cooldown >= 0):
@@ -199,6 +203,8 @@ def expand(text, event, batch=False):
     all at once, so a value looking like a placeholder stays just that text
     """
     def replace(match):
+        if match.group(1).startswith(PARAMETER) and match.group(1)[len(PARAMETER):] not in event.get('parameters', {}):
+            return match.group()
         value = event_value(event, match.group(1))
         return CMD_UNSAFE.sub('_', value) if batch else value
 
@@ -206,6 +212,8 @@ def expand(text, event, batch=False):
 
 
 def event_value(event, variable):
+    if variable.startswith(PARAMETER):
+        return str(event['parameters'][variable[len(PARAMETER):]]).replace('\x00', ' ')
     # no program accepts a null character
     return str(event.get(variable.lower().replace('-', '_'), '')).replace('\x00', ' ')
 
@@ -243,6 +251,8 @@ def build_environment(event, minimal=False):
                    if not minimal or key.upper() in MINIMAL_ENVIRONMENT}
     for variable in VARIABLES:
         environment['NAGSTAMON_' + variable.replace('-', '_')] = event_value(event, variable)
+    for name in event.get('parameters', {}):
+        environment[f'NAGSTAMON_PARAM_{name.upper()}'] = event_value(event, PARAMETER + name)
     return environment
 
 
@@ -585,6 +595,8 @@ class AutomationEngine:
             now = time.monotonic()
             for event in events:
                 for rule in self.rules:
+                    if rule.trigger == 'manual':
+                        continue
                     if first_run and not rule.fire_on_startup:
                         continue
                     if rule.trigger == 'transition' and not event['changed'] and not first_run:
@@ -604,6 +616,33 @@ class AutomationEngine:
                     self.last_run[key] = now
                     self.submit(rule, dict(event, rule=rule.name,
                                            origin='startup' if first_run else rule.trigger))
+
+    # --- runbooks --------------------------------------------------------------------------
+
+    def find_rule(self, name):
+        """
+        rule a runbook may start - only if the file tells which folders scripts may come from
+        """
+        with self.lock:
+            self.reload_if_changed()
+            rules = [rule for rule in self.rules if rule.name == name]
+            if not self.enabled or not rules:
+                raise ValueError(f'there is no active automation rule "{name}"')
+            if len(rules) > 1:
+                raise ValueError(f'there are several automation rules "{name}"')
+            if not self.allowed_paths:
+                raise ValueError('allowed_paths is missing in the file of the automation rules, runbooks need it')
+            return rules[0]
+
+    def start(self, rule, event):
+        """
+        run a rule because somebody wants it to, the pause after failures is valid here too
+        returns the run or None if it was only simulated
+        """
+        event = dict(event, rule=rule.name, origin='runbook')
+        if rule.breaker_failures and not rule.dry_run and not self.runs.is_allowed(get_target(rule.name, event)):
+            raise ValueError(f'the rule "{rule.name}" is paused for this alert after failures')
+        return self.submit(rule, event)
 
     # --- execution -------------------------------------------------------------------------
 
@@ -633,25 +672,26 @@ class AutomationEngine:
     def submit(self, rule, event):
         if rule.dry_run and not self.closed:
             self.simulate(rule, event)
-            return
+            return None
         event = dict(event, run=make_run(rule.name, event.get('origin', 'transition'), event, now=self.runs.clock(),
                                          incident=self.get_incident(event)), queued=time.monotonic())
         if self.closed:
             self.drop(rule, event, 'Nagstamon was closed')
-            return
+            return event['run']
         self.runs.save(event['run'])
         if self.synchronous:
             self.execute(rule, event)
-            return
+            return event['run']
         try:
             self.queue.put(rule, event)
         except queue.Full:
             self.drop(rule, event, f'more than {self.queue.maxsize} runs are waiting')
-            return
+            return event['run']
         while len(self.workers) < self.max_workers:
             worker = threading.Thread(target=self.work, name='nagstamon-automation', daemon=True)
             worker.start()
             self.workers.append(worker)
+        return event['run']
 
     def work(self):
         while True:
@@ -725,6 +765,9 @@ class AutomationEngine:
         try:
             command, cwd = self.get_command(rule, event)
             record['command'] = run['command'] = command
+            if 'confirm' in event:
+                # it may have waited, only what was approved is run
+                event['confirm'](command)
             exit_code, stdout, stderr, timed_out = run_limited(
                 command, rule.timeout, env=build_environment(event, self.minimal_environment),
                 cwd=cwd)

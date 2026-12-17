@@ -280,6 +280,7 @@ class GenericServer:
         self.events_notification = {}
 
         # needed for looping server thread
+        self.poll_requested = self.poll_began = 0
         self.thread_counter = 0
         # needed for RecheckAll - save start_time once for not having to get it for every recheck
         self.start_time = None
@@ -1110,11 +1111,15 @@ class GenericServer:
             wait = min(interval * 2 ** min(self.failed_polls - 1, 10), MAX_BACKOFF)
             self.poll_wait = max(interval, wait * random.uniform(0.8, 1))
         self.thread_counter = 0
+        if self.poll_requested > self.poll_began:
+            # somebody asked while the last one was already running, so it might not know the latest
+            self.request_poll()
 
     def request_poll(self):
         """
         the user does not want to wait - only a monitor which asked for it has to be waited for
         """
+        self.poll_requested = monotonic()
         self.poll_wait = 0
         self.thread_counter = conf.update_interval_seconds
 
@@ -1177,6 +1182,7 @@ class GenericServer:
         stopped() tells if nobody needs the status any more
         """
         started = monotonic()
+        self.poll_began = started
         self.poll_started, self.last_attempt = started, datetime.datetime.now()
         try:
             with self.poll_lock:

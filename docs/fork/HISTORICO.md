@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-17
 
+- **Runbooks e entrada de alertas (B-069 a B-071, B-106 a B-108, B-115):**
+  - **Runbooks:** janela *Runbooks*, no menu e em cada alerta. Procedimentos com versões, parâmetros e ações permitidas; importa e exporta JSON. Abrir, importar ou escolher nunca executa.
+  - **Aprovação:** cada passo mostra exatamente o que será feito e vale uma vez, por 5 minutos. Se o alerta, o script ou a versão mudar, é recusada. Por padrão os runbooks só são lidos.
+  - **Diagnóstico:** reúne estado, host, comentários, histórico e sistema, só com leitura, e fica guardado no incidente.
+  - **Editor de regras:** *Settings → Automation → Edit automation rules*. Muda só o que foi alterado, mantém comentários e mostra quais alertas a regra pegaria. Novo gatilho `manual`, só para runbooks.
+  - **Entrada de alertas:** tipo de monitor *External*, que recebe alertas assinados de outros programas do mesmo computador. Desligada por padrão.
+  - **Eventos:** um programa pode pedir a coleta antecipada de um monitor, sem substituir a periódica.
+  - **Coleta:** pedido feito durante uma coleta em andamento se perdia; agora outra começa em seguida.
+  - **Validação:** suíte completa (1464 aprovados, 1 pulado). Emissor local simulado e capturas nos temas NOC e clássico. Não executados: teste manual do dono, emissor real e ações em monitor real.
 - **Autor na barra superior:** `by: José Wilson` antes da pesquisa, com link para o repositório do fork. Some primeiro quando a janela é estreita.
 - **Sistemas e incidentes (B-083, B-084, B-086, B-087, B-089, B-091, B-093 a B-095, B-097, B-098, B-103 a B-105):**
   - **Catálogo:** janela *Systems* com sistemas, ambientes, donos, tags, processos, dependências, contatos, mudanças e checklists; importa e exporta JSON. A aba *Check* mostra conflitos e alertas sem sistema.

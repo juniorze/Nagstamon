@@ -24,9 +24,10 @@ would map them 1:1 to conf, but theme and token need translation.
 """
 
 from datetime import datetime, timedelta
+import secrets
 import sqlite3
 
-from Nagstamon import agent_api, flapping, notifier, telegram_bot, webhook
+from Nagstamon import agent_api, flapping, inbound, notifier, telegram_bot, webhook
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
 from Nagstamon.alert_text import MAX_LINES, message_lines
 from Nagstamon.automatic_downtime import (DowntimeRule,
@@ -434,6 +435,7 @@ class IntegrationSettings:
         box.addWidget(mcp)
         box.addWidget(telegram)
         box.addWidget(self.create_webhook())
+        box.addWidget(self.create_inbound())
         # in front of the empty space at the end
         notifications = window.tab_notifications.layout()
         notifications.insertWidget(notifications.count() - 1, self.create_messages())
@@ -473,6 +475,16 @@ class IntegrationSettings:
         note.setWordWrap(True)
         downtime_form.addRow(note)
         automation_layout.addWidget(downtime)
+        scripts = QGroupBox('Scripts and runbooks')
+        scripts_form = QFormLayout(scripts)
+        self.edit_rules = QPushButton('Edit automation rules...')
+        self.edit_rules.setToolTip('Which scripts are run for which alerts, stored in its own file')
+        self.runbooks_access = QComboBox()
+        self.runbooks_access.addItem('Only be read, with diagnosis', 'read')
+        self.runbooks_access.addItem('Also execute single steps after approval', 'actions')
+        scripts_form.addRow(self.edit_rules)
+        scripts_form.addRow('Runbooks may:', self.runbooks_access)
+        automation_layout.addWidget(scripts)
         automation_layout.addStretch(1)
         self.automation_tab = automation
         window.tabs.addTab(automation, 'Automation')
@@ -528,6 +540,11 @@ class IntegrationSettings:
             times.setValue(rule['times'])
         self.heartbeat.setChecked(bool(conf.heartbeat_file))
         self.watchdog.setChecked(bool(conf.watchdog_enabled))
+        self.inbound_enabled.setChecked(conf.inbound_enabled is True)
+        self.inbound_port.setValue(inbound.get_port(conf.inbound_port))
+        self.inbound_secret.setText(str(conf.inbound_secret or ''))
+        self.show_inbound_state()
+        self.runbooks_access.setCurrentIndex(1 if conf.runbooks_access == 'actions' else 0)
         self.initialize_downtime()
         self.show_mcp_state()
         self.show_mcp_config()
@@ -680,6 +697,40 @@ class IntegrationSettings:
         form.addRow(self.webhook_test)
         return group
 
+    def create_inbound(self):
+        group = QGroupBox('Alerts and events of other programs:')
+        form = QFormLayout(group)
+        self.inbound_enabled = QCheckBox('Receive signed messages (127.0.0.1 only)')
+        self.inbound_enabled.setToolTip('Alerts need a monitor of the type External for every source, its secret signs '
+                                        'them. Nothing can be acknowledged or executed this way.')
+        self.inbound_port = QSpinBox()
+        self.inbound_port.setRange(inbound.MIN_PORT, inbound.MAX_PORT)
+        self.inbound_secret = QLineEdit()
+        self.inbound_secret.setEchoMode(QLineEdit.EchoMode.Password)
+        self.inbound_secret.setPlaceholderText('only needed for events which ask for an earlier collection')
+        self.inbound_new = QPushButton('New secret, copied')
+        self.inbound_new.setToolTip('Makes a random one and copies it to the clipboard')
+        self.inbound_new.clicked.connect(self.make_inbound_secret)
+        row = QHBoxLayout()
+        row.addWidget(self.inbound_secret, 1)
+        row.addWidget(self.inbound_new)
+        self.inbound_state = QLabel()
+        self.inbound_state.setTextFormat(Qt.TextFormat.PlainText)
+        self.inbound_state.setWordWrap(True)
+        form.addRow(self.inbound_enabled)
+        form.addRow('Port:', self.inbound_port)
+        form.addRow('Secret for events:', row)
+        form.addRow(self.inbound_state)
+        return group
+
+    def make_inbound_secret(self):
+        self.inbound_secret.setText(secrets.token_urlsafe(32))
+        QApplication.clipboard().setText(self.inbound_secret.text())
+
+    def show_inbound_state(self):
+        self.inbound_state.setText(inbound.problem or (
+            f'Running on port {inbound.current.port}' if inbound.current else 'Not running'))
+
     def create_messages(self):
         """
         how the messages of the Telegram bot and the webhook are sent
@@ -786,6 +837,13 @@ class IntegrationSettings:
             QMessageBox.warning(self.window, 'Webhook', problem)
             return False
 
+        if self.inbound_enabled.isChecked() and 0 < len(self.inbound_secret.text()) < inbound.MIN_SECRET:
+            self.window.tabs.setCurrentWidget(self.integrations_tab)
+            self.inbound_secret.setFocus()
+            self.integrations_tab.ensureWidgetVisible(self.inbound_secret)
+            QMessageBox.warning(self.window, 'Events', f'The secret needs at least {inbound.MIN_SECRET} characters.')
+            return False
+
         if not self.priority.validate():
             self.window.tabs.setCurrentWidget(self.priority)
             return False
@@ -853,6 +911,10 @@ class IntegrationSettings:
         conf.webhook_url = self.webhook_url.text().strip()
         conf.webhook_secret = self.webhook_secret.text()
         conf.webhook_details = self.webhook_details.isChecked()
+        conf.inbound_enabled = self.inbound_enabled.isChecked()
+        conf.inbound_port = self.inbound_port.value()
+        conf.inbound_secret = self.inbound_secret.text()
+        conf.runbooks_access = self.runbooks_access.currentData()
         conf.notify_group_seconds = self.group_seconds.value()
         conf.incidents_enabled = self.incidents_enabled.isChecked()
         conf.incident_minutes = self.incident_minutes.value()
@@ -874,6 +936,7 @@ class IntegrationSettings:
         """
         for action in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled),
                        telegram_bot.apply_telegram,
+                       inbound.apply_inbound,
                        notifier.apply_webhook):
             try:
                 action()

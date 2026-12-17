@@ -68,7 +68,7 @@ STORM_GROUP_SECONDS = 60
 MEMBER = ('monitor', 'site', 'host', 'service', 'status', 'worst', 'message', 'acknowledged', 'downtime', 'started',
           'ended', 'count', 'seen')
 # what the user tells about an incident
-FIELDS = ('working', 'review', 'reviews', 'checklist', 'messages')
+FIELDS = ('working', 'review', 'reviews', 'checklist', 'messages', 'diagnosis')
 
 
 class IncidentError(Exception):
@@ -379,9 +379,11 @@ class Incidents:
             if any(entry['closed'] for entry in incidents):
                 raise IncidentError('Open the closed incidents again before you merge them.')
             target, *others = incidents
-            if any(entry.get(key) for entry in others for key in FIELDS if key != 'working'):
+            if any(entry.get(key) for entry in others for key in FIELDS if key not in ('working', 'diagnosis')):
                 raise IncidentError('Only the oldest incident may have a checklist, a review or messages.')
             for other in others:
+                # it only has been read, so it can be read again
+                target['diagnosis'] = target.get('diagnosis') or other.get('diagnosis')
                 target['members'].extend({**member, 'reason': f'merged by hand, before: {member["reason"]}'}
                                          for member in other['members'])
                 self.incidents.remove(other)

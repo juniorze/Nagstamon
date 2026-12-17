@@ -23,6 +23,7 @@ from getpass import getuser
 from Nagstamon.catalog import describe, load
 from Nagstamon.config import conf
 from Nagstamon.deliveries import get_deliveries
+from Nagstamon.diagnostics import describe_results
 from Nagstamon.history import format_time
 from Nagstamon.incident_documents import add_message, attach_checklist, AUDIENCES, choose_checklists, draft_message, \
     find_message_problem, make_review, mark_step, save_review
@@ -346,6 +347,11 @@ class DialogIncidents(Dialog):
                           if entry['process'] in processes] or ['    none']
             else:
                 lines.append('The system is not in the catalog anymore.')
+            diagnosis = self.incident.get('diagnosis')
+            if diagnosis:
+                lines.append(f'Diagnosis of {" ".join(filter(None, diagnosis["alert"][1:]))} with the runbook '
+                             f'"{diagnosis["runbook"]}" by {diagnosis["by"]}')
+                lines += [f'    {text}' for text in describe_results(diagnosis['results']).split('\n')]
             lines.append('Changes')
             lines += [f'    {text}' for text in self.incidents.find_changes(self.identifier, conf, catalog)] or \
                      ['    none at this time']

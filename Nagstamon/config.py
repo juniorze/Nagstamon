@@ -97,6 +97,7 @@ CONFIG_STRINGS = ['custom_browser',
                   'telegram_chat_ids',
                   'webhook_url',
                   'webhook_secret',
+                  'inbound_secret',
                   'reminder_rules',
                   'debug_file',
                   'notification_custom_sound_warning',
@@ -389,6 +390,12 @@ class Config:
         self.incident_minutes = 15
         self.storm_alerts = 0
         self.inhibit_enabled = False
+        # 'read' or 'actions', everything unknown only allows to read, see Nagstamon/runbooks.py
+        self.runbooks_access = 'read'
+        # alerts and events other programs send to 127.0.0.1, see Nagstamon/inbound.py
+        self.inbound_enabled = False
+        self.inbound_port = 8642
+        self.inbound_secret = ''
         self.automatic_downtime_rule = '{}'
         # heartbeat.json for an external monitor, see Nagstamon/health.py
         self.heartbeat_file = False
@@ -892,7 +899,7 @@ class Config:
             self.remove_unused_keyring_accounts()
 
     # single options which are kept like passwords, their names are the accounts in the keyring
-    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret')
+    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret')
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)

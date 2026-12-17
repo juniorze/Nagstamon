@@ -273,7 +273,21 @@ Nagstamon checks both existing and new `WARNING` and `CRITICAL` alerts. Fixed do
 
 For either downtime rule, Nagios may acknowledge receipt before the downtime becomes active. Check the service's downtime status in Nagios. If the profile hides services in maintenance, an active downtime can also remove that service from the Nagstamon table and MCP results.
 
+## Use runbooks
+
+A runbook is a procedure for certain alerts. Choose **Runbooks...** in the main menu to write them, or **Runbook...** in the menu of an alert to use one for it. Opening, importing or choosing a runbook never executes anything.
+
+- **Use** shows the steps. **Diagnose** collects the state, other alerts of the host, comments, the history and the system, as far as the runbook declares it. It only reads. With incidents switched on, the latest one is kept there.
+- **Edit** has the alerts a runbook is offered for, its parameters, the actions it may use, and the steps: `manual`, `acknowledge`, `downtime`, `recheck` or `script`. `$PARAM-name$` in a comment or in the arguments of a script is replaced by the parameter.
+- Another content is a new version. Somebody has to read and **Release** it before any of its steps can be approved. Imported runbooks have to be released too.
+
+Runbooks are only read by default. Choose **Also execute single steps after approval** in **Settings → Automation** to change that. **Approve step...** then shows exactly what would be done. An approval is valid once, for 5 minutes, and is refused if the alert, the script or the runbook changed meanwhile. Everything is written to `agent_actions.log`.
+
+A `script` step names an automation rule, usually one with `trigger: manual`, which never runs by itself. The rules file needs `allowed_paths` for it.
+
 ## Run scripts when alerts change
+
+**Settings → Automation → Edit automation rules...** opens a form for the rules. It only changes what you change and keeps your comments; the file before is kept with the ending `.bak`. **Preview** shows which open alerts would fit now. New rules only simulate until you switch that off. The file can be edited by hand too:
 
 Copy the [example rules](../Nagstamon/resources/automation_rules.example.yaml) to the active profile folder as `automation_rules.yaml`. Nagstamon also accepts `automation_rules.yml` or `automation_rules.json`. The sample rules are disabled individually. Edit the script path and matching fields before enabling a rule.
 
@@ -332,6 +346,42 @@ Only alerts which are shown and have one of the states chosen in **Settings → 
 - With a secret, `X-Nagstamon-Signature` is `sha256=` and the HMAC-SHA256 of the value of `X-Nagstamon-Timestamp`, a dot, and the body. Refuse messages with a wrong signature or a timestamp which is too old.
 
 Address and secret are stored like passwords.
+
+## Receive alerts from another program
+
+Programs on the same computer, such as a backup script, can send their alerts to Nagstamon:
+
+1. Add a monitor of the type **External** and enter a secret of at least 16 characters. Every source needs its own monitor with its own secret. The monitor URL is only opened in the browser.
+2. Switch on **Settings → Integrations → Receive signed messages**. It is off by default and can only be reached from this computer.
+3. Send `POST http://127.0.0.1:8642/v1/alerts` with `Content-Type: application/json`:
+
+```json
+{"schema": 1, "id": "2026-12-17-0001", "source": "Backup", "next_within": 3600, "alerts": [
+  {"id": "job-7", "host": "srv-db01", "service": "Backup", "status": "CRITICAL", "message": "Disk full",
+   "time": "2026-12-17T08:00:00+00:00"}]}
+```
+
+- `source` is the name of the monitor. `id` of the message has to be new every time; use the same one only to repeat the same message. `id` of an alert stays the same as long as the alert exists.
+- `status` of a service is `OK`, `INFORMATION`, `UNKNOWN`, `WARNING`, `AVERAGE`, `HIGH`, `CRITICAL` or `DISASTER`. Without `service` it is an alert of the host: `UP`, `UNKNOWN`, `UNREACHABLE` or `DOWN`. `OK` and `UP` end the alert.
+- Optional: `message`, `time`, `started`, `acknowledged`, `tags` and `url`. Something older than what is already known changes nothing.
+- `"full": true` tells that these are all alerts, so the others are over. Use it when your program starts, because nothing is received while Nagstamon is closed.
+- `next_within` promises the next message within so many seconds, even without alerts. If it does not come, the monitor is shown as failed and its alerts stay. Without it, silence is not noticed.
+
+Sign it like the webhook: `X-Nagstamon-Timestamp` has the current Unix time, and `X-Nagstamon-Signature` is `sha256=` and the HMAC-SHA256 of this time, a dot, and the body. In Python:
+
+```python
+import hashlib, hmac, json, time, urllib.request
+
+body = json.dumps(message).encode()
+now = str(int(time.time()))
+signature = hmac.new(secret.encode(), now.encode() + b'.' + body, hashlib.sha256).hexdigest()
+urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8642/v1/alerts', body, {
+    'Content-Type': 'application/json', 'X-Nagstamon-Timestamp': now, 'X-Nagstamon-Signature': f'sha256={signature}'}))
+```
+
+`200` means that it is stored. `400` tells what is wrong with the message. Try again after `429` and `500`. Automation rules also apply to these alerts; nothing sent this way acknowledges or closes anything in other monitors.
+
+To have another monitor asked earlier, send `{"schema": 1, "monitor": "Production"}` to `/v1/refresh`, signed with the **Secret for events** of the settings. Many events cause one collection every 15 seconds at most, and the regular collections go on. `live` in the header of the monitor tells that an event came within the last 5 minutes.
 
 ## Control the messages of Telegram and the webhook
 

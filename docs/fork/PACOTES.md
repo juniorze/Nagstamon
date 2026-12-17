@@ -270,7 +270,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** rajada ou atraso; canal desligável e fila inspecionável.
 - **Cenários de teste:** destino fora, replay, assinatura inválida, 429 e reinício.
 - **Resultado demonstrável:** evento entregue uma vez após queda do destino.
-- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-009 foi implementado. No mesmo dia pediu as próximas, nas mesmas condições: implementados B-010, B-066, B-067 e B-068. Faltam B-069, B-070 e B-071.
+- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-009 foi implementado. No mesmo dia pediu as próximas, nas mesmas condições: implementados B-010, B-066, B-067 e B-068. Em 2026-12-17 o dono autorizou o lote "Runbooks e entrada de alertas": implementados B-069, B-070 e B-071, o que conclui o pacote.
 
 ### 6C — ITSM e canais
 - **Objetivo:** Chamado e aviso no lugar onde a equipe trabalha.
@@ -359,7 +359,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** regras antigas rejeitadas; formato atual continua válido.
 - **Cenários de teste:** `dry_run`, parâmetro alterado, aprovação vencida e replay.
 - **Resultado demonstrável:** plano aprovado e simulado, sem nenhum efeito externo.
-- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-011 foi implementado.
+- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; só o B-011 foi implementado. Em 2026-12-17 o dono autorizou o lote "Runbooks e entrada de alertas": implementados B-106, B-107, B-108 e B-115, o que conclui o pacote.
 
 ### 8B — Execução governada e validação
 - **Objetivo:** Executar com limites e provar a recuperação.
@@ -368,7 +368,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Exclusões:** autonomia por IA; repetir ação às cegas.
 - **Pré-requisitos:** 1B; 5A; 8A.
 - **Risco e rollback:** ação em cascata; desligamento geral e circuit breaker.
-- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. Faltam B-109 e B-114. O pré-requisito 8A está só em parte: aprovação e runbooks não existem.
+- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. Faltam B-109 e B-114. O pré-requisito 8A foi concluído depois, em 2026-12-17.
 - **Cenários de teste:** passo falho, disputa pelo alvo, crash e recuperação ausente.
 - **Resultado demonstrável:** execução com etapas, resultado e recuperação verificada.
 

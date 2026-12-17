@@ -235,3 +235,16 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Comunicado:** os textos-modelo são em inglês, como a interface, e editáveis antes da aprovação.
 - **Alternativas recusadas:** agrupar por semelhança de texto; esconder alertas secundários da tabela; usar as tags nas regras de prioridade, o que mudaria a prioridade de quem já as usa.
 - **Consequência:** B-085, B-092, B-096 e B-101 podem partir do catálogo. A visualização do mapa (B-094) e os modelos de texto em português dependem de escolha do dono.
+
+## D33 — Runbooks e entrada de alertas (2026-12-17)
+- **Contexto:** o dono autorizou o lote, sem definir os detalhes. As escolhas abaixo são conservadoras e podem ser revistas por ele.
+- **Decisão técnica:**
+  - **Dois passos antes de agir:** liberar a versão do runbook e aprovar cada passo. A execução de passos vem desligada (`runbooks_access`).
+  - **Aprovação no núcleo:** guardada só em memória, de uso único. Fechar o Nagstamon encerra todas. A janela não decide nada.
+  - **Scripts:** só os das regras de automação, com os mesmos limites, e exigem `allowed_paths`. O runbook não traz comando próprio.
+  - **Regras:** o arquivo YAML ou JSON continua sendo a fonte. O editor altera trechos dele, relê e compara antes de gravar.
+  - **Entrada:** só 127.0.0.1, sem opção de abrir para a rede. Cada origem assina com a senha do seu monitor *External*, de 16 caracteres ou mais. Um segredo à parte serve para eventos.
+  - **Alcance da entrada:** nada que chega reconhece, agenda ou executa. O alerta recebido pode iniciar uma regra de automação do usuário, como o de qualquer monitor.
+  - **Silêncio da origem:** só é falha se ela prometeu um prazo (`next_within`). Os alertas conhecidos ficam, marcados como desatualizados.
+- **Alternativas recusadas:** executar o runbook inteiro com uma aprovação; regravar o YAML, o que apagaria comentários; biblioteca nova para YAML; porta aberta para a rede; WebSocket sem fonte que o ofereça.
+- **Consequência:** B-096 pode receber mudanças pela entrada, e B-109 parte dos passos do runbook. Receber de outros computadores exige um retransmissor do usuário ou a fase 10.

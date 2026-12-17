@@ -14,7 +14,8 @@ ROOT = Path(__file__).parent.parent
 SOURCES = {'Nagios': ('servers/Nagios.py',),
            'Zabbix': ('servers/Zabbix.py', 'comments.py'),
            'ZabbixProblemBased': ('servers/ZabbixProblemBased.py', 'comments.py'),
-           'Dynatrace': ('servers/Dynatrace.py',)}
+           'Dynatrace': ('servers/Dynatrace.py',),
+           'External': ('servers/External.py',)}
 FIELDS = ('Estado', 'Ações', 'Leitura', 'Escrita', 'Dados coletados', 'Permissões', 'Versões conferidas', 'Limites')
 ZABBIX_METHOD = r"""['"]((?:apiinfo|user|trigger|problem|event|maintenance|hostinterface)\.[a-zA-Z]+)['"]"""
 

@@ -1152,7 +1152,7 @@ Fase 6B · P1 · M · IMPLEMENTADO
 - **Origem:** B65 · Estudo: RM03, RM04
 
 ### B-069 — Atualização orientada a evento
-Fase 6B · P2 · L · PROPOSTO
+Fase 6B · P2 · L · IMPLEMENTADO
 - **Problema:** a mudança só aparece na próxima coleta.
 - **Comportamento esperado:** gatilho por evento onde houver endpoint autorizado, com polling de reserva.
 - **Limites:** não presumir WebSocket nos monitores.
@@ -1162,12 +1162,12 @@ Fase 6B · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** evento repetido não multiplica consultas; queda da conexão não esconde problemas.
 - **Testes futuros:** reconexão, rajada e perda de heartbeat.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Refresher` em `inbound.py`: evento assinado antecipa a coleta, uma a cada 15 segundos no máximo, e a coleta periódica continua. O cabeçalho do monitor mostra *live*. Sem conexão permanente (WebSocket): nenhuma fonte atual oferece.
 - **Auditoria de cobertura:** conexão cifrada (wss) e atualização manual sempre disponível.
 - **Origem:** F17 · Estudo: RF11
 
 ### B-070 — Webhook de entrada
-Fase 6B · P2 · L · PROPOSTO
+Fase 6B · P2 · L · IMPLEMENTADO
 - **Problema:** sistemas externos não conseguem avisar o aplicativo.
 - **Comportamento esperado:** entrada assinada, com esquema, horário, proteção contra replay, limite e fila.
 - **Limites:** loopback por padrão; nenhuma porta externa é aberta sozinha.
@@ -1177,12 +1177,12 @@ Fase 6B · P2 · L · PROPOSTO
 - **Risco de regressão:** alto; nova superfície de entrada.
 - **Aceite:** assinatura inválida, repetição e evento fora de ordem tratados.
 - **Testes futuros:** emissor local simulado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `inbound.py`: HMAC com horário, ID único, limite por minuto e de tamanho. Mensagem atrasada não muda o estado mais novo, e tudo é gravado antes da resposta. Testado com emissor local.
 - **Auditoria de cobertura:** fora de ordem não altera o estado mais recente.
 - **Origem:** B69 · Estudo: RM02, RM14
 
 ### B-071 — API genérica de alertas
-Fase 6B · P2 · L · PROPOSTO
+Fase 6B · P2 · L · IMPLEMENTADO
 - **Problema:** fonte sem conector dedicado fica de fora.
 - **Comportamento esperado:** contrato versionado com ID nativo, validação e isolamento por origem.
 - **Limites:** ACK e resolução só quando a fonte suportar.
@@ -1192,7 +1192,7 @@ Fase 6B · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** fixture externa é ingerida e consultada; erro de esquema é claro.
 - **Testes futuros:** versões do contrato e origens em conflito.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `inbound.py` e conector `External`; `tests/test_inbound.py`. Contrato versão 1, só em 127.0.0.1 e desligado por padrão. Cada origem é um monitor com segredo próprio. Reconhecer e fechar ficam com a origem.
 - **Origem:** B70 · Estudo: RM02, RM04
 
 ## Fase 6C — ITSM e canais
@@ -1598,7 +1598,7 @@ Fase 8A · P1 · S · IMPLEMENTADO
 - **Origem:** T27
 
 ### B-106 — Biblioteca de runbooks
-Fase 8A · P1 · L · PROPOSTO
+Fase 8A · P1 · L · IMPLEMENTADO
 - **Problema:** procedimentos ficam dispersos.
 - **Comportamento esperado:** runbooks versionados, com parâmetros, permissões e gatilho, manuais ou automatizados.
 - **Limites:** importar ou abrir nunca executa.
@@ -1608,11 +1608,11 @@ Fase 8A · P1 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** versão e aprovação registradas; regras atuais reaproveitadas quando seguras.
 - **Testes futuros:** importação válida, inválida e nova versão.
-- **Evidência:** regras YAML e JSON existem em `automation.py`.
+- **Evidência:** `runbooks.py`, `qui/dialogs/runbooks.py` e `runbooks.json`; `tests/test_runbooks.py` e `tests/test_runbooks_window.py`. Conteúdo alterado vira versão nova, que precisa ser liberada; importação nunca traz liberação. Scripts são os das regras existentes. Nenhum runbook começa sozinho: o gatilho só o oferece para o alerta.
 - **Origem:** B48 · Estudo: RM04, RM12
 
 ### B-108 — Aprovação vinculada à ação
-Fase 8A · P1 · M · PROPOSTO
+Fase 8A · P1 · M · IMPLEMENTADO
 - **Problema:** confirmar na interface não garante o que será executado.
 - **Comportamento esperado:** aprovação presa a ação, alvo, parâmetros, versão, estado e validade, verificada na execução.
 - **Limites:** a verificação é do núcleo, não da interface nem da IA.
@@ -1622,11 +1622,11 @@ Fase 8A · P1 · M · PROPOSTO
 - **Risco de regressão:** alto.
 - **Aceite:** parâmetro alterado, prazo vencido, replay e usuário sem permissão são negados.
 - **Testes futuros:** cada caso de negação.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `approvals.py` e `Runner` em `runbooks.py`. Vale uma vez, por 5 minutos, para a mesma pessoa, versão, passo, alvo, parâmetros, comando, conteúdo do script e estado do alerta; o núcleo confere na execução. Vale para passos de runbook; as regras automáticas seguem sem aprovação.
 - **Origem:** B50 · Estudo: RM12
 
 ### B-115 — Diagnóstico somente leitura
-Fase 8A · P1 · M · PROPOSTO
+Fase 8A · P1 · M · IMPLEMENTADO
 - **Problema:** age-se antes de reunir evidência.
 - **Comportamento esperado:** coletar o mínimo necessário, com prazo e proveniência, antes do plano.
 - **Limites:** nenhuma escrita; capacidade não declarada é negada.
@@ -1636,11 +1636,11 @@ Fase 8A · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** fluxo diagnóstico, plano, aprovação, execução, recheck, validação e auditoria demonstrado.
 - **Testes futuros:** diagnóstico com falha, parcial e negado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `diagnostics.py`: estado, outros alertas do host, comentários, histórico e sistema, com origem, horário, prazo e recusa do que o runbook não declara. O último fica no incidente. O fluxo até a auditoria é demonstrado em teste, com monitor simulado.
 - **Origem:** T28 · Estudo: RM12
 
 ### B-107 — Editor visual de regras
-Fase 8A · P2 · L · PROPOSTO
+Fase 8A · P2 · L · IMPLEMENTADO
 - **Problema:** regras só são editadas em arquivo.
 - **Comportamento esperado:** formulário com validação e prévia.
 - **Limites:** sem perder campos do arquivo; sem redesenho geral.
@@ -1650,7 +1650,7 @@ Fase 8A · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; perda de comentários do arquivo.
 - **Aceite:** abrir e salvar sem mudança mantém a regra equivalente; ciclo e ação desconhecida recusados.
 - **Testes futuros:** ida e volta com regras reais anonimizadas.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `rules_file.py` e `qui/dialogs/rules.py`; `tests/test_rules_file.py`. Salvar sem mudança não altera um byte; comentários são mantidos, com cópia `.bak`. Regra nova começa simulando. A recusa de ciclo só fará sentido com o B-109.
 - **Origem:** B49 · Estudo: RM04, RM25
 
 ## Fase 8B — Execução governada e validação

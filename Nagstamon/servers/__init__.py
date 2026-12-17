@@ -26,11 +26,12 @@ import urllib.parse
 from collections import OrderedDict
 
 # load only the server types supported by this build
-# (Nagios-focused fork: Nagios, Zabbix and Dynatrace)
+# (Nagios-focused fork: Nagios, Zabbix, Dynatrace and alerts sent by other programs)
 from Nagstamon.servers.Nagios import NagiosServer
 from Nagstamon.servers.Zabbix import ZabbixServer
 from Nagstamon.servers.ZabbixProblemBased import ZabbixProblemBasedServer
 from Nagstamon.servers.Dynatrace import DynatraceServer
+from Nagstamon.servers.External import ExternalServer
 
 from Nagstamon.config import conf
 
@@ -194,6 +195,7 @@ def create_server(server=None):
 
 # moved registration process here because of circular dependencies
 servers_list = [DynatraceServer,
+                ExternalServer,
                 NagiosServer,
                 ZabbixProblemBasedServer,
                 ZabbixServer]

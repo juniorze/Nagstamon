@@ -25,7 +25,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
 | F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
-| F17 | B-069 Atualização orientada a evento | 6B | PROPOSTO |  |
+| F17 | B-069 Atualização orientada a evento | 6B | IMPLEMENTADO |  |
 | F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | IMPLEMENTADO | falta decidir sobre "não classificado" |
 | F19 | B-050 Revisão de conteúdo do alerta | 5A | IMPLEMENTADO |  |
 | F20 | B-043 Estabilidade de seleção e foco na atualização | 4A | IMPLEMENTADO |  |
@@ -88,9 +88,9 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B45 | B-096 Correlação com deploys | 7C | PROPOSTO |  |
 | B46 | B-097 Impacto de negócio | 7C | IMPLEMENTADO |  |
 | B47 | B-098 Contatos por serviço | 7C | IMPLEMENTADO |  |
-| B48 | B-106 Biblioteca de runbooks | 8A | PROPOSTO |  |
-| B49 | B-107 Editor visual de regras | 8A | PROPOSTO |  |
-| B50 | B-108 Aprovação vinculada à ação | 8A | PROPOSTO |  |
+| B48 | B-106 Biblioteca de runbooks | 8A | IMPLEMENTADO |  |
+| B49 | B-107 Editor visual de regras | 8A | IMPLEMENTADO |  |
+| B50 | B-108 Aprovação vinculada à ação | 8A | IMPLEMENTADO |  |
 | B51 | B-109 Encadeamento de passos | 8B | PROPOSTO |  |
 | B52 | B-110 Histórico de execução | 8B | IMPLEMENTADO |  |
 | B53 | B-111 Validação após automação | 8B | IMPLEMENTADO |  |
@@ -109,8 +109,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B66 | B-066 Fila persistente de notificações | 6B | IMPLEMENTADO |  |
 | B67 | B-027 Heartbeat do aplicativo e dos conectores | 2D | IMPLEMENTADO |  |
 | B68 | B-028 Watchdog de progresso | 2D | IMPLEMENTADO |  |
-| B69 | B-070 Webhook de entrada | 6B | PROPOSTO |  |
-| B70 | B-071 API genérica de alertas | 6B | PROPOSTO |  |
+| B69 | B-070 Webhook de entrada | 6B | IMPLEMENTADO |  |
+| B70 | B-071 API genérica de alertas | 6B | IMPLEMENTADO |  |
 
 ### T — Complementos técnicos
 | Origem | Item canônico | Fase | Estado | Observação |
@@ -142,7 +142,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
 | T26 | B-083 Motor de incidentes e correlação | 7B | IMPLEMENTADO |  |
 | T27 | B-011 `dry_run` nas regras de automação | 8A | IMPLEMENTADO |  |
-| T28 | B-115 Diagnóstico somente leitura | 8A | PROPOSTO |  |
+| T28 | B-115 Diagnóstico somente leitura | 8A | IMPLEMENTADO |  |
 | T29 | B-120 Modelos locais e provedores externos | 9A | PROPOSTO | entregue em duas partes |
 | T30 | B-121 Governança de agentes | 9A | PARCIAL | entregue em duas partes |
 | T31 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO |  |

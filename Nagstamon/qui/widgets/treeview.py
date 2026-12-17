@@ -36,6 +36,7 @@ from Nagstamon.helpers import (is_found_by_re,
                                webbrowser_open)
 from Nagstamon.history import get_history
 from Nagstamon.log_sanitizer import print_exc
+from Nagstamon.inbound import is_live
 from Nagstamon.qui.constants import (COLORS,
                                      COMMENT_COLUMN,
                                      HEADERS,
@@ -1057,6 +1058,7 @@ class TreeView(QTreeView):
                     is_shown(conf.table_columns, 'responsible')),
                    ('incident', 'Incident...', self.action_incident,
                     conf.incidents_enabled is True and count == 1),
+                   ('runbook', 'Runbook...', self.action_runbook, count == 1),
                    ('pin', 'Unpin' if self.are_pinned(alerts) else 'Pin', self.action_pin, True))
         return [(key, text, method) for key, text, method, possible in actions if possible and count > 0]
 
@@ -1215,6 +1217,13 @@ class TreeView(QTreeView):
         if row is not None:
             self.parent_statuswindow.injected_dialogs.incidents.show_alert(self.server.name,
                                                                            *self.model().get_alert(row))
+
+    @action_response_decorator
+    def action_runbook(self):
+        row = next((index.row() for index in self.selectedIndexes()), None)
+        if row is not None:
+            self.parent_statuswindow.injected_dialogs.runbooks.show_alert(self.server.name,
+                                                                          *self.model().get_alert(row))
 
     @action_response_decorator
     def action_snooze(self):
@@ -1660,7 +1669,9 @@ class TreeView(QTreeView):
                             not self.server.refresh_authentication and \
                             not self.server.tls_error:
                         # show last update time
-                        self.change_label_status.emit(f'Last updated at {self.server.get_last_success_text()}', '')
+                        self.change_label_status.emit(
+                            f'Last updated at {self.server.get_last_success_text()}' +
+                            (', live' if is_live(self.server.name) else ''), '')
 
                         self.get_status_successful.emit(self.server.name)
 

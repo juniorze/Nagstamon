@@ -132,8 +132,11 @@ def test_split_and_merge_stay(lab):
     found, = lab.see('m', alert('shop1'), alert('shop2'))
     lab.incidents.split(found['id'], [found['members'][0]['id']])
     assert len(lab.see('m', alert('shop1'), alert('shop2'))) == 2
+    newest = max(lab.incidents.all(), key=lambda entry: entry['created'])['id']
+    lab.incidents.change(newest, diagnosis={'runbook': 'Disk'})
     lab.incidents.merge([entry['id'] for entry in lab.incidents.all()])
     found, = lab.see('m', alert('shop1'), alert('shop2'))
+    assert found['diagnosis'] == {'runbook': 'Disk'}
     assert len(found['members']) == 2 and 'by hand' in ' '.join(member['reason'] for member in found['members'])
     lab.see('m', alert('db'), alert('qa1'))
     with pytest.raises(IncidentError, match='environment'):
