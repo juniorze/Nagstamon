@@ -1865,7 +1865,7 @@ Fase 7E · P2 · L · PROPOSTO
 - **Origem:** NV22, NV23, NV24, NV26 · Estudo: RM05, RM08, RM27, RM29
 
 ### B-150 — Dependências informadas pelos monitores
-Fase 7E · P2 · L · PROPOSTO
+Fase 7E · P2 · L · PARCIAL
 - **Problema:** a relação entre hosts já existe nos monitores, mas hoje é cadastrada à mão no catálogo.
 - **Comportamento esperado:** ler pai e filho do Nagios e, quando viável, dependências do Zabbix e topologia do Dynatrace, e entregá-las ao mapa e à correlação com origem e horário.
 - **Limites:** só leitura; os alertas originais continuam visíveis. Relação do monitor indica causa provável, nunca confirmada.
@@ -1875,11 +1875,11 @@ Fase 7E · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; relação errada esconderia aviso.
 - **Aceite:** falha ao ler relações não apaga as anteriores nem muda alertas, e a idade fica visível; ciclos tratados; relação importada só inibe aviso depois de aceita pelo usuário.
 - **Testes futuros:** fixtures por monitor, ciclo, relação removida e leitura parcial.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/monitor_relations.py` (leitura de `objectjson.cgi` do Nagios 4 e das dependências de trigger do Zabbix, nos dois conectores, no máximo uma vez por hora; guarda em `monitor_relations.json` com origem e horário; falha mantém o que foi lido; ciclo listado e nunca usado). Chave `monitor_relations_enabled`, desligada por padrão. Relação aceita em *Incidents > Relations...* segura o aviso do filho quando o pai está fora do ar, com os limites do B-087 e motivo no alerta (`inhibit_by_relations()` em `incidents.py`). Testes em `tests/test_monitor_relations.py`. **Falta:** mostrar a relação no mapa de sistemas (o mapa do B-094 é por sistema, e a relação é por host) e topologia do Dynatrace. Não testado contra monitor real.
 - **Origem:** NV27 · Estudo: RM07, RM20, RM21, RM27
 
 ### B-149 — Sugestão de associações por OCR
-Fase 7E · P3 · M · PROPOSTO
+Fase 7E · P3 · M · ADIADO
 - **Problema:** imagem sem texto selecionável exige ligar cada elemento à mão.
 - **Comportamento esperado:** sugerir a ligação a partir dos textos encontrados na imagem, com grau de confiança.
 - **Limites:** opcional e local: a imagem não sai do computador e nada é baixado em tempo de uso. Nunca liga sozinho.
@@ -1890,6 +1890,7 @@ Fase 7E · P3 · M · PROPOSTO
 - **Aceite:** sem revisão humana nada é gravado; funciona sem rede; licença e CVEs da dependência aprovadas antes.
 - **Testes futuros:** imagem sem texto, nomes parecidos, imagem grande e cancelamento.
 - **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Decisão do dono (2026-12-18):** adiado até a aprovação de uma dependência de OCR.
 - **Origem:** NV25 · Estudo: RM27
 
 ## Fase 8A — Runbooks, simulação e aprovação

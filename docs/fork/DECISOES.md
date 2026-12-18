@@ -305,3 +305,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Filtros antigos ficam como estão:** não são convertidos; a regra é aplicada depois deles.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
+
+## D39 — Relações dos monitores por host e só com aceite (2026-12-18)
+- **Contexto:** o B-150 pede usar pai e filho dos monitores na correlação sem esconder aviso por relação errada.
+- **Decisão técnica** (revisável pelo dono):
+  - **Por host, separado do catálogo:** as relações ficam em `monitor_relations.json`, por monitor, e não viram dependências de sistema.
+  - **Leitura opcional e espaçada:** chave desligada por padrão, uma leitura por hora por monitor, só leitura.
+  - **Aceite explícito:** nenhuma relação segura aviso sem ser aceita; ciclo nunca conta.
+  - **Mesmos limites da espera pela causa** (B-087).
+- **Consequência:** `monitor_relations.py`, `inhibit_by_relations()` em `incidents.py`, janela *Relations...*.

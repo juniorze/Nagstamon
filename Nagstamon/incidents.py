@@ -276,7 +276,45 @@ class Incidents:
             found[entry['id']] = {'alert': alert, 'status': before['status'] if before else entry['status'],
                                   'reason': f'Not told because {describe(catalog.by_id[cause])} does not work '
                                             f'({way}), at most until {until}.'}
+        self.inhibit_by_relations(now, conf, marks, found)
         self.inhibited, self.reasons = found, {entry['alert']: entry['reason'] for entry in found.values()}
+
+    def inhibit_by_relations(self, now, conf, marks, found):
+        """
+        a parent the monitor names and the user accepted is down: its children wait, by the same limits
+        """
+        from Nagstamon.monitor_relations import get_relations
+        relations = get_relations(self.config_dir)
+        if not relations.data['accepted']:
+            return
+        down = {}
+        for monitor in self.monitors.values():
+            if now - monitor['last'] > SILENT_SECONDS:
+                continue
+            for entry in monitor['alerts']:
+                if entry['service'] == '' and entry['status'] in DOWN_STATES:
+                    down[entry['monitor'], entry['host']] = entry['started']
+        if not down:
+            return
+        for monitor in self.monitors.values():
+            for entry in monitor['alerts']:
+                if entry['id'] in found or entry['id'] in self.overruled:
+                    continue
+                parent = next((parent for parent in relations.accepted_parents(entry['monitor'], entry['host'])
+                               if (entry['monitor'], parent) in down
+                               and down[entry['monitor'], parent] <= entry['started'] + CAUSE_SECONDS), None)
+                if parent is None:
+                    continue
+                alert = entry['monitor'], entry['host'], entry['service']
+                before = self.inhibited.get(entry['id'])
+                if get_priority(conf, *alert, entry['status'], marks) == 1 or \
+                        now - entry['started'] >= INHIBIT_SECONDS or before and is_worse(entry['status'], before['status']):
+                    self.overruled.add(entry['id'])
+                    continue
+                until = datetime.fromtimestamp(entry['started'] + INHIBIT_SECONDS).strftime('%H:%M')
+                found[entry['id']] = {'alert': alert, 'status': before['status'] if before else entry['status'],
+                                      'reason': f'Not told because {parent} is down, which the monitor names as a '
+                                                f'parent of {entry["host"]} (relation accepted), at most until {until}.'}
 
     def why_inhibited(self, monitor, host, service):
         with self.lock:

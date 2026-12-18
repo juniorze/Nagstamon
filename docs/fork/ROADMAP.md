@@ -122,7 +122,7 @@ Sugestão de 2026-12-17 para os pacotes 5E, 6F, 6G, 6H, 7E e 8E ([D36](DECISOES.
 | 5 | Nagios XI | 6H, quando houver instância de teste |
 | 6 | Integrações corporativas | 6C (B-072, B-073, B-075, B-076, B-077, B-156) e 6D |
 | 6a | Catálogo de sistemas de chamados, um por vez, na ordem em que houver conta de teste | 6I ([catálogo](ITSM-CATALOGO.md)) |
-| 7 | Mapas importados e dependências | 7E |
+| 7 | Mapas importados e dependências (B-150 em parte; B-148 a seguir; B-149 adiado) | 7E |
 | 8 | Sala de controle e demonstração | 5E |
 | 9 | Grafana, serviço e distribuição de eventos (núcleo sem janela já pronto) | 10B |
 | 10 | Operação centralizada e multiusuário | 10C |

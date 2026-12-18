@@ -34,7 +34,9 @@ from Nagstamon.qui.dialogs.automation_runs import DialogAutomationRuns
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.dialogs.reports import export_report
 from Nagstamon.alert_marks import STAGE_NAMES, STAGES
+from Nagstamon.monitor_relations import get_relations
 from Nagstamon.qui.qt import (QCheckBox,
+                              QDialog,
                               QComboBox,
                               QFormLayout,
                               QHBoxLayout,
@@ -108,6 +110,8 @@ class DialogIncidents(Dialog):
         self.merge = self.create_button('Merge', self.merge_chosen, buttons)
         self.merge.setToolTip('Make one incident out of the selected ones of the same environment')
         self.close_button = self.create_button('Close incident', self.toggle_closed, buttons)
+        self.relations_button = self.create_button('Relations...', self.show_relations, buttons)
+        self.relations_button.setToolTip('Parents and dependencies read from the monitors, to accept or refuse')
         layout.insertLayout(2, buttons)
         self.tabs = QTabWidget()
         layout.insertWidget(3, self.tabs, 3)
@@ -442,6 +446,55 @@ class DialogIncidents(Dialog):
 
     def store_stage(self):
         self.run(self.incidents.set_stage, self.identifier, self.stage.currentData())
+
+    def show_relations(self):
+        """
+        what the monitors say about their hosts - only accepted relations hold a notice back
+        """
+        relations = get_relations(conf.configdir)
+        dialog = QDialog(self.window)
+        dialog.setWindowTitle('Relations from the monitors')
+        dialog.resize(900, 500)
+        layout = QVBoxLayout(dialog)
+        state = QLabel()
+        state.setWordWrap(True)
+        state.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(state)
+        table = make_table('Relations', ('Accepted', 'Monitor', 'Parent', 'Child', 'Source', 'Read'), 3)
+        table.setSelectionMode(table.SelectionMode.ExtendedSelection)
+        layout.addWidget(table)
+        buttons = QHBoxLayout()
+        shown = []
+
+        def fill():
+            shown[:] = relations.all()
+            DialogAutomationRuns.fill(table, [(
+                'circle - not used' if entry['circle'] else 'yes' if entry['accepted'] else 'no', entry['monitor'],
+                entry['parent'], entry['child'], entry['source'], format_time(entry['read']) if entry['read'] else '')
+                for entry in shown])
+            lines = [relations.problem] if relations.problem else []
+            for monitor, reading in sorted(relations.readings().items()):
+                lines.append(f'{monitor}: ' + (f'read {format_time(reading["read"])}' if reading['read'] else
+                                               'never read') + (f', last try failed: {reading["error"]}'
+                                                                if reading['error'] else ''))
+            state.setText('\n'.join(lines) or (
+                'Nothing read yet. Switch on "Read parents and dependencies from the monitors" in the settings.'
+                if conf.monitor_relations_enabled is not True else 'Nothing read yet, the monitors are asked once an hour.'))
+
+        def mark(accepted):
+            for row in sorted({index.row() for index in table.selectedIndexes()}):
+                entry = shown[row]
+                if not entry['circle']:
+                    relations.accept(entry['monitor'], entry['parent'], entry['child'], accepted)
+            fill()
+
+        self.create_button('Accept', lambda: mark(True), buttons)
+        self.create_button('Refuse', lambda: mark(False), buttons)
+        buttons.addStretch(1)
+        self.create_button('Close', dialog.accept, buttons)
+        layout.addLayout(buttons)
+        fill()
+        dialog.exec()
 
     def toggle_closed(self):
         closed = self.incident['state'] == 'closed'

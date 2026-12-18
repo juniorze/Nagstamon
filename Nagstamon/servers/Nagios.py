@@ -17,7 +17,10 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
+import json
+
 from Nagstamon.comments import nagios_comments
+from Nagstamon.monitor_relations import parse_nagios
 from Nagstamon.servers.Generic import GenericServer
 
 
@@ -30,6 +33,15 @@ class NagiosServer(GenericServer):
 
     TYPE = u'Nagios'
     HAS_COMMENTS = True
+
+    def read_relations(self):
+        """
+        parents of the hosts, from the JSON CGI of Nagios 4 - only read
+        """
+        answer = self.fetch_url(f'{self.monitor_cgi_url}/objectjson.cgi?query=hostlist&details=true', giveback='raw')
+        if answer.error or answer.status_code >= 400:
+            raise RuntimeError(answer.error or f'HTTP {answer.status_code}')
+        return parse_nagios(json.loads(answer.result))
 
     def _get_comments(self, items):
         # one page has the comments of all hosts and services

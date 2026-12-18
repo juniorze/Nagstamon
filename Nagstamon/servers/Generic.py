@@ -1258,6 +1258,8 @@ class GenericServer:
         try:
             result = self.process_status(status)
             self.published_items = self.nagitems_filtered
+            from Nagstamon.monitor_relations import refresh
+            refresh(self, conf)
             return result
         except Exception:
             result, error = self.error(sys.exc_info())

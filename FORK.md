@@ -99,6 +99,7 @@ Para toda implementação futura:
 | Editor das regras de automação | `Nagstamon/rules_file.py`, `qui/dialogs/rules.py` |
 | Entrada de alertas e eventos | `Nagstamon/inbound.py`, `Nagstamon/servers/External.py`, chaves `inbound_*` |
 | Sistemas, clientes e incidentes | `Nagstamon/catalog.py` (clientes em `customers`), `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
+| Relações dos monitores | `Nagstamon/monitor_relations.py`, `read_relations()` em `servers/Nagios.py`, `Zabbix.py` e `ZabbixProblemBased.py`, `inhibit_by_relations()` em `incidents.py` |
 | Regras globais de triagem | `Nagstamon/triage.py`, `qui/dialogs/triage.py`; todo efeito novo consulta `triage.suppresses()` |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |

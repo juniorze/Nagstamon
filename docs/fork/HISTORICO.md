@@ -4,6 +4,12 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Relações informadas pelos monitores (7E: parte do B-150):**
+  - **Leitura:** pai e filho do Nagios 4 (`objectjson.cgi`) e dependências de trigger do Zabbix, só leitura, no máximo uma vez por hora. Chave nova nas configurações, desligada por padrão.
+  - **Segurança:** falha na leitura mantém as relações anteriores e mostra o erro e a idade; ciclo é listado e nunca usado.
+  - **Aceite:** só a relação aceita em *Incidents > Relations...* segura o aviso do filho quando o pai está fora do ar, com os limites de hoje (nunca P1, no máximo 1 hora, liberado se piorar) e o motivo no alerta.
+  - **Limites:** a relação não aparece no mapa de sistemas; Dynatrace fica de fora. Decisões do dono: B-149 (OCR) adiado; ordem B-150 e depois B-148; mapas NagVis com fundo PNG/JPG, sem SVG nesta rodada.
+  - **Validação:** suíte completa com 1643 aprovados e 1 pulado (sem os 3 testes de tempo da bateria), depois de registrar as leituras novas em `CONECTORES.md`; 7 testes novos. Desktop aberto com pasta descartável. Não executados: leitura contra Nagios ou Zabbix reais e a janela *Relations...* conferida na tela.
 - **Etapa por incidente (8E: parte do B-145):** decisão do dono: a etapa fica ao lado dos estados do incidente (*in treatment*, *closed*), sem substituí-los nem mudar as etapas dos alertas. Coluna *Stage* e seletor na janela *Incidents*; incidentes antigos começam em *New*. Validação: 30 testes de incidentes, suíte completa e desktop aberto com pasta descartável. Não executado: conferência da janela na tela.
 - **Etapas por monitor (8E: parte do B-145):** com mais de um monitor, o dashboard mostra quantos alertas cada um tem em cada etapa, por exemplo *New 3 (zbx 2, nag 1)*. Validação: 17 testes do arquivo e suíte completa.
 - **Alertas sem atendimento (8E: parte do B-145):** o dashboard mostra, por prioridade, quantos alertas seguem na etapa nova sem reconhecimento nem downtime, e há quanto tempo está o mais antigo, pela duração informada pelo monitor. Validação: 16 testes do arquivo e suíte completa. A etapa por incidente aguarda decisão do dono.

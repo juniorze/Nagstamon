@@ -171,6 +171,10 @@ Switch on the column **Stage** in **Settings → Columns**, then right-click ale
 
 Customers are kept in **Systems → Customers**. A system can belong to one customer, and a customer can take whole monitors. An alert whose customer is not clear belongs to none, and the reason is shown. The column **Customer** shows it, the search finds it, and the dashboard counts alerts by stage and customer. It also shows how many alerts nobody has taken yet (still *New*, neither acknowledged nor in downtime) for each priority, and for how long the oldest one has been waiting. With more than one monitor, each stage is split by monitor, for example *New 3 (zbx 2, nag 1)*. Incidents have a stage of their own too, shown and changed in the **Incidents** window; it sits beside the incident state and does not change the stages of its alerts.
 
+### Relations from the monitors
+
+With **Read parents and dependencies from the monitors** switched on in the settings, Nagstamon asks each monitor once an hour for the parents of its hosts (Nagios 4) or the dependencies of its triggers (Zabbix). Nothing is written to the monitor. **Relations...** in the **Incidents** window lists them with their source, age and any error. A relation does nothing until you **Accept** it; from then on, while the parent is down, notices of the child wait the same way as for a known cause. Relations in a circle are never used.
+
 ### Triage rules
 
 **Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.

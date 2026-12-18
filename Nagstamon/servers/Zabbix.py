@@ -17,6 +17,7 @@ from Nagstamon.objects import (GenericHost,
                                GenericService,
                                Result)
 from Nagstamon.servers.Generic import GenericServer, BearerAuth
+from Nagstamon.monitor_relations import parse_zabbix
 from Nagstamon.zabbix_api import (choose_problem, chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
                                    is_missing_permission, is_older, read_tags, wanted_tags)
 
@@ -130,6 +131,13 @@ class ZabbixServer(GenericServer):
         if error:
             raise ZabbixError(terminate=True, result=Result(result=False, error=error, status_code=status_code))
         return data
+
+    def read_relations(self):
+        """
+        dependencies between triggers as dependencies between their hosts - only read
+        """
+        return parse_zabbix(self.query('trigger.get', {'output': ['triggerid'], 'selectHosts': ['host'],
+                                                       'selectDependencies': ['triggerid']}))
 
     def query(self, method, params):
         """
