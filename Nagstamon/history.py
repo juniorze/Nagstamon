@@ -127,7 +127,7 @@ CREATE INDEX coverage_by_monitor ON coverage(monitor, started)
 CASE_EVENTS = f"(kind IN {CASE_KINDS} OR kind = 'action' AND previous = 'priority')"
 
 ACTIONS = {'acknowledge': 'Acknowledge', 'downtime': 'Downtime', 'recheck': 'Recheck', 'snooze': 'Snooze',
-           'snooze_end': 'End of snooze', 'priority': 'Priority', 'responsible': 'Responsible',
+           'snooze_end': 'End of snooze', 'priority': 'Priority', 'responsible': 'Responsible', 'stage': 'Stage',
            'submit': 'Submit check result'}
 
 

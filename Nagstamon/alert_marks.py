@@ -21,7 +21,13 @@
 Alerts snoozed, pinned, taken over or given another priority by the user - only known to this Nagstamon, the monitors are never told
 
 An alert is identified by monitor, host and service. Marks are stored in <configdir>/alert_marks.json,
-every start and end of a snooze, every priority and every responsible is written to <configdir>/agent_actions.log.
+every start and end of a snooze, every priority, every responsible and every stage is written to
+<configdir>/agent_actions.log.
+
+The stage tells how far the team is with an alert: new, seen, working, waiting, validating or done. It is independent of
+the monitor and of tickets: changing it never acknowledges, assigns or tells the monitor anything, "done" does not end
+a problem, and it is never changed because time went by. When the problem is over, the stage is forgotten, so the next
+occurrence is new again.
 
 No GUI imports here: this module must stay importable without Qt.
 """
@@ -46,6 +52,11 @@ PIN_DAYS = 30
 # the clock may be corrected a little
 CLOCK_TOLERANCE = 60
 MAX_NAME = 60
+MAX_REASON = 200
+NEW, SEEN, WORKING, WAITING, VALIDATING, DONE = 'new', 'seen', 'working', 'waiting', 'validating', 'done'
+STAGES = (NEW, SEEN, WORKING, WAITING, VALIDATING, DONE)
+STAGE_NAMES = {NEW: 'New', SEEN: 'Seen', WORKING: 'Working on it', WAITING: 'Waiting', VALIDATING: 'Validating',
+               DONE: 'Done'}
 
 
 def is_worse(status, snoozed_status):
@@ -69,6 +80,7 @@ class AlertMarks:
         self.clock = clock
         self.lock = threading.Lock()
         self.snoozes, self.pins, self.priorities, self.owners = {}, {}, {}, {}
+        self.stages = {}
         self.load()
 
     def load(self):
@@ -85,24 +97,28 @@ class AlertMarks:
                 ('snoozes', self.snoozes, ('server', 'host', 'service', 'status', 'reason'), ('created', 'until')),
                 ('pins', self.pins, ('server', 'host', 'service'), ('seen',)),
                 ('priorities', self.priorities, ('server', 'host', 'service', 'reason'), ('created', 'priority')),
-                ('responsibles', self.owners, ('server', 'host', 'service', 'name'), ('created',))):
+                ('responsibles', self.owners, ('server', 'host', 'service', 'name'), ('created',)),
+                ('stages', self.stages, ('server', 'host', 'service', 'stage', 'operator', 'reason'), ('created',))):
             entries = data.get(name)
             for entry in entries if isinstance(entries, list) else ():
                 if isinstance(entry, dict) and all(isinstance(entry.get(key), str) for key in texts) and \
                         all(type(entry.get(key)) in (int, float) for key in numbers) and \
-                        entry.get('priority', 1) in PRIORITIES:
+                        entry.get('priority', 1) in PRIORITIES and entry.get('stage', NEW) in STAGES:
                     marks[entry['server'], entry['host'], entry['service']] = entry
 
-    def save(self, snoozes, pins, priorities=None, owners=None):
+    def save(self, snoozes, pins, priorities=None, owners=None, stages=None):
         """
         nothing changes if it can not be stored
         """
         priorities = self.priorities if priorities is None else priorities
         owners = self.owners if owners is None else owners
+        stages = self.stages if stages is None else stages
         write_file(self.config_dir / MARKS_FILE, {'snoozes': list(snoozes.values()), 'pins': list(pins.values()),
                                                   'priorities': list(priorities.values()),
-                                                  'responsibles': list(owners.values())})
+                                                  'responsibles': list(owners.values()),
+                                                  'stages': list(stages.values())})
         self.snoozes, self.pins, self.priorities, self.owners = snoozes, pins, priorities, owners
+        self.stages = stages
 
     def log(self, action, entry, outcome):
         request = {'action': action, 'server': entry['server'], 'host': entry['host'], 'service': entry['service'],
@@ -174,16 +190,18 @@ class AlertMarks:
                     refresh = True
                 else:
                     pins[key] = entry
-            # an adjusted priority and the responsible belong to the problem they were made for
-            priorities, owners = ({key: entry for key, entry in entries.items()
-                                   if key[0] != server or key[1:] in alerts}
-                                  for entries in (self.priorities, self.owners))
-            if ended or refresh or len(priorities) < len(self.priorities) or len(owners) < len(self.owners):
+            # an adjusted priority, the responsible and the stage belong to the problem they were made for
+            priorities, owners, stages = ({key: entry for key, entry in entries.items()
+                                           if key[0] != server or key[1:] in alerts}
+                                          for entries in (self.priorities, self.owners, self.stages))
+            if ended or refresh or len(priorities) < len(self.priorities) or len(owners) < len(self.owners) or \
+                    len(stages) < len(self.stages):
                 try:
-                    self.save(snoozes, pins, priorities, owners)
+                    self.save(snoozes, pins, priorities, owners, stages)
                 except OSError:
                     print_exc(file=sys.stdout)
                     self.snoozes, self.pins, self.priorities, self.owners = snoozes, pins, priorities, owners
+                    self.stages = stages
         for entry, outcome in ended:
             self.log('snooze_end', entry, outcome)
 
@@ -233,6 +251,48 @@ class AlertMarks:
         for server, host, service in keys:
             self.log('responsible', {'server': server, 'host': host, 'service': service, 'reason': name or 'nobody'},
                      'confirmed')
+
+    def set_stage(self, keys, stage, operator, reason=''):
+        """
+        move alerts to a stage - back to new needs a reason, like abandoned or handed over
+        """
+        if stage not in STAGES:
+            raise ValueError(f'Unknown stage: {stage}')
+        reason = ' '.join(str(reason).split())[:MAX_REASON]
+        operator = ' '.join(str(operator).split())[:MAX_NAME]
+        now = self.clock()
+        with self.lock:
+            keys = [key for key in keys if self.get_stage(*key) != stage]
+            if stage == NEW and not reason and any(key in self.stages for key in keys):
+                raise ValueError('Going back to new needs a reason.')
+            stages = {key: entry for key, entry in self.stages.items() if key not in keys}
+            for key in keys:
+                before = self.stages.get(key, {})
+                entry = {'server': key[0], 'host': key[1], 'service': key[2], 'stage': stage, 'operator': operator,
+                         'reason': reason, 'created': now,
+                         # who saw it first stays known while it is worked on
+                         'seen_by': before.get('seen_by', ''), 'seen_at': before.get('seen_at', 0)}
+                if stage != NEW and not entry['seen_by']:
+                    entry.update(seen_by=operator, seen_at=now)
+                if stage == NEW:
+                    entry.update(seen_by='', seen_at=0)
+                stages[key] = entry
+            if keys:
+                self.save(self.snoozes, self.pins, stages=stages)
+        for server, host, service in keys:
+            self.log('stage', {'server': server, 'host': host, 'service': service,
+                               'reason': f'{STAGE_NAMES[stage]} by {operator or "?"}' + (f': {reason}' if reason else '')},
+                     'confirmed')
+        return len(keys)
+
+    def get_stage(self, server, host, service):
+        """
+        new if nobody did anything with it yet
+        """
+        return self.stages.get((server, host, service), {}).get('stage', NEW)
+
+    def get_stage_entry(self, server, host, service):
+        return self.stages.get((server, host, service))
 
     def get_responsible(self, server, host, service):
         return self.owners.get((server, host, service), {}).get('name', '')

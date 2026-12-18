@@ -14,7 +14,8 @@ import pytest
 from Nagstamon.table_columns import COLUMNS, load_columns, save_columns
 
 # comments need extra requests and the others rules of the user, so they have to be asked for
-DEFAULT = [(key, key not in ('comment', 'priority', 'sla', 'responsible', 'system', 'tags')) for key in COLUMNS]
+DEFAULT = [(key, key not in ('comment', 'priority', 'sla', 'stage', 'responsible', 'customer', 'system', 'tags'))
+           for key in COLUMNS]
 
 
 def test_default_and_round_trip():

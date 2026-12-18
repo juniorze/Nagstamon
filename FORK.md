@@ -98,12 +98,12 @@ Para toda implementação futura:
 | Deploys e mapa | `Nagstamon/deploys.py`, `system_map.py`, `qui/widgets/system_map.py` |
 | Editor das regras de automação | `Nagstamon/rules_file.py`, `qui/dialogs/rules.py` |
 | Entrada de alertas e eventos | `Nagstamon/inbound.py`, `Nagstamon/servers/External.py`, chaves `inbound_*` |
-| Sistemas e incidentes | `Nagstamon/catalog.py`, `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
+| Sistemas, clientes e incidentes | `Nagstamon/catalog.py` (clientes em `customers`), `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
 | Colunas e ordenação da tabela | `Nagstamon/table_columns.py`, `apply_columns()` e `get_default_sorting()` em `qui/widgets/treeview.py` |
 | Pesquisa, filtros numéricos e comentários | `Nagstamon/alert_search.py`, `numeric_filters.py`, `comments.py`, `qui/dialogs/comments.py` |
 | Detalhes e mensagens longas | `qui/widgets/details.py`, `Nagstamon/alert_text.py`; ações do menu, do painel e dos atalhos saem de `get_actions()` em `qui/widgets/treeview.py` |
 | Alertas instáveis | `Nagstamon/flapping.py`, chaves `flapping_*`, `UNSTABLE_TEXT` em `qui/widgets/treeview.py` |
-| Snooze, fixação e responsável | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `qui/dialogs/responsible.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
+| Snooze, fixação, responsável e etapa | `Nagstamon/alert_marks.py`, `qui/dialogs/snooze.py`, `qui/dialogs/responsible.py`, `qui/dialogs/stage.py`, `is_snoozed()` e `update_marks()` em `Nagstamon/servers/Generic.py` |
 | Histórico e timeline | `Nagstamon/history.py`, `qui/dialogs/history.py`, `qui/widgets/history_reader.py`, `update_history()` em `Nagstamon/servers/Generic.py`, `perform()` em `qui/widgets/treeview.py` |
 | Relatórios | `Nagstamon/alert_cases.py` (casos), `reports.py`, `report_files.py`, `qui/dialogs/reports.py`; passagem de turno em `handover.py` e `qui/dialogs/handover.py` |
 | Dashboard | `Nagstamon/dashboard.py`, `qui/dialogs/dashboard.py`; números do histórico saem de `reports.py` |

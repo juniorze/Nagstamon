@@ -4,6 +4,12 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Clientes e etapas de atendimento (8E: B-151, B-145 em parte):**
+  - **Clientes:** aba *Customers* em *Systems*. Um sistema pode pertencer a um cliente, e um cliente pode ficar com monitores inteiros. Nome igual em clientes diferentes não se junta; o id não muda quando o nome muda. Alerta com cliente duvidoso fica sem cliente, com o motivo. Catálogos antigos abrem sem mudança.
+  - **Etapas:** *Stage...* no menu do alerta: novo, visto, em atendimento, aguardando, em validação e concluído. Guarda quem viu primeiro e quando. Voltar a novo exige motivo. Nada vai para o monitor, nada é reconhecido, e concluído não encerra o problema; a próxima ocorrência volta como nova.
+  - **Onde aparece:** colunas *Stage* e *Customer* (ocultas por padrão), painel de detalhes, pesquisa, timeline, `agent_actions.log` e contagens no dashboard.
+  - **Fica para depois:** regras globais de triagem (B-146) e o restante do B-145 (etapa por incidente e tempo sem atendimento).
+  - **Validação:** suíte completa com 1617 aprovados, 1 pulado e 3 falhas de tempo, com o notebook na bateria; as mesmas 3 falham no commit anterior. 15 testes novos. Desktop aberto com pasta descartável. Não executados: a janela *Stage* e a aba *Customers* conferidas na tela, Linux e uso prolongado.
 - **Catálogo de sistemas de chamados (só documentação):** dez sistemas descritos em [ITSM-CATALOGO.md](ITSM-CATALOGO.md): API, autenticação, estados, onde guardar a marca, nota interna e cuidados. Sete itens novos (B-158 a B-164, pacote 6I) e extensões em B-072, B-073 e B-141 ([D37](DECISOES.md#d37--catálogo-de-sistemas-de-chamados-2026-12-18)). Nenhum código mudou e nenhum adaptador foi autorizado.
 
 ## 2026-12-17

@@ -165,6 +165,12 @@ The top bar always shows how many alerts are snoozed. Click it to see them with 
 
 Switch on the column **Responsible** in **Settings → Columns**. Then right-click one or more alerts and choose **Responsible...**. Your own name is suggested; another name hands the alert over, an empty one releases it. Every change is written to `agent_actions.log` and to the history.
 
+### Stage of the team and customers
+
+Switch on the column **Stage** in **Settings → Columns**, then right-click alerts and choose **Stage...**: new, seen, working on it, waiting, validating or done. Who saw an alert first is kept. Going back to new needs a reason. The stage is only known in this Nagstamon: the monitor is never told, nothing is acknowledged, and *done* does not end the problem. When the problem is over, the stage is forgotten, so the next occurrence is new again.
+
+Customers are kept in **Systems → Customers**. A system can belong to one customer, and a customer can take whole monitors. An alert whose customer is not clear belongs to none, and the reason is shown. The column **Customer** shows it, the search finds it, and the dashboard counts alerts by stage and customer.
+
 This is only known in this Nagstamon. Neither the monitor nor your colleagues see it. It ends when the alert is over.
 
 ## Tell which alerts belong to a system

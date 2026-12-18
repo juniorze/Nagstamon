@@ -34,6 +34,7 @@ from Nagstamon.qui.dialogs.deliveries import DialogDeliveries
 from Nagstamon.qui.dialogs.handover import DialogHandover
 from Nagstamon.qui.dialogs.incidents import DialogIncidents
 from Nagstamon.qui.dialogs.responsible import DialogResponsible
+from Nagstamon.qui.dialogs.stage import DialogStage
 from Nagstamon.qui.dialogs.oncall import DialogOncall
 from Nagstamon.qui.dialogs.rules import DialogRules
 from Nagstamon.qui.dialogs.runbooks import DialogRunbooks
@@ -73,6 +74,7 @@ class Dialogs(QObject):
     deliveries = None
     handover = None
     responsible = None
+    stage = None
     incidents = None
     systems = None
     runbooks = None
@@ -161,6 +163,10 @@ class Dialogs(QObject):
     def initialize_dialog_responsible(self, dialog):
         self.responsible = dialog
         self.windows.append(self.responsible.window)
+
+    def initialize_dialog_stage(self, dialog):
+        self.stage = dialog
+        self.windows.append(self.stage.window)
 
     def initialize_dialog_incidents(self, dialog):
         self.incidents = dialog
@@ -309,6 +315,7 @@ dialogs.initialize_dialog_dashboard(DialogDashboard())
 dialogs.initialize_dialog_automation_runs(DialogAutomationRuns())
 dialogs.initialize_dialog_deliveries(DialogDeliveries())
 dialogs.initialize_dialog_responsible(DialogResponsible())
+dialogs.initialize_dialog_stage(DialogStage())
 dialogs.initialize_dialog_handover(DialogHandover())
 dialogs.initialize_dialog_incidents(DialogIncidents())
 dialogs.initialize_dialog_systems(DialogSystems())

@@ -51,7 +51,7 @@ from Nagstamon.system_map import get_states, make_map
 
 MAX_SHOWN = 200
 NEW = {'id': '', 'name': '', 'environment': 'production', 'criticality': 'medium', 'aliases': [], 'owners': [],
-       'process': '', 'tags': [], 'match': [], 'depends_on': [], 'contacts': []}
+       'process': '', 'tags': [], 'match': [], 'depends_on': [], 'contacts': [], 'customer': ''}
 LISTS = ('aliases', 'owners', 'tags')
 
 
@@ -88,6 +88,7 @@ class DialogSystems(Dialog):
         self.tabs = QTabWidget()
         self.window.layout().insertWidget(0, self.tabs, 1)
         self.tabs.addTab(self.create_systems(), 'Systems')
+        self.tabs.addTab(self.create_customers(), 'Customers')
         self.tabs.addTab(self.create_changes(), 'Changes')
         self.tabs.addTab(self.create_checklists(), 'Checklists')
         self.tabs.addTab(self.create_map(), 'Map')
@@ -135,6 +136,8 @@ class DialogSystems(Dialog):
         self.form = QWidget()
         form = QFormLayout(self.form)
         self.name, self.environment, self.process = QLineEdit(), QLineEdit(), QLineEdit()
+        self.customer = QLineEdit()
+        self.customer.setPlaceholderText('none - name of a customer from the Customers tab')
         self.lists = {key: QLineEdit() for key in LISTS}
         self.criticality = QComboBox()
         self.criticality.addItems(CRITICALITIES)
@@ -142,6 +145,7 @@ class DialogSystems(Dialog):
         self.environment.editingFinished.connect(self.store_system)
         form.addRow('Name:', self.name)
         form.addRow('Environment:', self.environment)
+        form.addRow('Customer:', self.customer)
         form.addRow('Criticality:', self.criticality)
         for key, text in (('aliases', 'Other names:'), ('owners', 'Owners:'), ('tags', 'Tags:')):
             self.lists[key].setPlaceholderText('separated by commas')
@@ -164,6 +168,50 @@ class DialogSystems(Dialog):
         scroll.setWidget(self.form)
         layout.addWidget(scroll, 3)
         return tab
+
+    def create_customers(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        note = QLabel('A system belongs to the customer chosen for it; a customer may also take whole monitors. An alert '
+                      'whose customer is not clear belongs to none. Customers only sort and count, they hide nothing. '
+                      'Names and monitors are separated by commas.')
+        note.setWordWrap(True)
+        layout.addWidget(note)
+        self.customers = EditTable('Customers', (('name', 'Name'), ('aliases', 'Other names'),
+                                                 ('monitors', 'Monitors'), ('id', 'Id')))
+        self.customers.setToolTip('The id stays when the name changes. It is made from the name if it is empty.')
+        layout.addWidget(self.customers)
+        return tab
+
+    def get_customers(self):
+        """
+        the table as customers, with an id for everybody
+        """
+        customers = []
+        for entry in self.customers.get():
+            customer = {'id': entry['id'].strip(), 'name': entry['name'].strip(), 'aliases': split(entry['aliases']),
+                        'monitors': split(entry['monitors'])}
+            if not customer['id'] and customer['name']:
+                base = re.sub(r'\W+', '-', customer['name'].lower()).strip('-') or 'customer'
+                used, number, identifier = {other['id'] for other in customers}, 1, base
+                while identifier in used:
+                    number += 1
+                    identifier = f'{base}-{number}'
+                customer['id'] = identifier
+            customers.append(customer)
+        return customers
+
+    def customer_id(self, text, customers):
+        text = text.strip()
+        found = [customer['id'] for customer in customers if text == customer['id']] or \
+                [customer['id'] for customer in customers if text.lower() in
+                 (customer['name'].lower(), *map(str.lower, customer['aliases']))]
+        return found[0] if len(found) == 1 else text
+
+    def customer_name(self, identifier):
+        customer = next((customer for customer in self.data.get('customers', []) if customer['id'] == identifier),
+                        None)
+        return customer['name'] if customer else identifier
 
     def create_changes(self):
         tab = QWidget()
@@ -313,6 +361,7 @@ class DialogSystems(Dialog):
         self.environment.setText(system['environment'])
         self.criticality.setCurrentText(system['criticality'])
         self.process.setText(system['process'])
+        self.customer.setText(self.customer_name(system.get('customer', '')))
         for key, field in self.lists.items():
             field.setText(', '.join(system[key]))
         self.match.load(system['match'])
@@ -330,6 +379,7 @@ class DialogSystems(Dialog):
         system = self.data['systems'][self.row]
         system.update(name=self.name.text().strip(), environment=self.environment.text().strip() or 'production',
                       criticality=self.criticality.currentText(), process=self.process.text().strip(),
+                      customer=self.customer.text().strip(),
                       match=self.match.get(), contacts=self.contacts.get(),
                       **{key: split(field.text()) for key, field in self.lists.items()})
         system['depends_on'] = [{**entry, 'system': self.to_id(entry['system'], system['environment'])}
@@ -401,6 +451,8 @@ class DialogSystems(Dialog):
         self.center.blockSignals(False)
         self.changes.load({**entry, 'systems': ', '.join(map(self.to_name, entry['systems']))}
                           for entry in self.data['changes'])
+        self.customers.load({**entry, 'aliases': ', '.join(entry['aliases']), 'monitors': ', '.join(entry['monitors'])}
+                            for entry in self.data.get('customers', []))
         self.show_check()
         self.show_map()
 
@@ -419,6 +471,9 @@ class DialogSystems(Dialog):
         """
         self.store_system()
         self.store_checklist()
+        self.data['customers'] = self.get_customers()
+        for system in self.data['systems']:
+            system['customer'] = self.customer_id(system.get('customer', ''), self.data['customers'])
         self.data['changes'] = [{**entry, 'systems': [self.to_id(name) for name in split(entry['systems'])]}
                                 for entry in self.changes.get()]
         before = {entry['name']: entry for entry in load(conf.configdir).checklists}

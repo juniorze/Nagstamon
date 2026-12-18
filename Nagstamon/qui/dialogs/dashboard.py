@@ -19,11 +19,12 @@
 
 import sqlite3
 
-from Nagstamon.alert_marks import get_marks
+from Nagstamon.alert_marks import get_marks, STAGE_NAMES
 from Nagstamon.automation import get_engine
 from Nagstamon.automation_runs import describe_summary
 from Nagstamon.config import conf
-from Nagstamon.dashboard import Alert, count_alerts, get_priority, make_overview, pick
+from Nagstamon.catalog import load as load_catalog
+from Nagstamon.dashboard import Alert, count_alerts, describe_team, get_priority, make_overview, pick
 from Nagstamon.history import get_history, HistoryError
 from Nagstamon.integration_health import tracker as integrations
 from Nagstamon.priority import PRIORITIES
@@ -196,14 +197,17 @@ class DialogDashboard(Dialog):
         the same alerts the table has, whatever is searched there
         """
         column, marks, name = HEADERS_KEYS_COLUMNS, get_marks(conf.configdir), table.server.name
+        catalog = load_catalog(conf.configdir)
         alerts = []
         for row in table.model().all_rows:
             host, service, status = (row[column[key]] for key in ('host', 'service', 'status'))
             adjusted = marks.get_priority(name, host, service)
             # flags of the host count for its services too
             handled = any(flag in row[column['host'] + 1] + row[column['service'] + 1] for flag in 'AD')
+            customer = catalog.customer(name, host, service)[0]
             alerts.append(Alert(name, host, service, status, adjusted['priority'] if adjusted else
-                                get_priority(conf.priority_rules, name, host, service, status), handled))
+                                get_priority(conf.priority_rules, name, host, service, status), handled,
+                                marks.get_stage(name, host, service), customer['name'] if customer else ''))
         return alerts
 
     @Slot()
@@ -235,6 +239,9 @@ class DialogDashboard(Dialog):
             text += f' Nothing is known yet from: {", ".join(unknown)}.'
         if old:
             text += f' Not up to date: {", ".join(old)}.'
+        team = describe_team(counts, STAGE_NAMES)
+        if team:
+            text += f' {team}'
         failing, watched = integrations.summary()
         if failing:
             text += f' Integrations failing: {failing} of {watched}, see Settings > Integrations.'

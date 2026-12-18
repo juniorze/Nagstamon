@@ -24,6 +24,10 @@ what they depend on and whom to call
 It is stored in <configdir>/catalog.json and only known to this Nagstamon. An alert which fits to several systems
 belongs to none of them, because a wrong one would be worse. Environments never get mixed.
 
+Customers are optional: a system may belong to one, and a customer may claim whole monitors. Their id stays when the
+name changes. An alert whose customer is not clear belongs to no customer - it is "not mapped", never a wrong one.
+Customers only sort and count, they do not keep anybody from seeing anything.
+
 No GUI imports here: this module must stay importable without Qt.
 """
 
@@ -40,6 +44,7 @@ SCHEMA = 1
 CRITICALITIES = ('high', 'medium', 'low')
 PATTERNS = ('monitor', 'host', 'service')
 MAX_SYSTEMS, MAX_CHANGES, MAX_TEXT = 1000, 500, 300
+MAX_CUSTOMERS = 1000
 TIME_FORMAT = '%Y-%m-%d %H:%M'
 # a system with one of these does not work
 DOWN_STATES = ('DOWN', 'UNREACHABLE', 'DISASTER', 'CRITICAL', 'HIGH')
@@ -83,7 +88,7 @@ def check_system(entry):
               'environment': get_text(entry, 'environment', where) or 'production',
               'criticality': entry.get('criticality', 'medium'),
               'aliases': get_names(entry, 'aliases', where), 'owners': get_names(entry, 'owners', where),
-              'process': get_text(entry, 'process', where)}
+              'process': get_text(entry, 'process', where), 'customer': get_text(entry, 'customer', where)}
     if system['criticality'] not in CRITICALITIES:
         raise CatalogError(f'{where}: the criticality has to be one of {", ".join(CRITICALITIES)}.')
     tags = {}
@@ -154,6 +159,33 @@ def check_checklist(entry):
             'tags': get_names(entry, 'tags', where), 'steps': steps}
 
 
+def check_customer(entry):
+    if not isinstance(entry, dict):
+        raise CatalogError('Every customer has to be an object.')
+    name = get_text(entry, 'name', 'A customer', True)
+    where = f'Customer "{name}"'
+    return {'id': get_text(entry, 'id', where, True), 'name': name, 'aliases': get_names(entry, 'aliases', where),
+            'monitors': get_names(entry, 'monitors', where)}
+
+
+def check_customers(entries):
+    """
+    nothing which could put an alert to the wrong customer
+    """
+    if not isinstance(entries, list) or len(entries) > MAX_CUSTOMERS:
+        raise CatalogError(f'Only {MAX_CUSTOMERS} customers are possible.')
+    customers, identifiers, names = [check_customer(entry) for entry in entries], set(), set()
+    for customer in customers:
+        if customer['id'] in identifiers:
+            raise CatalogError(f'The customer id "{customer["id"]}" is used twice.')
+        identifiers.add(customer['id'])
+        for name in {name.lower() for name in (customer['name'], *customer['aliases'])}:
+            if name in names:
+                raise CatalogError(f'"{name}" is the name of two customers.')
+            names.add(name)
+    return customers
+
+
 def check(data):
     """
     the same data in its complete form - nothing is taken over if a part of it is wrong
@@ -169,18 +201,23 @@ def check(data):
     checklists = data.get('checklists', [])
     if not isinstance(checklists, list) or len(checklists) > MAX_CHANGES:
         raise CatalogError(f'Only {MAX_CHANGES} checklists are possible.')
+    customers = check_customers(data.get('customers', []))
+    known = {customer['id'] for customer in customers}
     systems, identifiers, names = [check_system(entry) for entry in data['systems']], set(), {}
     for system in systems:
         if system['id'] in identifiers:
             raise CatalogError(f'The id "{system["id"]}" is used twice.')
         identifiers.add(system['id'])
+        if system['customer'] and system['customer'] not in known:
+            raise CatalogError(f'System "{system["name"]}": the customer "{system["customer"]}" is not known.')
         for name in {name.lower(): name for name in (system['name'], *system['aliases'])}.values():
-            key = system['environment'].lower(), name.lower()
+            # the same name may be used by different customers
+            key = system['customer'], system['environment'].lower(), name.lower()
             if key in names:
                 raise CatalogError(f'"{name}" is the name of two systems in {system["environment"]}.')
             names[key] = system['id']
     return {'schema': SCHEMA, 'systems': systems, 'changes': [check_change(entry) for entry in changes],
-            'checklists': [check_checklist(entry) for entry in checklists]}
+            'checklists': [check_checklist(entry) for entry in checklists], 'customers': customers}
 
 
 # --- using
@@ -203,6 +240,12 @@ class Catalog:
         data = data or {'systems': [], 'changes': [], 'checklists': []}
         self.systems, self.changes, self.problem = tuple(data['systems']), tuple(data['changes']), problem
         self.checklists = tuple(data['checklists'])
+        self.customers = tuple(data.get('customers', ()))
+        self.customer_by_id = {customer['id']: customer for customer in self.customers}
+        self.by_monitor = {}
+        for customer in self.customers:
+            for monitor in customer['monitors']:
+                self.by_monitor.setdefault(monitor.lower(), []).append(customer)
         self.by_id = {system['id']: system for system in self.systems}
         self.rules = [(system, [[re.compile(rule[key]) if rule[key] else None for key in PATTERNS]
                                 for rule in system['match']]) for system in self.systems]
@@ -223,6 +266,22 @@ class Catalog:
                 (fitting[0], '') if len(fitting) == 1 else
                 (None, 'Fits to several systems: ' + ', '.join(map(describe, fitting)) if fitting else ''))
         return self.found[alert]
+
+    def customer(self, monitor, host, service):
+        """
+        (customer, problem) - no customer if none or it is not clear, problem tells why it is not clear
+        """
+        system, problem = self.find(monitor, host, service)
+        if problem:
+            return None, problem
+        by_monitor = self.by_monitor.get(monitor.lower(), [])
+        if len(by_monitor) > 1:
+            return None, 'The monitor belongs to several customers: ' + ', '.join(
+                customer['name'] for customer in by_monitor)
+        by_system = self.customer_by_id.get(system['customer']) if system and system['customer'] else None
+        if by_system and by_monitor and by_monitor[0] is not by_system:
+            return None, f'The system belongs to {by_system["name"]}, the monitor to {by_monitor[0]["name"]}.'
+        return by_system or (by_monitor[0] if by_monitor else None), ''
 
     def follow(self, identifier, neighbours):
         """
@@ -311,7 +370,7 @@ class Catalog:
 
     def data(self):
         return {'schema': SCHEMA, 'systems': list(self.systems), 'changes': list(self.changes),
-                'checklists': list(self.checklists)}
+                'checklists': list(self.checklists), 'customers': list(self.customers)}
 
     def export(self):
         """

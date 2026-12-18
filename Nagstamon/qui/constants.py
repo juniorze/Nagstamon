@@ -86,6 +86,10 @@ HEADERS = OrderedDict([('host', {'header': 'Host',
                                    'column': 14}),
                        ('tags', {'header': 'Tags',
                                  'column': 15}),
+                       ('stage', {'header': 'Stage',
+                                  'column': 16}),
+                       ('customer', {'header': 'Customer',
+                                     'column': 17}),
                        ('dummy_column', {'header': '',
                                          'column': 8})])
 
@@ -96,6 +100,8 @@ SLA_COLUMN = HEADERS['sla']['column']
 RESPONSIBLE_COLUMN = HEADERS['responsible']['column']
 SYSTEM_COLUMN = HEADERS['system']['column']
 TAGS_COLUMN = HEADERS['tags']['column']
+STAGE_COLUMN = HEADERS['stage']['column']
+CUSTOMER_COLUMN = HEADERS['customer']['column']
 DUMMY_COLUMN = len(HEADERS) - 1
 # extra items of a row, not displayed
 ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR, ROW_PINNED, ROW_UPDATED, ROW_REMAINING, ROW_REASON = \
@@ -103,7 +109,7 @@ ROW_TEXT_COLOR, ROW_BACKGROUND_COLOR, ROW_PINNED, ROW_UPDATED, ROW_REMAINING, RO
 # what the search field looks at
 SEARCH_COLUMNS = [HEADERS[key]['column']
                   for key in ('host', 'service', 'status', 'status_information', 'comment', 'responsible', 'system',
-                              'tags')]
+                              'tags', 'stage', 'customer')]
 
 # various headers-key-columns variations needed in different parts
 HEADERS_HEADERS = list()

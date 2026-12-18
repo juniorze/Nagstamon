@@ -2175,7 +2175,7 @@ Fase 8D · P2 · L · IMPLEMENTADO
 ## Fase 8E — Triagem operacional e clientes
 
 ### B-151 — Identidade de cliente
-Fase 8E · P1 · M · PROPOSTO
+Fase 8E · P1 · M · IMPLEMENTADO
 - **Problema:** hosts e serviços com o mesmo nome em clientes diferentes podem se confundir, e não há como recortar por cliente.
 - **Comportamento esperado:** cliente com ID estável, ligado a ambientes, instâncias de monitor, grupos e organizações do ITSM; nome e apelido podem mudar sem perder o vínculo.
 - **Limites:** um alerta sem cliente fica como não mapeado, nunca no cliente errado. Não é isolamento de acesso: isso é do B-126.
@@ -2185,11 +2185,11 @@ Fase 8E · P1 · M · PROPOSTO
 - **Risco de regressão:** médio; o catálogo existente precisa abrir sem mudança.
 - **Aceite:** nomes iguais em clientes diferentes nunca se juntam; renomear não altera histórico; conflito de regra fica visível; catálogo antigo continua válido.
 - **Testes futuros:** colisão de nomes, renomeação, regra ambígua e catálogo sem clientes.
-- **Evidência:** `catalog.py` tem sistema e ambiente, sem cliente.
+- **Evidência:** `catalog.py`: lista `customers` (id, nome, outros nomes, monitores) e `customer` em cada sistema; `Catalog.customer()` devolve o cliente ou o motivo da dúvida. Aba *Customers* e campo *Customer* em *Systems*; coluna *Customer* (oculta por padrão), pesquisável; contagem por cliente no dashboard. Testes em `tests/test_customers_stages.py`. Não há filtro próprio por cliente além da pesquisa.
 - **Origem:** NV28 · Estudo: RM27
 
 ### B-145 — Fluxo operacional de atendimento
-Fase 8E · P1 · L · PROPOSTO
+Fase 8E · P1 · L · PARCIAL
 - **Problema:** não se vê o que é novo, o que alguém já viu e o que está em tratamento.
 - **Comportamento esperado:** etapa do atendimento por alerta ou incidente: novo, visualizado, em atendimento, aguardando, em validação e concluído. *Visualizado* guarda operador e horário. O item volta à fila, com motivo, quando é abandonado, transferido ou tem o chamado encerrado sem recuperação técnica. Contadores por etapa, monitor, cliente e prioridade.
 - **Limites:** estado técnico, atendimento e chamado são dimensões independentes. Visualizar não reconhece, não atribui e não muda o monitor. O reconhecimento nunca é removido automaticamente sem política e autorização. Local até o B-126, com aviso.
@@ -2199,7 +2199,7 @@ Fase 8E · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; amplia a janela e as marcas locais.
 - **Aceite:** nenhuma mudança de etapa gera chamada ao monitor; concluído não encerra problema ativo; a passagem de tempo sozinha não marca como visualizado; nova ocorrência volta como nova; cada mudança registra operador, origem, horário, alvo e resultado; contadores conferem com a lista.
 - **Testes futuros:** transições inválidas, reinício, nova ocorrência, chamado fechado com problema ativo e fonte velha.
-- **Evidência:** existem *Responsible* (B-099), o reconhecimento do monitor e o ciclo do incidente (B-083); não há etapa de atendimento nem registro de visualização.
+- **Evidência:** etapas em `alert_marks.py` (`set_stage()`, chave `stages` em `alert_marks.json`), janela *Stage...* no menu e no painel, coluna *Stage* (oculta por padrão), registro em `agent_actions.log` e na timeline, contagem por etapa no dashboard. Testes em `tests/test_customers_stages.py`. **Falta:** etapa por incidente, contadores por monitor e prioridade dentro da etapa, volta automática à fila quando o chamado é encerrado sem recuperação (depende do B-074) e tempo sem atendimento.
 - **Divergências da referência:** nela o sistema marca como visto após dois minutos e remove o reconhecimento quando o chamado é fechado à mão. Nenhum dos dois é adotado por padrão.
 - **Origem:** NV01, NV02, NV04, NV06 · Estudo: RM06, RM10, RM27
 

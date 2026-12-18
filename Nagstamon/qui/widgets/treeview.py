@@ -22,7 +22,7 @@ from time import monotonic
 from subprocess import Popen
 from sys import stdout
 
-from Nagstamon.alert_marks import get_marks
+from Nagstamon.alert_marks import get_marks, STAGE_NAMES
 from Nagstamon.alert_ranking import NOT_RANKED, Ranking
 from Nagstamon.alert_text import message_lines, wrap
 from Nagstamon.catalog import describe, load, make_tags
@@ -49,6 +49,8 @@ from Nagstamon.qui.constants import (COLORS,
                                      RESPONSIBLE_COLUMN,
                                      SYSTEM_COLUMN,
                                      TAGS_COLUMN,
+                                     STAGE_COLUMN,
+                                     CUSTOMER_COLUMN,
                                      SLA_COLUMN,
                                      SORT_COLUMNS_INDEX,
                                      SORT_ORDER)
@@ -565,6 +567,7 @@ class TreeView(QTreeView):
 
         self.parent_statuswindow.injected_dialogs.priority.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.responsible.changed.connect(self.worker.update_ranking)
+        self.parent_statuswindow.injected_dialogs.stage.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.systems.changed.connect(self.worker.update_ranking)
         # connect signals for showing comments
         self.get_comments.connect(self.worker.get_comments)
@@ -1056,6 +1059,7 @@ class TreeView(QTreeView):
                    ('priority', 'Priority...', self.action_priority, is_shown(conf.table_columns, 'priority')),
                    ('responsible', 'Responsible...', self.action_responsible,
                     is_shown(conf.table_columns, 'responsible')),
+                   ('stage', 'Stage...', self.action_stage, is_shown(conf.table_columns, 'stage')),
                    ('incident', 'Incident...', self.action_incident,
                     conf.incidents_enabled is True and count == 1),
                    ('runbook', 'Runbook...', self.action_runbook, count == 1),
@@ -1208,6 +1212,14 @@ class TreeView(QTreeView):
         rows = sorted({index.row() for index in self.selectedIndexes()})
         if rows:
             dialog = self.parent_statuswindow.injected_dialogs.responsible
+            dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
+            dialog.show()
+
+    @action_response_decorator
+    def action_stage(self):
+        rows = sorted({index.row() for index in self.selectedIndexes()})
+        if rows:
+            dialog = self.parent_statuswindow.injected_dialogs.stage
             dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
             dialog.show()
 
@@ -1778,7 +1790,9 @@ class TreeView(QTreeView):
             show_responsible = is_shown(conf.table_columns, 'responsible')
             show_system = is_shown(conf.table_columns, 'system')
             show_tags = is_shown(conf.table_columns, 'tags')
-            catalog = load(conf.configdir) if show_system or show_tags else None
+            show_stage = is_shown(conf.table_columns, 'stage')
+            show_customer = is_shown(conf.table_columns, 'customer')
+            catalog = load(conf.configdir) if show_system or show_tags or show_customer else None
             marks = get_marks(conf.configdir)
             rank = Ranking(conf) if show_priority or show_sla else None
 
@@ -1831,6 +1845,14 @@ class TreeView(QTreeView):
                             if show_responsible:
                                 self.data_array[-1][RESPONSIBLE_COLUMN] = marks.get_responsible(
                                     self.server.name, self.data_array[-1][0], self.data_array[-1][2])
+                            if show_stage:
+                                self.data_array[-1][STAGE_COLUMN] = STAGE_NAMES[marks.get_stage(
+                                    self.server.name, self.data_array[-1][0], self.data_array[-1][2])]
+                            if show_customer:
+                                customer, problem = catalog.customer(self.server.name, self.data_array[-1][0],
+                                                                     self.data_array[-1][2])
+                                self.data_array[-1][CUSTOMER_COLUMN] = customer['name'] if customer else \
+                                    '? not clear' if problem else ''
                             if catalog:
                                 system, problem = catalog.find(self.server.name, self.data_array[-1][0],
                                                                self.data_array[-1][2])

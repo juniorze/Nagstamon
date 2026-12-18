@@ -25,12 +25,13 @@ No GUI imports here: this module must stay importable without Qt.
 """
 
 # flag icons (acknowledged, downtime, new...) always accompany the column they belong to
-COLUMNS = ('host', 'service', 'status', 'priority', 'sla', 'responsible', 'system', 'tags', 'last_check', 'duration', 'attempt',
+COLUMNS = ('host', 'service', 'status', 'priority', 'sla', 'stage', 'responsible', 'customer', 'system', 'tags',
+           'last_check', 'duration', 'attempt',
            'status_information', 'alert_occurrences', 'comment')
 
 # columns which have to be asked for: comments need extra requests to the monitor, the others something
 # the user has to tell
-HIDDEN_BY_DEFAULT = ('comment', 'priority', 'sla', 'responsible', 'system', 'tags')
+HIDDEN_BY_DEFAULT = ('comment', 'priority', 'sla', 'stage', 'responsible', 'customer', 'system', 'tags')
 
 
 def load_columns(text):

@@ -39,8 +39,10 @@ from Nagstamon.sla import get_settings
 HOUR = 3600
 ZONES = {'local': None, 'utc': timezone.utc}
 
-# handled is acknowledged or in downtime
-Alert = namedtuple('Alert', ('monitor', 'host', 'service', 'status', 'priority', 'handled'))
+# handled is acknowledged or in downtime, stage is how far the team is, customer is empty if not mapped
+Alert = namedtuple('Alert', ('monitor', 'host', 'service', 'status', 'priority', 'handled', 'stage', 'customer'),
+                   defaults=('new', ''))
+STAGE_ORDER = ('new', 'seen', 'working', 'waiting', 'validating', 'done')
 
 
 # --- active alerts
@@ -54,8 +56,25 @@ def get_priority(rules, monitor, host, service, status):
 
 
 def count_alerts(alerts):
-    return {**{kind: Counter(getattr(alert, kind) for alert in alerts) for kind in ('status', 'priority', 'monitor')},
+    return {**{kind: Counter(getattr(alert, kind) for alert in alerts)
+               for kind in ('status', 'priority', 'monitor', 'stage', 'customer')},
             'unhandled': Counter(alert.monitor for alert in alerts if not alert.handled)}
+
+
+def describe_team(counts, names):
+    """
+    how far the team is and for which customers - names are the texts of the stages
+    """
+    stages = ', '.join(f'{names[stage]} {counts["stage"][stage]}' for stage in STAGE_ORDER if counts['stage'][stage])
+    text = f'Stages: {stages}.' if stages else ''
+    customers = counts['customer']
+    if set(customers) - {''}:
+        parts = [f'{name} {number}' for name, number in sorted(customers.items(), key=lambda item: item[0].lower())
+                 if name]
+        if customers['']:
+            parts.append(f'not mapped {customers[""]}')
+        text += f' Customers: {", ".join(parts)}.'
+    return text.strip()
 
 
 def get_severity(status):
