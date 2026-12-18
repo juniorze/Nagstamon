@@ -160,3 +160,16 @@ def test_unattended_alerts_by_priority_and_oldest():
     assert counts['unattended'] == {1: 1, 3: 2}
     assert counts['oldest_unattended'] == 4000
     assert describe_team(counts, names).endswith('Not attended: P1 1, P3 2, the oldest for 1h 6m.')
+
+
+def test_stage_counts_split_by_monitor_when_there_are_several():
+    names = {stage: stage.capitalize() for stage in STAGES}
+    alerts = [Alert('zbx', 'a', 's', 'WARNING', 2, True, NEW),
+              Alert('nag', 'b', 's', 'WARNING', 2, True, NEW),
+              Alert('zbx', 'c', 's', 'WARNING', 2, True, NEW),
+              Alert('zbx', 'd', 's', 'WARNING', 2, True, WORKING)]
+    counts = count_alerts(alerts)
+    assert counts['stage_monitor'][NEW, 'zbx'] == 2
+    assert describe_team(counts, names) == 'Stages: New 3 (zbx 2, nag 1), Working 1 (zbx 1).'
+    single = count_alerts([alert._replace(monitor='zbx') for alert in alerts])
+    assert describe_team(single, names) == 'Stages: New 3, Working 1.'

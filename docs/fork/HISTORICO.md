@@ -4,6 +4,7 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Etapas por monitor (8E: parte do B-145):** com mais de um monitor, o dashboard mostra quantos alertas cada um tem em cada etapa, por exemplo *New 3 (zbx 2, nag 1)*. Validação: 17 testes do arquivo e suíte completa.
 - **Alertas sem atendimento (8E: parte do B-145):** o dashboard mostra, por prioridade, quantos alertas seguem na etapa nova sem reconhecimento nem downtime, e há quanto tempo está o mais antigo, pela duração informada pelo monitor. Validação: 16 testes do arquivo e suíte completa. A etapa por incidente aguarda decisão do dono.
 - **Regras globais de triagem (8E: B-146):**
   - **Uma lista só:** *Triage rules...* no menu. Cada regra tem um efeito: ocultar na tabela, não avisar, não abrir chamado automático ou não rodar script automático. Um efeito nunca traz outro, e nada vai para o monitor.

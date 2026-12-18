@@ -60,6 +60,7 @@ def count_alerts(alerts):
     return {**{kind: Counter(getattr(alert, kind) for alert in alerts)
                for kind in ('status', 'priority', 'monitor', 'stage', 'customer')},
             'unhandled': Counter(alert.monitor for alert in alerts if not alert.handled),
+            'stage_monitor': Counter((alert.stage, alert.monitor) for alert in alerts),
             # nobody took it yet: still new and neither acknowledged nor in downtime
             'unattended': Counter(alert.priority for alert in alerts if alert.stage == 'new' and not alert.handled),
             'oldest_unattended': max((alert.seconds for alert in alerts if alert.stage == 'new' and not alert.handled
@@ -77,7 +78,17 @@ def describe_team(counts, names):
     """
     how far the team is and for which customers - names are the texts of the stages
     """
-    stages = ', '.join(f'{names[stage]} {counts["stage"][stage]}' for stage in STAGE_ORDER if counts['stage'][stage])
+    by_monitor = counts.get('stage_monitor', Counter())
+    several = len({monitor for _, monitor in by_monitor}) > 1
+
+    def split(stage):
+        # the biggest first, then by name
+        parts = sorted(((monitor, number) for (key, monitor), number in by_monitor.items() if key == stage and number),
+                       key=lambda item: (-item[1], item[0].lower()))
+        return f' ({", ".join(f"{monitor} {number}" for monitor, number in parts)})' if several and parts else ''
+
+    stages = ', '.join(f'{names[stage]} {counts["stage"][stage]}{split(stage)}' for stage in STAGE_ORDER
+                       if counts['stage'][stage])
     text = f'Stages: {stages}.' if stages else ''
     customers = counts['customer']
     if set(customers) - {''}:
