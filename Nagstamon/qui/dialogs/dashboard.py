@@ -24,6 +24,7 @@ from Nagstamon.automation import get_engine
 from Nagstamon.automation_runs import describe_summary
 from Nagstamon.config import conf
 from Nagstamon.catalog import load as load_catalog
+from Nagstamon.numeric_filters import duration_seconds
 from Nagstamon.dashboard import Alert, count_alerts, describe_team, get_priority, make_overview, pick
 from Nagstamon.history import get_history, HistoryError
 from Nagstamon.integration_health import tracker as integrations
@@ -207,7 +208,8 @@ class DialogDashboard(Dialog):
             customer = catalog.customer(name, host, service)[0]
             alerts.append(Alert(name, host, service, status, adjusted['priority'] if adjusted else
                                 get_priority(conf.priority_rules, name, host, service, status), handled,
-                                marks.get_stage(name, host, service), customer['name'] if customer else ''))
+                                marks.get_stage(name, host, service), customer['name'] if customer else '',
+                                duration_seconds(row[column['duration']])))
         return alerts
 
     @Slot()

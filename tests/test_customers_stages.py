@@ -145,5 +145,18 @@ def test_counters_match_the_list():
     counts = count_alerts(alerts)
     assert counts['stage'] == {NEW: 2, WORKING: 1}
     names = {stage: stage.capitalize() for stage in STAGES}
-    assert describe_team(counts, names) == 'Stages: New 2, Working 1. Customers: Alpha 1, not mapped 2.'
-    assert describe_team(count_alerts([Alert('m', 'a', 's', 'OK', 1, False)]), names) == 'Stages: New 1.'
+    assert describe_team(counts, names) == 'Stages: New 2, Working 1. Customers: Alpha 1, not mapped 2. Not attended: P1 1.'
+    assert describe_team(count_alerts([Alert('m', 'a', 's', 'OK', 1, False)]), names) == 'Stages: New 1. Not attended: P1 1.'
+
+
+def test_unattended_alerts_by_priority_and_oldest():
+    names = {stage: stage.capitalize() for stage in STAGES}
+    alerts = [Alert('m', 'a', 's', 'CRITICAL', 1, False, NEW, '', 4000),
+              Alert('m', 'b', 's', 'WARNING', 3, False, NEW, '', 90),
+              Alert('m', 'c', 's', 'WARNING', 3, False, NEW, '', None),
+              Alert('m', 'd', 's', 'WARNING', 1, False, WORKING, '', 9999),
+              Alert('m', 'e', 's', 'WARNING', 1, True, NEW, '', 9999)]
+    counts = count_alerts(alerts)
+    assert counts['unattended'] == {1: 1, 3: 2}
+    assert counts['oldest_unattended'] == 4000
+    assert describe_team(counts, names).endswith('Not attended: P1 1, P3 2, the oldest for 1h 6m.')

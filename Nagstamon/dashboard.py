@@ -40,8 +40,9 @@ HOUR = 3600
 ZONES = {'local': None, 'utc': timezone.utc}
 
 # handled is acknowledged or in downtime, stage is how far the team is, customer is empty if not mapped
-Alert = namedtuple('Alert', ('monitor', 'host', 'service', 'status', 'priority', 'handled', 'stage', 'customer'),
-                   defaults=('new', ''))
+Alert = namedtuple('Alert', ('monitor', 'host', 'service', 'status', 'priority', 'handled', 'stage', 'customer',
+                                     'seconds'),
+                   defaults=('new', '', None))
 STAGE_ORDER = ('new', 'seen', 'working', 'waiting', 'validating', 'done')
 
 
@@ -58,7 +59,18 @@ def get_priority(rules, monitor, host, service, status):
 def count_alerts(alerts):
     return {**{kind: Counter(getattr(alert, kind) for alert in alerts)
                for kind in ('status', 'priority', 'monitor', 'stage', 'customer')},
-            'unhandled': Counter(alert.monitor for alert in alerts if not alert.handled)}
+            'unhandled': Counter(alert.monitor for alert in alerts if not alert.handled),
+            # nobody took it yet: still new and neither acknowledged nor in downtime
+            'unattended': Counter(alert.priority for alert in alerts if alert.stage == 'new' and not alert.handled),
+            'oldest_unattended': max((alert.seconds for alert in alerts if alert.stage == 'new' and not alert.handled
+                                      and alert.seconds is not None), default=None)}
+
+
+def format_age(seconds):
+    days, rest = divmod(int(seconds), 86400)
+    hours, rest = divmod(rest, 3600)
+    return ' '.join(part for part in (f'{days}d' if days else '', f'{hours}h' if hours else '',
+                                      f'{rest // 60}m') if part)
 
 
 def describe_team(counts, names):
@@ -74,6 +86,11 @@ def describe_team(counts, names):
         if customers['']:
             parts.append(f'not mapped {customers[""]}')
         text += f' Customers: {", ".join(parts)}.'
+    unattended = counts.get('unattended')
+    if unattended:
+        text += ' Not attended: ' + ', '.join(f'P{priority} {number}' for priority, number in sorted(unattended.items()))
+        oldest = counts.get('oldest_unattended')
+        text += f', the oldest for {format_age(oldest)}.' if oldest is not None else '.'
     return text.strip()
 
 
