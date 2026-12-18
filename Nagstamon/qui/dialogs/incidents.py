@@ -33,6 +33,7 @@ from Nagstamon.oncall import describe_system, get_holidays, get_oncall
 from Nagstamon.qui.dialogs.automation_runs import DialogAutomationRuns
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.dialogs.reports import export_report
+from Nagstamon.alert_marks import STAGE_NAMES, STAGES
 from Nagstamon.qui.qt import (QCheckBox,
                               QComboBox,
                               QFormLayout,
@@ -88,7 +89,7 @@ class DialogIncidents(Dialog):
         self.state.setWordWrap(True)
         self.state.setTextFormat(Qt.TextFormat.PlainText)
         layout.insertWidget(0, self.state)
-        self.table = make_table('Incidents', ('State', 'System', 'Began', 'Alerts', 'Worst now'), 1)
+        self.table = make_table('Incidents', ('State', 'Stage', 'System', 'Began', 'Alerts', 'Worst now'), 2)
         self.table.itemSelectionChanged.connect(self.choose)
         layout.insertWidget(1, self.table, 2)
         buttons = QHBoxLayout()
@@ -97,6 +98,12 @@ class DialogIncidents(Dialog):
         self.only_open.toggled.connect(self.refresh)
         buttons.addWidget(self.only_open)
         buttons.addStretch(1)
+        self.stage = QComboBox()
+        self.stage.setAccessibleName('Stage of the incident')
+        for stage in STAGES:
+            self.stage.addItem(STAGE_NAMES[stage], stage)
+        self.stage.activated.connect(self.store_stage)
+        buttons.addWidget(self.stage)
         self.working = self.create_button('In treatment', self.toggle_working, buttons)
         self.merge = self.create_button('Merge', self.merge_chosen, buttons)
         self.merge.setToolTip('Make one incident out of the selected ones of the same environment')
@@ -258,7 +265,7 @@ class DialogIncidents(Dialog):
         rows = []
         for entry in incidents:
             active = [member for member in entry['members'] if member['ended'] is None]
-            rows.append((entry['state'], entry['name'], format_time(entry['created']),
+            rows.append((entry['state'], STAGE_NAMES.get(entry['stage'], entry['stage']), entry['name'], format_time(entry['created']),
                          f'{len(active)} of {len(entry["members"])}',
                          next((state for state in ('DISASTER', 'CRITICAL', 'DOWN', 'UNREACHABLE', 'HIGH', 'AVERAGE',
                                                    'WARNING', 'UNKNOWN', 'INFORMATION')
@@ -294,7 +301,9 @@ class DialogIncidents(Dialog):
         except IncidentError:
             self.identifier = self.incident = None
         self.merge.setEnabled(len(chosen) > 1)
-        for widget in (self.tabs, self.working, self.close_button):
+        if self.incident:
+            self.stage.setCurrentIndex(max(0, self.stage.findData(self.incident['stage'])))
+        for widget in (self.tabs, self.stage, self.working, self.close_button):
             widget.setEnabled(self.incident is not None)
         closed = self.incident is not None and self.incident['state'] == 'closed'
         self.close_button.setText('Open again' if closed else 'Close incident')
@@ -430,6 +439,9 @@ class DialogIncidents(Dialog):
 
     def toggle_working(self):
         self.run(lambda: self.incidents.change(self.identifier, working=not self.incident.get('working')))
+
+    def store_stage(self):
+        self.run(self.incidents.set_stage, self.identifier, self.stage.currentData())
 
     def toggle_closed(self):
         closed = self.incident['state'] == 'closed'

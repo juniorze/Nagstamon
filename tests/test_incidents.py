@@ -334,3 +334,14 @@ def test_inhibited_alert_is_told_when_the_cause_is_over(tmp_path, monkeypatch):
         assert queue.window == 60 and not any(row['urgent'] for row in queue.latest(2))
     finally:
         queue.stop(0)
+
+
+def test_stage_of_the_incident_stays_beside_its_state(lab):
+    found, = lab.see('m', alert('shop1'))
+    assert found['stage'] == 'new'
+    lab.incidents.set_stage(found['id'], 'waiting')
+    changed = lab.incidents.get(found['id'])
+    assert (changed['stage'], changed['state']) == ('waiting', 'new')
+    with pytest.raises(IncidentError):
+        lab.incidents.set_stage(found['id'], 'nonsense')
+    assert lab.incidents.get(found['id'])['stage'] == 'waiting'

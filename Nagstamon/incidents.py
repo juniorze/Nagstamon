@@ -297,7 +297,8 @@ class Incidents:
     # --- reading
 
     def present(self, incident):
-        return {**deepcopy(incident), 'state': get_state(incident)}
+        # the stage of the team, beside the state - older incidents have none
+        return {'stage': 'new', **deepcopy(incident), 'state': get_state(incident)}
 
     def all(self):
         """
@@ -356,6 +357,12 @@ class Incidents:
         if not set(values) <= set(FIELDS):
             raise ValueError(values)
         self.edit(lambda: self.find(identifier).update(values))
+
+    def set_stage(self, identifier, stage):
+        from Nagstamon.alert_marks import STAGES
+        if stage not in STAGES:
+            raise IncidentError(f'There is no stage "{stage}".')
+        self.edit(lambda: self.find(identifier).update(stage=stage))
 
     def close(self, identifier, closed=True):
         def change():
