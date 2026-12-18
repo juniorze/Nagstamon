@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Nagstamon local API",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Only on 127.0.0.1. URL and token are in agent_api_read.json (read only) and agent_api.json of the config folder, both are new at every start.",
   "license": {
    "name": "GPL-2.0-or-later",
@@ -517,6 +517,75 @@
         "last_attempt",
         "last_success",
         "stalled"
+       ]
+      }
+     },
+     "integrations": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "kind": {
+         "enum": [
+          "itsm",
+          "channel",
+          "storage",
+          "service"
+         ]
+        },
+        "state": {
+         "enum": [
+          "ok",
+          "failing",
+          "unknown",
+          "off"
+         ],
+         "description": "off is switched off, never a failure. Not part of status"
+        },
+        "last_attempt": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 with time zone, null if it never happened"
+        },
+        "last_success": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "description": "ISO 8601 with time zone, null if it never happened"
+        },
+        "age_seconds": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "latency_ms": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "error": {
+         "type": "string",
+         "description": "sanitized, empty if fine"
+        }
+       },
+       "required": [
+        "name",
+        "kind",
+        "state",
+        "last_attempt",
+        "last_success",
+        "age_seconds",
+        "latency_ms",
+        "error"
        ]
       }
      }

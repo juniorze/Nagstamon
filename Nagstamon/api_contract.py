@@ -31,7 +31,7 @@ No GUI imports here: this module must stay importable without Qt.
 
 import json
 
-API_VERSION = '1.1'
+API_VERSION = '1.2'
 # an entry looks like {'what': 'GET /v1/example', 'since': '1.2', 'instead': 'GET /v1/other'}
 DEPRECATED = []
 MAX_PAGE = 1000
@@ -75,7 +75,14 @@ SCHEMAS = {
         'status': {'enum': ['ok', 'degraded'], 'description': 'degraded if any monitor is not OK or stuck'},
         'mode': {'enum': ['desktop', 'headless']}, 'version': TEXT, 'generated_at': TEXT, 'uptime_seconds': COUNT,
         'servers': make_list(make_object({'name': TEXT, 'state': TEXT, 'last_attempt': TIME, 'last_success': TIME,
-                                          'stalled': FLAG}))}),
+                                          'stalled': FLAG})),
+        'integrations': make_list(make_object({
+            'name': TEXT, 'kind': {'enum': ['itsm', 'channel', 'storage', 'service']},
+            'state': {'enum': ['ok', 'failing', 'unknown', 'off'],
+                      'description': 'off is switched off, never a failure. Not part of status'},
+            'last_attempt': TIME, 'last_success': TIME,
+            'age_seconds': {'type': ['integer', 'null'], 'minimum': 0}, 'latency_ms': {'type': ['integer', 'null']},
+            'error': {**TEXT, 'description': 'sanitized, empty if fine'}}))}, ('integrations',)),
     'About': make_object({
         'api_version': TEXT, 'version': TEXT, 'access': {'enum': ['read', 'actions'],
                                                          'description': 'what this token may do now'},

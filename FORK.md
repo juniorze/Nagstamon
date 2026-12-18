@@ -45,6 +45,7 @@ Para toda implementação futura:
 | Requisitos e critérios de aceite por item | `docs/fork/BACKLOG.md` |
 | Cobertura dos IDs de origem e referências de estudo | `docs/fork/RASTREABILIDADE.md` |
 | O que cada conector lê, escreve e exige | `docs/fork/CONECTORES.md` |
+| Como funciona cada sistema de chamados | `docs/fork/ITSM-CATALOGO.md` |
 | Resultado de referência dos testes | `docs/fork/BASELINE.md` |
 | Decisões | `docs/fork/DECISOES.md` |
 | Entregas | `docs/fork/HISTORICO.md` |
@@ -85,6 +86,8 @@ Para toda implementação futura:
 | Ocorrências e cópia de alertas | `Nagstamon/alert_occurrences.py`, `Nagstamon/qui/widgets/model.py`, `Nagstamon/qui/widgets/treeview.py` |
 | Tema NOC | `qui/theme.py` (paleta + `stylesheet()` global), `resources/noc_*.svg`, `qui/widgets/noc_painter.py`, `app.py`, `statusbar.py`, `labels.py`, delegate em `treeview.py` |
 | Agentes de IA (MCP) | `Nagstamon/agent_api.py`, `nagstamon_mcp.py`, chamada e `--mcp` em `nagstamon.py`, guia em `docs/fork/AGENTES-IA.md` |
+| Chamados (ITSM) | `Nagstamon/itsm.py` (contrato), `itsm_writes.py` (toda escrita passa por `Writes.write()`), adaptador simulado e suíte de contrato em `tests/itsm_fake.py` |
+| Saúde das integrações | `Nagstamon/integration_health.py`; integração nova chama `tracker` e entra em `watch_services()` |
 | Sem janela | `nagstamon_headless.py`, `Nagstamon/headless.py`; serviços novos entram em `start_services()` e `stop_services()` de `shutdown.py` |
 | Contrato da API | `Nagstamon/api_contract.py`; depois de mudar, `python -m Nagstamon.api_contract` regrava `docs/openapi.json` |
 | Telegram | `Nagstamon/telegram_bot.py`, chaves `telegram_*`; token e demais segredos avulsos em `SECRETS` de `config.py` |

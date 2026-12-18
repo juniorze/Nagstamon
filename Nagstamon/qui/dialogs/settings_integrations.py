@@ -27,7 +27,7 @@ from datetime import datetime, timedelta
 import secrets
 import sqlite3
 
-from Nagstamon import agent_api, flapping, inbound, notifier, telegram_bot, webhook
+from Nagstamon import agent_api, flapping, inbound, integration_health, notifier, telegram_bot, webhook
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
 from Nagstamon.alert_text import MAX_LINES, message_lines
 from Nagstamon.automatic_downtime import (DowntimeRule,
@@ -420,6 +420,12 @@ class IntegrationSettings:
         self.watchdog = QCheckBox('Restart a collection without progress (up to 3 times)')
         health_layout.addWidget(self.heartbeat)
         health_layout.addWidget(self.watchdog)
+        self.integrations_state = QLabel()
+        self.integrations_state.setTextFormat(Qt.TextFormat.PlainText)
+        self.integrations_state.setWordWrap(True)
+        self.integrations_state.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        health_layout.addWidget(QLabel('Integrations, as known now:'))
+        health_layout.addWidget(self.integrations_state)
 
         exported = QGroupBox('Other programs:')
         exported_layout = QVBoxLayout(exported)
@@ -508,6 +514,7 @@ class IntegrationSettings:
 
     def initialize(self):
         self.initialize_display()
+        self.integrations_state.setText(integration_health.describe_all())
         self.mcp_enabled.setChecked(bool(conf.agent_api_enabled))
         self.status_files.setChecked(conf.status_files_enabled is True)
         files = get_status_files(conf.configdir, create=False)
@@ -937,7 +944,8 @@ class IntegrationSettings:
         for action in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled),
                        telegram_bot.apply_telegram,
                        inbound.apply_inbound,
-                       notifier.apply_webhook):
+                       notifier.apply_webhook,
+                       integration_health.watch_services):
             try:
                 action()
             except Exception:

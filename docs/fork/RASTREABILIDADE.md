@@ -209,6 +209,24 @@ Catálogo complementar do dono, de 2026-12-17. A referência é um projeto exter
 
 **Conferidos, sem mudança de estado:** B-024, B-027, B-028, B-060, B-083, B-084, B-094, B-099, B-100, B-122 e B-123 estão IMPLEMENTADOS. B-078 está PARCIAL. B-072 a B-077, B-079, B-090 e B-126 estão PROPOSTOS.
 
+### CT — Catálogo de sistemas de chamados
+Tabela do dono, de 2026-12-18, com dez sistemas. O funcionamento de cada um está em [ITSM-CATALOGO.md](ITSM-CATALOGO.md). A coluna de suporte MCP da tabela não foi conferida e não muda o plano ([D37](DECISOES.md#d37--catálogo-de-sistemas-de-chamados-2026-12-18)).
+
+| Origem | Item canônico | Pacote | Tipo | Observação |
+|---|---|---|---|---|
+| CT01 Zendesk | B-158 | 6I | Novo |  |
+| CT02 Freshdesk | B-159 | 6I | Novo |  |
+| CT03 Freshservice | B-160 | 6I | Novo |  |
+| CT04 HubSpot Service Hub | B-161 | 6I | Novo |  |
+| CT05 Zoho Desk | B-162 | 6I | Novo |  |
+| CT06 Jira Service Management | B-072 | 6C | Existente | extensão: alvo é o JSM |
+| CT07 ServiceNow | B-073 | 6C | Existente | extensão |
+| CT08 GLPI | B-141 | 6F | Existente | extensão |
+| CT09 Movidesk | B-163 | 6I | Novo | token na URL |
+| CT10 OTRS, Znuny e OTOBO | B-164 | 6I | Novo | um adaptador para os três |
+
+**Cobertura:** 10 de 10: 7 itens novos e 3 extensões.
+
 ### Itens sem origem no catálogo
 Vêm do roadmap anterior ou da inspeção do código: B-002 (Resultado confiável das ações), B-004 (Canal de segurança do fork), B-007 (Variáveis no tooltip de ações), B-013 (Telegram com bot real). B-133 (Limites de resposta e redirecionamentos) veio da conferência do B-001.
 
@@ -328,3 +346,4 @@ Vários forks não declaram uma licença reconhecida pelo GitHub; a licença pre
 | RM28 | GLPI: API antiga, API v2 e ciclo do chamado | <https://help.glpi-project.org/documentation/modules/configuration/general/api/api><br><https://help.glpi-project.org/documentation/modules/configuration/general/api/restful-api-v2><br><https://help.glpi-project.org/documentation/modules/assistance/tickets/ticketlifecycle> | lido em 2026-12-17 |
 | RM29 | NagVis: mapas e formato `.cfg` | <https://github.com/NagVis/nagvis> | só o estado do repositório; formato A VERIFICAR |
 | RM30 | Apache 2.0 e GPL: compatibilidade | <https://www.apache.org/licenses/GPL-compatibility> | lido em 2026-12-17 |
+| RM31 | Documentação pública das APIs dos sistemas de chamados do catálogo | sites oficiais de cada fabricante | resumo de 2026-12-18, sem teste; conferir antes de cada adaptador |

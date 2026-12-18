@@ -39,6 +39,7 @@ import threading
 import time
 
 from Nagstamon.history import is_on_network
+from Nagstamon.integration_health import tracker
 from Nagstamon.log_sanitizer import print_exc, sanitize
 
 DATABASE = 'deliveries.sqlite3'
@@ -303,6 +304,9 @@ class Deliveries:
 
     def send(self, sender, key, rows, previous):
         numbers = [(row['number'],) for row in rows]
+        name = key[0].capitalize()
+        tracker.attempt(name, 'channel')
+        started = time.monotonic()
         try:
             message = sender.send(key[1], rows, previous)
         except Exception as error:
@@ -310,6 +314,7 @@ class Deliveries:
                 # a bug must not be repeated
                 print_exc()
                 error = DeliveryError(f'Internal error: {type(error).__name__}', permanent=True)
+            tracker.failure(name, 'channel', str(error))
             attempts = max(row['attempts'] for row in rows) + 1
             failed = error.permanent or attempts >= MAX_ATTEMPTS
             now = self.clock()
@@ -320,6 +325,7 @@ class Deliveries:
                              [(attempts, 'failed' if failed else 'waiting', now if failed else None,
                                str(error)[:MAX_ERROR], *number) for number in numbers]))
             return
+        tracker.success(name, 'channel', time.monotonic() - started)
         now = self.clock()
         self.blocked.pop(key, None)
         # extending does not make the group last longer

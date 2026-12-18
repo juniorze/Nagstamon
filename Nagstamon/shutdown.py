@@ -30,12 +30,13 @@ def start_services(mode='desktop'):
     """
     a failure of one of them must never stop Nagstamon
     """
-    from Nagstamon import agent_api, inbound, notifier, telegram_bot
+    from Nagstamon import agent_api, inbound, integration_health, notifier, telegram_bot
     from Nagstamon.config import conf
     for step in (lambda: agent_api.apply_agent_api(conf.agent_api_enabled, mode),
                  telegram_bot.apply_telegram,
                  inbound.apply_inbound,
-                 notifier.apply_webhook):
+                 notifier.apply_webhook,
+                 integration_health.watch_services):
         try:
             step()
         except Exception:

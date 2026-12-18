@@ -74,9 +74,9 @@ Valem para toda evolução futura. Não autorizam implementação.
 - Deduplicação, idempotência e replay controlado.
 - Consulta que falhou, veio vazia ou foi filtrada nunca vira OK sem evidência. O último snapshot válido é preservado, e a lacuna de observação fica explícita.
 
-### Atendimento e ITSM (planejado)
+### Atendimento e ITSM (contrato pronto, adaptadores planejados)
 - Três estados independentes por incidente: técnico (do monitor), atendimento (da equipe) e chamado (do ITSM, normalizado e nativo). Nenhum é deduzido dos outros sem política. (B-140, B-145)
-- Adaptadores de ITSM ficam separados dos de monitor e declaram capacidades. A escrita usa a fila persistente, com identidade, releitura e reconciliação. (B-142)
+- Adaptadores de ITSM ficam separados dos de monitor e declaram capacidades (`itsm.py`). A escrita tem registro próprio em `itsm_writes.sqlite3`, separado da fila de avisos, porque não pode ser repetida às cegas: identidade, marca, releitura e reconciliação (`itsm_writes.py`). (B-140, B-142)
 - No modo central, avaliar restrição única, *transactional outbox* e coordenação de workers antes de ter mais de um processo escrevendo. (B-126)
 
 ### Persistência

@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 157 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) e B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 164 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -1247,6 +1247,7 @@ Fase 6C · P1 · L · PROPOSTO
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Auditoria de cobertura:** permissão por projeto; comentários e anexos fora da primeira entrega.
 - **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
+- **Extensão proposta (catálogo de chamados):** CT06: o alvo é o Jira Service Management, pela REST v3 e pela Service Desk API; transições pelo *workflow*, marca em propriedade da *issue*, nota com `public: false` ([catálogo](ITSM-CATALOGO.md#jira-service-management-b-072)).
 - **Origem:** B30 · Estudo: RM14
 
 ### B-075 — Microsoft Teams
@@ -1276,6 +1277,7 @@ Fase 6C · P2 · L · PROPOSTO
 - **Testes futuros:** API simulada.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
+- **Extensão proposta (catálogo de chamados):** CT07: Table API com marca em `correlation_id`, `work_notes` para nota interna e código de resolução ([catálogo](ITSM-CATALOGO.md#servicenow-b-073)).
 - **Origem:** B31 · Estudo: RM15
 
 ### B-074 — Sincronização com ITSM
@@ -1417,7 +1419,7 @@ Fase 6E · P3 · L · A VERIFICAR
 ## Fase 6F — Contrato ITSM e GLPI
 
 ### B-140 — Contrato genérico de ITSM
-Fase 6F · P1 · L · PROPOSTO
+Fase 6F · P1 · L · IMPLEMENTADO
 - **Problema:** cada plataforma de chamados tem estados, campos e permissões próprios; sem contrato, Jira, ServiceNow e GLPI virariam três soluções.
 - **Comportamento esperado:** contrato único com capacidades declaradas (ler, vincular, criar, comentar, resolver, fechar, reabrir, relacionar), identidade do chamado por plataforma, instância e ID, estado normalizado ao lado do estado nativo, e autorização por operação.
 - **Limites:** só o comum; o que a plataforma não oferece é declarado como não suportado. Estado nativo desconhecido continua visível e nunca é lido como resolvido. Não escreve em monitor.
@@ -1427,11 +1429,11 @@ Fase 6F · P1 · L · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo, desligado sem adaptador.
 - **Aceite:** um adaptador de teste com suporte parcial passa pela mesma suíte de contrato que os reais; estado técnico, atendimento e estado do chamado são campos independentes; nenhuma credencial em log, exportação ou mensagem.
 - **Testes futuros:** suíte de contrato reutilizável, adaptador parcial, estado nativo novo e permissão negada.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/itsm.py` (capacidades, identidade, estados, erros e política sem permissão por padrão); adaptador simulado e suíte de contrato reutilizável em `tests/itsm_fake.py`. Ainda não há adaptador real.
 - **Origem:** NV08 · Estudo: RM14, RM15, RM27, RM28
 
 ### B-142 — Escrita confirmada e idempotente em ITSM
-Fase 6F · P1 · L · PROPOSTO
+Fase 6F · P1 · L · IMPLEMENTADO
 - **Problema:** um HTTP de sucesso não prova o estado final, e uma resposta perdida pode duplicar chamado, comentário ou transição.
 - **Comportamento esperado:** cada escrita tem identidade própria, gravada antes do envio; o resultado é confirmado por releitura; um resultado desconhecido é reconciliado pela marca de correlação antes de qualquer nova tentativa.
 - **Limites:** **gate:** nenhuma automação de escrita em ITSM é habilitada sem este item. Se a plataforma não permitir procurar a marca, o resultado fica desconhecido e pede decisão humana.
@@ -1441,7 +1443,7 @@ Fase 6F · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; reaproveita a fila de entregas sem mudar o que ela já envia.
 - **Aceite:** timeout depois de criar, reinício no meio, duas tentativas ao mesmo tempo e resposta perdida geram no máximo um chamado, um comentário e uma transição; aceite sem mudança de estado não conta como sucesso; rejeição definitiva não é repetida.
 - **Testes futuros:** servidor simulado que grava e não responde, que aceita e não aplica, 429, 401, 5xx e queda do processo em cada etapa.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/itsm_writes.py`: registro em `itsm_writes.sqlite3` gravado antes do envio, marca de correlação, releitura, reconciliação, trava por chave e cancelamento manual. Testes com sistema simulado em `tests/test_itsm.py`: resposta perdida, aceite sem mudança, 429, 401, 403, 5xx, reinício no meio e oito tentativas simultâneas. Nenhuma automação de escrita está ligada; o gate vale para B-141, B-143 e B-144.
 - **Achado do benchmark:** a referência relê o chamado depois de resolver, fechar e reabrir, o que vale adotar. A criação não grava uma marca de correlação, então uma resposta perdida pode duplicar; aqui a marca é obrigatória.
 - **Arquitetura futura:** no modo central (B-126), avaliar restrição única, *transactional outbox* e coordenação de workers. Um só processo escreve até haver essa garantia.
 - **Origem:** NV20, NV21 · Estudo: RM27
@@ -1460,10 +1462,11 @@ Fase 6F · P1 · L · PROPOSTO
 - **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
 - **APIs:** a antiga (`apirest.php`) usa token de usuário, token de aplicação e sessão. A v2 (`api.php`) usa OAuth2 e versão na URL. A documentação consultada não diz desde qual versão a v2 existe nem se está completa: escolha A VERIFICAR com a versão em uso.
 - **Atenção:** a documentação lista também o estado *Approval*; o adaptador precisa aceitar estados além dos que conhece.
+- **Extensão proposta (catálogo de chamados):** CT08: mesmo contrato dos demais sistemas do catálogo ([catálogo](ITSM-CATALOGO.md#glpi-b-141)).
 - **Origem:** NV09, NV10, NV12 · Estudo: RM27, RM28
 
 ### B-157 — Saúde das integrações
-Fase 6F · P1 · M · PROPOSTO
+Fase 6F · P1 · M · IMPLEMENTADO
 - **Problema:** o heartbeat cobre os monitores, mas uma falha de chamados, mensagens ou armazenamento pode passar despercebida.
 - **Comportamento esperado:** para cada monitor, ITSM, canal, armazenamento e serviço interno: última tentativa, último sucesso, latência, atualidade e diagnóstico sanitizado, com verificação sob demanda limitada por intervalo.
 - **Limites:** não mistura processo vivo com integração saudável. O endpoint externo só entra com B-125 ou B-126; até lá, vale a API local.
@@ -1473,11 +1476,109 @@ Fase 6F · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo; amplia `health.py` sem mudar os campos atuais.
 - **Aceite:** cada falha simulada aparece só na integração afetada; integração desligada não conta como falha; nenhum segredo, endereço com credencial ou nome de cliente no diagnóstico.
 - **Testes futuros:** credencial vencida, destino lento, banco só leitura, verificação repetida e contrato da API.
-- **Evidência:** `health.py` cobre os monitores e `GET /v1/health`, o processo. Faltam os demais serviços e a latência.
+- **Evidência:** `Nagstamon/integration_health.py`, chamado pela fila de entregas e pelas escritas em ITSM; `integrations` em `GET /v1/health` (API 1.2) e no `heartbeat.json`, sem mudar `status`; lista em *Settings → Integrations → Health* e aviso no dashboard. Testes em `tests/test_itsm.py`. Verificação sob demanda existe no código, mas ainda nenhum verificador está ligado; os monitores continuam no `health.py`.
 - **Origem:** NV36 · Estudo: RM02, RM27
 
 ## Fase 6G — Ciclo automático do chamado
 
+
+### B-158 — Zendesk
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa Zendesk abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token de API ou OAuth). Marca de correlação: `external_id` filtrado diretamente. `closed` é definitivo e não reabre; reabrir só até `solved`. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#zendesk-b-158).
+- **Origem:** CT01 · Estudo: RM31
+
+### B-159 — Freshdesk
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa Freshdesk abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (chave de API do agente). Marca de correlação: campo personalizado, se a busca aceitar o tipo. Estados numéricos e personalizados; busca com atraso. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#freshdesk-b-159).
+- **Origem:** CT02 · Estudo: RM31
+
+### B-160 — Freshservice
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa Freshservice abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (chave de API do agente). Marca de correlação: campo personalizado, pelo filtro de tickets. *workspaces* entram na identidade da instância. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#freshservice-b-160).
+- **Origem:** CT03 · Estudo: RM31
+
+### B-161 — HubSpot Service Hub
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa HubSpot Service Hub abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token de *private app* ou OAuth com PKCE). Marca de correlação: propriedade de valor único, que recusa a segunda criação. Estado é a etapa de um *pipeline* configurável; mapeamento por *pipeline*. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#hubspot-service-hub-b-161).
+- **Origem:** CT04 · Estudo: RM31
+
+### B-162 — Zoho Desk
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa Zoho Desk abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (OAuth 2.0 da Zoho, por região). Marca de correlação: campo personalizado, se procurável. Região define API e login; créditos diários. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#zoho-desk-b-162).
+- **Origem:** CT05 · Estudo: RM31
+
+### B-163 — Movidesk
+Fase 6I · P2 · M · PROPOSTO
+- **Problema:** quem usa Movidesk abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token na URL, mascarado antes da primeira requisição). Marca de correlação: campo adicional, por filtro OData. Limite baixo por minuto; endereço completo nunca em log. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#movidesk-b-163).
+- **Origem:** CT09 · Estudo: RM31
+
+### B-164 — OTRS, Znuny e OTOBO
+Fase 6I · P2 · L · PROPOSTO
+- **Problema:** quem usa OTRS, Znuny e OTOBO abre e acompanha chamados copiando dados do alerta.
+- **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
+- **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (usuário dedicado com sessão). Marca de correlação: campo dinâmico, por `TicketSearch`. Exige *web service* REST criado pelo administrador; versão conferida por produto. Sem abertura automática (6G) nem anexos.
+- **UX mínima:** instância e teste em *Integrations*; ação no menu do alerta e linha do chamado no detalhe.
+- **Valor:** amplia o catálogo de chamados sem nova regra de segurança.
+- **Dependências:** B-140, B-142, B-157; conta e instância de teste autorizadas.
+- **Risco de regressão:** baixo; módulo novo e desligado.
+- **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
+- **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
+- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#otrs-znuny-e-otobo-b-164).
+- **Origem:** CT10 · Estudo: RM31
 ### B-143 — Abertura e atualização automática de chamados
 Fase 6G · P2 · L · PROPOSTO
 - **Problema:** problema persistente depende de alguém lembrar de abrir e atualizar o chamado.

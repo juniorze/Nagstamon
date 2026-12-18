@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-17:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 5A a 5D, 6B, 7A, 7B, 8A, 8C, 8D e 10A, concluídos ou implementados; 2E, 3A, 6A, 7C, 7D e 8B, em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-17:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 5A a 5D, 6B, 7A, 7B, 8A, 8C, 8D e 10A, concluídos ou implementados; 2E, 3A, 6A, 6F (B-140, B-142 e B-157), 7C, 7D e 8B, em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -343,6 +343,16 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Resultado demonstrável:** problemas do XI iguais aos da interface dele, só leitura primeiro.
 
 ## Fase 7
+
+### 6I — Catálogo de sistemas de chamados
+- **Objetivo:** Ligar o alerta ao sistema de chamados de cada equipe, um adaptador de cada vez.
+- **Itens:** B-158, B-159, B-160, B-161, B-162, B-163, B-164 (Jira, ServiceNow e GLPI seguem em 6C e 6F)
+- **Complexidade:** L no total; cada adaptador é autorizado e entregue sozinho, como um pacote próprio.
+- **Exclusões:** abertura automática, anexos, chat e base de conhecimento; MCP do fabricante como caminho de escrita.
+- **Pré-requisitos:** B-140, B-142 e B-157 (feitos); conta e instância de teste autorizadas para o sistema escolhido; documentação oficial conferida na data.
+- **Risco e rollback:** chamado duplicado ou credencial exposta; desligar mantém os vínculos e o registro de escritas.
+- **Cenários de teste:** suíte de contrato, resposta perdida, 401, 403, 429, estado não mapeado e texto hostil.
+- **Resultado demonstrável:** chamado lido, vinculado e, depois, criado uma só vez na instância de teste.
 
 ### 7A — Normalização, catálogo e tags
 - **Objetivo:** Dar nome comum aos mesmos sistemas.

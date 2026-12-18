@@ -286,3 +286,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 - **Não adotado da referência:** marcar como visto por tempo, tratar recurso ausente como recuperado, remover reconhecimento quando o chamado é fechado à mão, carregar OCR da internet e reenviar o estado inteiro a cada mudança.
 - **Licença:** a referência usa Apache 2.0; o Nagstamon é distribuído sob GPL v2, e os cabeçalhos conferidos dizem "ou posterior". Segundo a Apache, o código dela cabe em GPL v3, mas não em GPL v2. Por isso a implementação é independente, sem copiar código, e a licença do fork não muda. Como o PyQt6 é GPL v3, a combinação distribuída já segue a GPL v3 ([licenças](SEGURANCA.md#conferência-do-código-2026-12-14)), mas isso não dispensa a análise. Incorporar código exigiria análise jurídica, autorização do dono e os avisos legais. Isto não é parecer jurídico.
 - **Consequência:** pacotes novos 5E, 6F, 6G, 6H, 7E e 8E; itens novos em 6C, 10B e 10C. Nenhum está autorizado.
+
+## D37 — Catálogo de sistemas de chamados (2026-12-18)
+- **Contexto:** o dono quer o maior catálogo possível de sistemas de chamados, com cada integração feita no seu tempo, e entregou uma tabela de dez sistemas.
+- **Decisão técnica de planejamento** (revisável pelo dono):
+  - **Todos pelo mesmo contrato:** cada sistema é um adaptador do B-140 e escreve só pelo B-142. Jira, ServiceNow e GLPI mantêm os itens que já tinham; os outros sete ganham itens no pacote 6I.
+  - **Um de cada vez:** cada adaptador é autorizado e entregue sozinho, quando houver conta e instância de teste.
+  - **API oficial, não MCP:** o Nagstamon fala com a API REST do sistema. O servidor MCP do fabricante serve ao agente de IA do usuário, mas não entra no caminho de escrita, porque a marca, a releitura e o registro do B-142 precisam ficar no Nagstamon, e a credencial fica no keyring.
+  - **Uma família, um adaptador:** OTRS, Znuny e OTOBO compartilham a *Generic Interface*, conferida por versão.
+- **Consequência:** pacote novo 6I com B-158 a B-164; extensões em B-072, B-073 e B-141. Nenhum está autorizado.

@@ -31,6 +31,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from time import monotonic
 
+from Nagstamon.integration_health import tracker as integration_tracker
+
 HEARTBEAT_FILE = 'heartbeat.json'
 # seconds without the end of a poll - one request may take up to http_session.MAX_SECONDS
 STALL_SECONDS = 300
@@ -108,7 +110,8 @@ def heartbeat_data(servers, watchdog, version='', now=None):
             'version': version,
             'written': iso(wall),
             'check_seconds': CHECK_SECONDS,
-            'servers': entries}
+            'servers': entries,
+            'integrations': integration_tracker.snapshot()}
 
 
 def write_file(path, data):

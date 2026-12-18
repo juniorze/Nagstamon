@@ -53,6 +53,7 @@ from urllib.parse import parse_qs, urlparse
 
 from Nagstamon.api_contract import API_VERSION, CODES, CONTRACT, DEPRECATED, MAX_PAGE
 from Nagstamon.health import iso, stalled
+from Nagstamon import integration_health
 from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
 from Nagstamon.log_sanitizer import print_exc, sanitize
 from Nagstamon.objects import Result
@@ -574,7 +575,7 @@ class AgentApi:
         fine = all(entry['state'] == 'OK' and not entry['stalled'] for entry in entries)
         return {'status': 'ok' if fine else 'degraded', 'mode': self.mode, 'version': self.version,
                 'generated_at': format_time(datetime.now()), 'uptime_seconds': int(monotonic() - self.started),
-                'servers': entries}
+                'servers': entries, 'integrations': integration_health.tracker.snapshot()}
 
     def describe(self, may_act):
         return {'api_version': API_VERSION, 'version': self.version,

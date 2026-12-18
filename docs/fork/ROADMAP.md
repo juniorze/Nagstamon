@@ -36,6 +36,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 6F — Contrato ITSM e GLPI | Ligar alerta e chamado com segurança, começando pela leitura. | 2D; 6B; versão e instância de teste do GLPI | B-140, B-141, B-142, B-157 | — |
 | 6G — Ciclo automático do chamado | Abrir, atualizar, resolver e reabrir por política. | 6F com o gate do B-142; B-074 (parte do GLPI); B-146 | — | B-143, B-144 |
 | 6H — Nagios XI | Ler o Nagios XI pela API dele. | 2B; instância de teste do XI | — | B-147 |
+| 6I — Catálogo de sistemas de chamados | Um adaptador por sistema, cada um no seu tempo. | B-140, B-142 e B-157; conta e instância de teste por sistema | — | B-158, B-159, B-160, B-161, B-162, B-163, B-164 |
 | 7A — Normalização, catálogo e tags | Dar nome comum aos mesmos sistemas. | 5A | B-091, B-093 | B-088 |
 | 7B — Deduplicação e correlação | Agrupar por regra explicável e reversível. | 6B; 7A | B-083, B-084, B-086 | — |
 | 7C — Contexto, topologia e impacto | Relacionar mudanças, dependências e processos. | 7B; fonte autorizada | B-095 | B-087, B-092, B-094, B-096, B-097, B-098 |
@@ -114,12 +115,13 @@ Sugestão de 2026-12-17 para os pacotes 5E, 6F, 6G, 6H, 7E e 8E ([D36](DECISOES.
 
 | Passo | Tema | Pacote ou itens |
 |---|---|---|
-| 1 | Contrato ITSM e escrita confirmada | 6F: B-140, B-142 |
-| 2 | GLPI: leitura e vínculo, depois criação manual; saúde das integrações | 6F: B-141, B-157 |
+| 1 | Contrato ITSM e escrita confirmada (feito, sem adaptador real) | 6F: B-140, B-142 |
+| 2 | GLPI: leitura e vínculo, depois criação manual; saúde das integrações (feita) | 6F: B-141, B-157 |
 | 3 | Clientes, triagem e acompanhamento | 8E |
 | 4 | Reconciliação e ciclo automático de chamados | B-074 (parte do GLPI) e 6G |
 | 5 | Nagios XI | 6H, quando houver instância de teste |
 | 6 | Integrações corporativas | 6C (B-072, B-073, B-075, B-076, B-077, B-156) e 6D |
+| 6a | Catálogo de sistemas de chamados, um por vez, na ordem em que houver conta de teste | 6I ([catálogo](ITSM-CATALOGO.md)) |
 | 7 | Mapas importados e dependências | 7E |
 | 8 | Sala de controle e demonstração | 5E |
 | 9 | Grafana, serviço e distribuição de eventos (núcleo sem janela já pronto) | 10B |

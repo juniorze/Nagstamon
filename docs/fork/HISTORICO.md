@@ -2,8 +2,18 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-18
+
+- **Catálogo de sistemas de chamados (só documentação):** dez sistemas descritos em [ITSM-CATALOGO.md](ITSM-CATALOGO.md): API, autenticação, estados, onde guardar a marca, nota interna e cuidados. Sete itens novos (B-158 a B-164, pacote 6I) e extensões em B-072, B-073 e B-141 ([D37](DECISOES.md#d37--catálogo-de-sistemas-de-chamados-2026-12-18)). Nenhum código mudou e nenhum adaptador foi autorizado.
+
 ## 2026-12-17
 
+- **Contrato ITSM, escrita confirmada e saúde das integrações (6F: B-140, B-142, B-157):**
+  - **Contrato:** base comum para qualquer sistema de chamados, com capacidades declaradas, chamado identificado por plataforma, instância e ID, estado normalizado ao lado do nativo e nada permitido por padrão. Estado nativo desconhecido nunca conta como resolvido.
+  - **Escrita confirmada:** cada escrita é gravada antes do envio, leva uma marca e só vale depois de relida. Resposta perdida é procurada antes de qualquer nova tentativa; recusa nunca é repetida.
+  - **Saúde das integrações:** canais, armazenamento, serviços locais e ITSM com último sucesso, latência e erro sanitizado. Aparece em `GET /v1/health` (API 1.2), no `heartbeat.json`, em *Settings* e no dashboard. Integração desligada não conta como falha.
+  - **Sem adaptador real:** nenhum sistema de chamados é usado ainda; tudo foi testado com sistema simulado. O GLPI (B-141) depende da versão e da instância de teste.
+  - **Validação:** suíte completa com 1604 aprovados e 1 pulado; 27 testes novos. Não executados: sistema de chamados real, Linux e uso prolongado.
 - **Benchmark complementar (só documentação):** as 36 melhorias NV01 a NV36 foram comparadas com o backlog e ligadas a 18 itens novos (B-140 a B-157) e a extensões de itens existentes ([matriz](RASTREABILIDADE.md#nv--benchmark-complementar), [D36](DECISOES.md#d36--benchmark-complementar-2026-12-17)). Nenhum código mudou e nenhum pacote foi autorizado.
 - **Revisão geral (só documentação):** Git, CI, estados e textos conferidos contra o código do commit `64c35e2c`. Corrigidas informações antigas em arquitetura, roadmap, pacotes, rastreabilidade, segurança e guia do usuário, que agora instala as versões testadas.
 - **Núcleo sem janela e API (B-122, B-123):**

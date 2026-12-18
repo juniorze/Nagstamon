@@ -25,6 +25,7 @@ from Nagstamon.automation_runs import describe_summary
 from Nagstamon.config import conf
 from Nagstamon.dashboard import Alert, count_alerts, get_priority, make_overview, pick
 from Nagstamon.history import get_history, HistoryError
+from Nagstamon.integration_health import tracker as integrations
 from Nagstamon.priority import PRIORITIES
 from Nagstamon.qui import theme
 from Nagstamon.qui.constants import COLORS, HEADERS_KEYS_COLUMNS
@@ -234,6 +235,9 @@ class DialogDashboard(Dialog):
             text += f' Nothing is known yet from: {", ".join(unknown)}.'
         if old:
             text += f' Not up to date: {", ".join(old)}.'
+        failing, watched = integrations.summary()
+        if failing:
+            text += f' Integrations failing: {failing} of {watched}, see Settings > Integrations.'
         self.window.label_now.setText(text)
         self.fill(self.window.table_monitors, [
             (table.server.name, *(('?', '?') if table.server.last_success is None else
