@@ -1324,6 +1324,22 @@ class GenericServer:
         return get_marks(conf.configdir).is_snoozed(self.name, item.get_host_name(),
                                                     '' if item.is_host() else item.get_service_name(), item.status)
 
+    triage_hidden = 0
+
+    def is_triaged_out(self, item):
+        """
+        a triage rule hides it - only asked for what would be shown, so the hidden ones can be counted
+        """
+        if not item.visible:
+            return False
+        from Nagstamon import triage
+        rule = triage.suppresses(conf, 'display', self.name, item.get_host_name(),
+                                 '' if item.is_host() else item.get_service_name(), item.status,
+                                 getattr(item, 'groups', ''), getattr(item, 'duration', ''))
+        if rule:
+            self.triage_hidden += 1
+        return bool(rule)
+
     def update_marks(self):
         """
         end the snoozes of alerts which are over or got worse
@@ -1410,6 +1426,8 @@ class GenericServer:
         self.average = 0
         self.high = 0
         self.disaster = 0
+        # hidden by triage rules, told in the dashboard
+        self.triage_hidden = 0
 
         for host in self.new_hosts.values():
             # Don't enter the loop if we don't have a problem. Jump down to your problem services
@@ -1468,6 +1486,11 @@ class GenericServer:
                 if self.is_snoozed(host):
                     if conf.debug_mode:
                         self.debug(server=self.get_name(), debug='Filter: SNOOZED ' + str(host.name))
+                    host.visible = False
+
+                if self.is_triaged_out(host):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(), debug='Filter: TRIAGE ' + str(host.name))
                     host.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.
@@ -1661,6 +1684,12 @@ class GenericServer:
                     if conf.debug_mode:
                         self.debug(server=self.get_name(),
                                    debug='Filter: SNOOZED ' + str(host.name) + ';' + str(service.name))
+                    service.visible = False
+
+                if self.is_triaged_out(service):
+                    if conf.debug_mode:
+                        self.debug(server=self.get_name(),
+                                   debug='Filter: TRIAGE ' + str(host.name) + ';' + str(service.name))
                     service.visible = False
 
                 # The Criticality filter can be used only with centreon objects. Other objects don't have the criticality attribute.

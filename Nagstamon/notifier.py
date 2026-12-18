@@ -29,6 +29,7 @@ No GUI imports here: this module must stay importable without Qt.
 import json
 import uuid
 
+from Nagstamon import triage
 from Nagstamon.alert_marks import get_marks
 from Nagstamon.deliveries import get_deliveries
 from Nagstamon.history import collect_alerts, compare
@@ -149,7 +150,9 @@ def update(monitor, known, items, conf, now, marks, escalation=None):
         # only needed by the history
         incident['message'] = ''
         wanted = bool(item.visible) and item.status in states and \
-            not why_inhibited(conf, monitor, incident['host'], incident['service'])
+            not why_inhibited(conf, monitor, incident['host'], incident['service']) and \
+            not triage.suppresses(conf, 'notify', monitor, incident['host'], incident['service'], item.status,
+                                  getattr(item, 'groups', ''), getattr(item, 'duration', ''))
         news = by_incident.get(incident['id'], [])
         if not incident['told']:
             if not wanted:

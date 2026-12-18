@@ -111,6 +111,9 @@ class TopArea(QWidget):
         self.button_snoozed = Button('', parent=self)
         self.button_snoozed.setToolTip('Show the snoozed alerts and bring them back')
         self.button_snoozed.hide()
+        self.button_triage = Button('', parent=self)
+        self.button_triage.setToolTip('Alerts hidden by triage rules - show the rules')
+        self.button_triage.hide()
         # tells about a storm of alerts
         self.button_storm = Button('', parent=self)
         self.button_storm.setToolTip('Many new alerts of the same system, show the incidents')
@@ -165,6 +168,7 @@ class TopArea(QWidget):
         self.hbox.addWidget(self.search_count)
         self.hbox.addWidget(self.button_favorites)
         self.hbox.addWidget(self.button_snoozed)
+        self.hbox.addWidget(self.button_triage)
         self.hbox.addWidget(self.button_storm)
         self.hbox.addWidget(self.label_empty_space)
         self.hbox.addWidget(self.button_workspaces)
@@ -229,6 +233,11 @@ class TopArea(QWidget):
     def show_snoozed_count(self, number):
         self.button_snoozed.setText(f'{number} snoozed')
         self.button_snoozed.setVisible(number > 0)
+        self.fit()
+
+    def show_triage_count(self, number):
+        self.button_triage.setText(f'{number} hidden by triage')
+        self.button_triage.setVisible(number > 0)
         self.fit()
 
     @Slot()

@@ -4,6 +4,13 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Regras globais de triagem (8E: B-146):**
+  - **Uma lista só:** *Triage rules...* no menu. Cada regra tem um efeito: ocultar na tabela, não avisar, não abrir chamado automático ou não rodar script automático. Um efeito nunca traz outro, e nada vai para o monitor.
+  - **Ordem previsível:** lida de cima para baixo; a primeira que serve decide, e uma regra *allow* acima abre exceção. Cada regra exige motivo, guarda autor e pode ter fim; regra vencida não faz nada e é listada.
+  - **Condições:** cliente, ambiente, monitor, grupo, host, serviço, estados, prioridade e duração mínima. O que não se sabe nunca serve.
+  - **Transparência:** prévia com os alertas atuais, sem mudar nada; motivo no painel de detalhes; total oculto na barra superior e no dashboard. Arquivo quebrado não oculta nada.
+  - **Limites:** o efeito de chamado fica guardado até existir abertura automática (6G). A prévia não usa o histórico.
+  - **Validação:** suíte completa com 1632 aprovados, 1 pulado e as mesmas 3 falhas de tempo do commit anterior, com o notebook na bateria. 13 testes novos. Desktop aberto com pasta descartável. Não executados: a janela *Triage rules* conferida na tela, teste do efeito de aviso pelo Telegram real e Linux.
 - **Clientes e etapas de atendimento (8E: B-151, B-145 em parte):**
   - **Clientes:** aba *Customers* em *Systems*. Um sistema pode pertencer a um cliente, e um cliente pode ficar com monitores inteiros. Nome igual em clientes diferentes não se junta; o id não muda quando o nome muda. Alerta com cliente duvidoso fica sem cliente, com o motivo. Catálogos antigos abrem sem mudança.
   - **Etapas:** *Stage...* no menu do alerta: novo, visto, em atendimento, aguardando, em validação e concluído. Guarda quem viu primeiro e quando. Voltar a novo exige motivo. Nada vai para o monitor, nada é reconhecido, e concluído não encerra o problema; a próxima ocorrência volta como nova.

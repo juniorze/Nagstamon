@@ -124,6 +124,11 @@ class MenuContext(MenuAtCursor):
         self.action_systems.triggered.connect(self.parent_statuswindow.injected_dialogs.systems.show_all)
         self.addAction(self.action_systems)
 
+        self.action_triage = QAction('Triage rules...', self)
+        self.action_triage.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_triage.triggered.connect(self.parent_statuswindow.injected_dialogs.triage.show_all)
+        self.addAction(self.action_triage)
+
         self.action_oncall = QAction('On call...', self)
         self.action_oncall.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_oncall.triggered.connect(self.parent_statuswindow.injected_dialogs.oncall.show_all)

@@ -171,6 +171,12 @@ Switch on the column **Stage** in **Settings → Columns**, then right-click ale
 
 Customers are kept in **Systems → Customers**. A system can belong to one customer, and a customer can take whole monitors. An alert whose customer is not clear belongs to none, and the reason is shown. The column **Customer** shows it, the search finds it, and the dashboard counts alerts by stage and customer.
 
+### Triage rules
+
+**Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.
+
+**Preview with the current alerts** shows what the rules would do without changing anything. The details panel tells which rule decided something for an alert, and the top bar and the dashboard show how many alerts are hidden by rules.
+
 This is only known in this Nagstamon. Neither the monitor nor your colleagues see it. It ends when the alert is over.
 
 ## Tell which alerts belong to a system

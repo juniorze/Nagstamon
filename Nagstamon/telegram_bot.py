@@ -38,6 +38,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+from Nagstamon import triage
 from Nagstamon.agent_api import (ActionError,
                                  RateLimiter,
                                  append_action_log,
@@ -418,6 +419,9 @@ class TelegramBot:
                 continue
             if self.conf and why_inhibited(self.conf, *problem_key(problem)):
                 # it is new as soon as it does not wait for its cause anymore
+                continue
+            if self.conf and triage.suppresses(self.conf, 'notify', *problem_key(problem), problem['status'],
+                                               duration=problem.get('duration', '')):
                 continue
             key = problem_key(problem) + (problem['status'],)
             current.add(key)

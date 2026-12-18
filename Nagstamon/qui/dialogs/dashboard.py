@@ -239,6 +239,9 @@ class DialogDashboard(Dialog):
             text += f' Nothing is known yet from: {", ".join(unknown)}.'
         if old:
             text += f' Not up to date: {", ".join(old)}.'
+        hidden = sum(getattr(table.server, 'triage_hidden', 0) for table in tables)
+        if hidden:
+            text += f' Hidden by triage rules: {hidden}.'
         team = describe_team(counts, STAGE_NAMES)
         if team:
             text += f' {team}'

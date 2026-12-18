@@ -317,6 +317,8 @@ class StatusWindow(QWidget):
         # alerts hidden for a while
         self.toparea.button_snoozed.clicked.connect(self.hide_window)
         self.toparea.button_snoozed.clicked.connect(self.injected_dialogs.snoozed.show)
+        self.toparea.button_triage.clicked.connect(self.hide_window)
+        self.toparea.button_triage.clicked.connect(self.injected_dialogs.triage.show_all)
         self.toparea.button_storm.clicked.connect(self.hide_window)
         self.toparea.button_storm.clicked.connect(self.injected_dialogs.incidents.show_all)
         self.injected_dialogs.snooze.changed.connect(self.show_snoozed_count)
@@ -1425,6 +1427,7 @@ class StatusWindow(QWidget):
     def show_snoozed_count(self):
         number = count_snoozed()
         self.toparea.show_snoozed_count(number)
+        self.toparea.show_triage_count(sum(getattr(server, 'triage_hidden', 0) for server in servers.values()))
         self.label_all_ok.show_snoozed_count(number)
         self.toparea.show_storms(get_incidents(conf.configdir).storms() if conf.incidents_enabled is True else [])
 

@@ -45,6 +45,7 @@ from Nagstamon.qui.qt import (QFormLayout,
                               Slot)
 from Nagstamon.qui.widgets.history_reader import HistoryReader
 from Nagstamon.table_columns import is_shown
+from Nagstamon import triage
 
 WIDTH = 360
 HEIGHT = 420
@@ -80,7 +81,7 @@ class DetailsPanel(QWidget):
     never asks the monitor and never takes the focus by itself
     """
     VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Stage', 'Responsible',
-              'Customer', 'System', 'Tags', 'Flags', 'Comment')
+              'Customer', 'System', 'Tags', 'Triage', 'Flags', 'Comment')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -204,6 +205,14 @@ class DetailsPanel(QWidget):
             visible = any(is_shown(conf.table_columns, key) for key in keys)
             self.values[name].setVisible(visible)
             self.form.labelForField(self.values[name]).setVisible(visible)
+        # which triage rules decide something for this alert
+        rules = triage.load(conf.configdir)
+        explained = rules.explain(triage.make_facts(conf, self.table.server.name, row[column['host']],
+                                                    row[column['service']], status,
+                                                    duration=row[column['duration']])) if rules.rules else []
+        self.values['Triage'].setText('\n'.join(explained) or rules.problem)
+        self.values['Triage'].setVisible(bool(explained or rules.problem))
+        self.form.labelForField(self.values['Triage']).setVisible(bool(explained or rules.problem))
         # keep the position while reading
         message = row[column['status_information']]
         if message != self.message.toPlainText():

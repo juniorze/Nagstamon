@@ -295,3 +295,13 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **API oficial, não MCP:** o Nagstamon fala com a API REST do sistema. O servidor MCP do fabricante serve ao agente de IA do usuário, mas não entra no caminho de escrita, porque a marca, a releitura e o registro do B-142 precisam ficar no Nagstamon, e a credencial fica no keyring.
   - **Uma família, um adaptador:** OTRS, Znuny e OTOBO compartilham a *Generic Interface*, conferida por versão.
 - **Consequência:** pacote novo 6I com B-158 a B-164; extensões em B-072, B-073 e B-141. Nenhum está autorizado.
+
+## D38 — Triagem por regras separadas por efeito (2026-12-18)
+- **Contexto:** o B-146 pede uma regra global para exibição, aviso, chamado e comando.
+- **Decisão técnica** (revisável pelo dono):
+  - **Um efeito por regra:** quem quer ocultar e silenciar cria duas regras, para que ocultar nunca silencie sem querer.
+  - **Primeira que serve decide, por efeito;** *allow* acima abre exceção. Sem pontuação nem regra mais específica, porque a ordem visível é mais fácil de conferir.
+  - **Só suprime:** nenhuma regra cria aviso, chamado ou comando, e nenhuma muda o monitor.
+  - **Filtros antigos ficam como estão:** não são convertidos; a regra é aplicada depois deles.
+  - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
+- **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.

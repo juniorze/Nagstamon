@@ -2204,7 +2204,7 @@ Fase 8E · P1 · L · PARCIAL
 - **Origem:** NV01, NV02, NV04, NV06 · Estudo: RM06, RM10, RM27
 
 ### B-146 — Regras globais de triagem
-Fase 8E · P2 · L · PROPOSTO
+Fase 8E · P2 · L · IMPLEMENTADO
 - **Problema:** filtros, silêncios, avisos e automações têm regras separadas, e não se vê qual delas afetou um alerta.
 - **Comportamento esperado:** regras por cliente, fonte, ambiente, grupo, host, serviço, severidade, duração e prioridade, com efeito explícito em um de quatro alvos: exibição, aviso, criação de chamado ou comando no monitor.
 - **Limites:** um efeito nunca implica outro: ocultar não silencia chamado nem muda o monitor. Comando continua exigindo a aprovação e os limites atuais. Os filtros existentes não são convertidos.
@@ -2214,7 +2214,7 @@ Fase 8E · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; regra ampla demais esconde alerta.
 - **Aceite:** ordem e conflito entre regras são previsíveis; toda regra tem autor, motivo e prazo opcional; o total ocultado fica sempre visível; simulação não altera nada.
 - **Testes futuros:** conflito, regra vencida, campo ausente na fonte e simulação contra o histórico.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/triage.py` (regras em `triage_rules.json`, ordem, exceção *allow*, prazo, autor e motivo, simulação); efeitos em `is_triaged_out()` de `servers/Generic.py`, `update()` de `notifier.py`, `new_alerts()` de `telegram_bot.py` e `triaged_out()` de `automation.py`; janela *Triage rules...* com prévia, motivo no painel de detalhes e total oculto na barra superior e no dashboard. Testes em `tests/test_triage.py`. O efeito *ticket* fica guardado até existir abertura automática (6G). A simulação contra o histórico não foi feita: a prévia usa os alertas atuais.
 - **Origem:** NV07 · Estudo: RM03, RM27
 
 ## Fase 9A — Governança, modelo e conhecimento locais

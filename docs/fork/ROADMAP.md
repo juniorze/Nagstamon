@@ -117,7 +117,7 @@ Sugestão de 2026-12-17 para os pacotes 5E, 6F, 6G, 6H, 7E e 8E ([D36](DECISOES.
 |---|---|---|
 | 1 | Contrato ITSM e escrita confirmada (feito, sem adaptador real) | 6F: B-140, B-142 |
 | 2 | GLPI: leitura e vínculo, depois criação manual; saúde das integrações (feita) | 6F: B-141, B-157 |
-| 3 | Clientes, triagem e acompanhamento (B-151 feito, B-145 em parte; B-146 pendente) | 8E |
+| 3 | Clientes, triagem e acompanhamento (B-151 e B-146 feitos, B-145 em parte) | 8E |
 | 4 | Reconciliação e ciclo automático de chamados | B-074 (parte do GLPI) e 6G |
 | 5 | Nagios XI | 6H, quando houver instância de teste |
 | 6 | Integrações corporativas | 6C (B-072, B-073, B-075, B-076, B-077, B-156) e 6D |

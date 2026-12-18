@@ -603,6 +603,11 @@ class AutomationEngine:
                         continue
                     if not rule.matches(event):
                         continue
+                    blocked = self.triaged_out(event)
+                    if blocked:
+                        if event['changed']:
+                            self.log({'event': 'triage', 'triage_rule': blocked['name'], **self.describe(rule, event)})
+                        continue
                     # a simulation must not keep the real script from being run later
                     key = (rule.name, rule.dry_run, server_name, event['host'], event['service'])
                     last = self.last_run.get(key)
@@ -616,6 +621,22 @@ class AutomationEngine:
                     self.last_run[key] = now
                     self.submit(rule, dict(event, rule=rule.name,
                                            origin='startup' if first_run else rule.trigger))
+
+    @staticmethod
+    def triaged_out(event):
+        """
+        the triage rule which keeps scripts away from this alert, None if none - never for recoveries
+        """
+        if event['status'] in ('OK', 'UP'):
+            return None
+        from Nagstamon import triage
+        from Nagstamon.config import conf
+        try:
+            return triage.suppresses(conf, 'command', event['server'], event['host'], event['service'],
+                                     event['status'], duration=event.get('duration', ''))
+        except Exception:
+            # the rules never break the automation
+            return None
 
     # --- runbooks --------------------------------------------------------------------------
 
