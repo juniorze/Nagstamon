@@ -47,7 +47,8 @@ from Nagstamon.qui.qt import (QComboBox,
 from Nagstamon.qui.widgets.edit_table import EditTable
 from Nagstamon.qui.widgets.system_map import SystemMap
 from Nagstamon.servers import servers
-from Nagstamon.system_map import get_states, make_map
+from Nagstamon.monitor_relations import get_relations
+from Nagstamon.system_map import get_relation_edges, get_states, make_map
 
 MAX_SHOWN = 200
 NEW = {'id': '', 'name': '', 'environment': 'production', 'criticality': 'medium', 'aliases': [], 'owners': [],
@@ -291,7 +292,8 @@ class DialogSystems(Dialog):
                                                  if data == chosen), 0)))
         self.center.blockSignals(False)
         kind, name = self.center.currentData()
-        found = make_map(catalog, name if kind == 'system' else '', name if kind == 'environment' else '')
+        found = make_map(catalog, name if kind == 'system' else '', name if kind == 'environment' else '',
+                         get_relation_edges(catalog, get_relations(conf.configdir)))
         self.map.show_map(found, get_states(catalog, get_open_alerts()), name if kind == 'system' else '')
         circles = any(edge['circle'] for edge in found['edges'])
         self.map_note.setText('Arrows point to what a system needs, dashed ones are only suggested. The state is the one '

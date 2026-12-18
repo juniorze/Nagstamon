@@ -64,11 +64,29 @@ def find_circles(nodes, neighbours):
     return groups
 
 
-def make_map(catalog, center='', environment=''):
+def get_relation_edges(catalog, relations):
     """
-    {'nodes': {id: {'name', 'environment', 'missing', 'x', 'y'}}, 'edges': [{'from', 'to', 'verified', 'circle'}]}
-    with center only what it depends on and what depends on it
+    {(system, system it depends on): source} out of the accepted relations between hosts of the monitors
     """
+    found = {}
+    for entry in relations.all():
+        if not entry['accepted'] or entry['circle']:
+            continue
+        child = catalog.find(entry['monitor'], entry['child'], '')[0]
+        parent = catalog.find(entry['monitor'], entry['parent'], '')[0]
+        if child and parent and child['id'] != parent['id']:
+            found.setdefault((child['id'], parent['id']), f'{entry["source"]} of {entry["monitor"]}: '
+                                                         f'{entry["child"]} > {entry["parent"]}')
+    return found
+
+
+def make_map(catalog, center='', environment='', relations=None):
+    """
+    {'nodes': {id: {'name', 'environment', 'missing', 'x', 'y'}},
+     'edges': [{'from', 'to', 'verified', 'circle', 'source'}]}
+    with center only what it depends on and what depends on it, relations are edges read from the monitors
+    """
+    relations = relations or {}
     if center in catalog.by_id:
         needed = {center, *catalog.causes(center, False)}
         wanted = needed | set(catalog.affected(center, False))
@@ -80,6 +98,11 @@ def make_map(catalog, center='', environment=''):
              # what is missing only matters if it is needed here, and not by somebody above
              if not center or relation['system'] in wanted or
              identifier in needed and relation['system'] not in catalog.by_id}
+    sources = {}
+    for (source, target), told in relations.items():
+        if source in wanted and target in wanted and (source, target) not in edges:
+            edges[source, target] = True
+            sources[source, target] = told
     nodes = sorted(wanted | {target for _, target in edges})
     below = {node: [] for node in nodes}
     above = {node: [] for node in nodes}
@@ -117,7 +140,7 @@ def make_map(catalog, center='', environment=''):
                 'name': catalog.by_id[node]['name'] if node in catalog.by_id else node,
                 'environment': catalog.by_id[node]['environment'] if node in catalog.by_id else '',
                 'missing': node not in catalog.by_id, 'x': spots[node][0], 'y': spots[node][1]} for node in nodes},
-            'edges': [{'from': source, 'to': target, 'verified': verified,
+            'edges': [{'from': source, 'to': target, 'verified': verified, 'source': sources.get((source, target), ''),
                        'circle': groups[source] == groups[target]} for (source, target), verified in edges.items()]}
 
 

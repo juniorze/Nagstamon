@@ -173,7 +173,11 @@ Customers are kept in **Systems → Customers**. A system can belong to one cust
 
 ### Relations from the monitors
 
-With **Read parents and dependencies from the monitors** switched on in the settings, Nagstamon asks each monitor once an hour for the parents of its hosts (Nagios 4) or the dependencies of its triggers (Zabbix). Nothing is written to the monitor. **Relations...** in the **Incidents** window lists them with their source, age and any error. A relation does nothing until you **Accept** it; from then on, while the parent is down, notices of the child wait the same way as for a known cause. Relations in a circle are never used.
+With **Read parents and dependencies from the monitors** switched on in the settings, Nagstamon asks each monitor once an hour for the parents of its hosts (Nagios 4) or the dependencies of its triggers (Zabbix). Nothing is written to the monitor. **Relations...** in the **Incidents** window lists them with their source, age and any error. A relation does nothing until you **Accept** it; from then on, while the parent is down, notices of the child wait the same way as for a known cause. Relations in a circle are never used. Accepted relations between hosts of different systems also show in the map of **Systems...** as dotted lines.
+
+### Maps from NagVis
+
+**Maps...** in the menu imports a NagVis map: choose its `.cfg` file; the PNG or JPG background must be in the same folder. Hosts and services show their current state with a color and a sign (✖ down, ! problem, ✔ fine), refreshed every 10 seconds. A map placed on another map opens with a double click, and **Back** returns. Whatever is not understood is listed below the map instead of being dropped. SVG pictures are not imported. If a name in the map differs from the monitor, click the element and use **Link...** to tell which host or service it stands for.
 
 ### Triage rules
 

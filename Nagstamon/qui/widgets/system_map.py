@@ -96,7 +96,10 @@ class SystemMap(QGraphicsView):
             side = 1 if target[0] > source[0] else -1
             x1, y1 = source[0] + WIDTH / 2 + side * WIDTH / 2, source[1] + HEIGHT / 2 + side * 6
             x2, y2 = target[0] + WIDTH / 2 - side * WIDTH / 2, y1
-        tip = ('verified' if edge['verified'] else 'only suggested') + (', part of a circle' if edge['circle'] else '')
+        tip = (f'read from the monitor and accepted: {edge["source"]}' if edge.get('source') else
+               'verified' if edge['verified'] else 'only suggested') + (', part of a circle' if edge['circle'] else '')
+        if edge.get('source'):
+            pen.setStyle(Qt.PenStyle.DotLine)
         line = self.scene().addLine(x1, y1, x2, y2, pen)
         line.setToolTip(tip)
         length = max(((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5, 1)

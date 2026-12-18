@@ -69,7 +69,7 @@ STORM_GROUP_SECONDS = 60
 MEMBER = ('monitor', 'site', 'host', 'service', 'status', 'worst', 'message', 'acknowledged', 'downtime', 'started',
           'ended', 'count', 'seen')
 # what the user tells about an incident
-FIELDS = ('working', 'review', 'reviews', 'checklist', 'messages', 'diagnosis')
+FIELDS = ('working', 'review', 'reviews', 'checklist', 'messages', 'diagnosis', 'verdicts')
 
 
 class IncidentError(Exception):
@@ -484,6 +484,87 @@ class Incidents:
                 found.append(f'{rule.number}, until {rule.deadline:{TIME_FORMAT}}: an alert fits to this GMUD. Its begin '
                              'is not known, so this is no proof.')
         return found
+
+    def hypotheses(self, identifier, conf, catalog=None):
+        """
+        possible causes by fixed rules, with their signals and what speaks against them - never certain, never acted on
+        [{'cause', 'strength': 'likely', 'possible' or 'no evidence', 'signals', 'against', 'verdict'}]
+        """
+        catalog = catalog or load(self.config_dir)
+        incident = self.get(identifier)
+        begin = min(member['started'] for member in incident['members'])
+        found = []
+
+        def add(cause, strength, signals, against=()):
+            found.append({'cause': cause, 'strength': strength, 'signals': list(signals), 'against': list(against)})
+
+        # systems it depends on which do not work
+        ways = catalog.causes(incident['system']) if incident['system'] in catalog.by_id else {}
+        for other in self.all():
+            if other['id'] == identifier or other['system'] not in ways or other['state'] in ('resolved', 'closed') or \
+                    other['environment'] != incident['environment']:
+                continue
+            down = [member for member in other['members'] if member['ended'] is None and member['status'] in DOWN_STATES]
+            if not down:
+                continue
+            started = min(member['started'] for member in down)
+            way = ' > '.join(describe(catalog.by_id[step]) for step in ways[other['system']])
+            signals = [f'verified dependency: {way}', f'{len(down)} alerts there say it does not work']
+            against = []
+            if started <= begin:
+                signals.append(f'it began {int((begin - started) // 60)} min before this incident')
+            else:
+                against.append(f'it began {int((started - begin) // 60)} min after this incident')
+            add(f'{describe(catalog.by_id[other["system"]])} does not work', 'possible' if against else 'likely',
+                signals, against)
+        # parents the monitors name and the user accepted
+        from Nagstamon.monitor_relations import get_relations
+        relations = get_relations(self.config_dir)
+        hosts_down = {(entry['monitor'], entry['host']): entry['started'] for monitor in self.monitors.values()
+                      for entry in monitor['alerts'] if entry['service'] == '' and entry['status'] in DOWN_STATES}
+        for member in incident['members']:
+            for parent in relations.accepted_parents(member['monitor'], member['host']):
+                if (member['monitor'], parent) in hosts_down and \
+                        not any(entry['cause'] == f'{parent} is down' for entry in found):
+                    add(f'{parent} is down', 'likely', [f'{member["monitor"]} names {parent} as parent of '
+                                                        f'{member["host"]} (relation accepted)'])
+        # changes at that time
+        for text in self.find_changes(identifier, conf, catalog):
+            add(text.split(':')[0], 'possible', [text], ['a coincidence in time is no proof'])
+        # the first alert of the incident
+        first = min(incident['members'], key=lambda member: member['started'])
+        if len(incident['members']) > 1 and first['service'] == '' and first['status'] in DOWN_STATES:
+            add(f'{first["host"]} went down first', 'possible', [f'its alert is the oldest of the incident'],
+                ['the first alert seen need not be the cause'])
+        # what was found before
+        for entry in self.find_similar(identifier, catalog, 3):
+            if entry['cause'] and entry['confirmed']:
+                add(f'as before: {entry["cause"]}', 'possible', [f'similar incident of {datetime.fromtimestamp(
+                    entry["created"]):{TIME_FORMAT}}, {entry["relevance"]}%: {entry["why"]}'])
+        missing = []
+        if not ways:
+            missing.append('no verified dependency of this system in the catalog')
+        if not relations.data['accepted']:
+            missing.append('no accepted relation from the monitors')
+        add('nothing else is known', 'no evidence', [], missing)
+        verdicts = incident.get('verdicts') or {}
+        for entry in found:
+            entry['verdict'] = verdicts.get(entry['cause']) if entry['strength'] != 'no evidence' else None
+        # confirmed first, refused last
+        order = {'likely': 0, 'possible': 1, 'no evidence': 2}
+        found.sort(key=lambda entry: (entry['verdict'] is not None and entry['verdict']['right'] is False,
+                                      not (entry['verdict'] or {}).get('right'), order[entry['strength']]))
+        return found
+
+    def judge_hypothesis(self, identifier, cause, right, by, note=''):
+        """
+        the analyst says whether a hypothesis was right - kept with the incident
+        """
+        def change():
+            incident = self.find(identifier)
+            incident.setdefault('verdicts', {})[cause] = {'right': bool(right), 'by': by, 'note': note[:500],
+                                                         'at': self.clock()}
+        self.edit(change)
 
     def find_similar(self, identifier, catalog=None, limit=5):
         """

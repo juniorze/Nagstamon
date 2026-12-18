@@ -884,7 +884,7 @@ Fase 5A · P1 · M · PARCIAL
 - **Risco de regressão:** baixo.
 - **Aceite:** distingue horário da fonte e da observação; mostra autor e resultado conhecidos.
 - **Testes futuros:** eventos fora de ordem e lacunas.
-- **Evidência:** seção *Timeline* em `details.py` e `describe()` em `history.py`. Faltam tratativas e chamados, que ainda não existem no aplicativo.
+- **Evidência:** seção *Timeline* em `details.py` e `describe()` em `history.py`; tratativas entram pelas ações *Responsible* e *Stage* do histórico. Faltam os chamados, que dependem de um adaptador real (B-141).
 - **Origem:** B21 · Estudo: RM04, RM06, RM11
 
 ## Fase 5B — Recorrência
@@ -1820,7 +1820,7 @@ Fase 7C · P2 · S · IMPLEMENTADO
 ## Fase 7D — Causa provável e semelhantes
 
 ### B-085 — Hipóteses de causa raiz
-Fase 7D · P2 · L · PROPOSTO
+Fase 7D · P2 · L · IMPLEMENTADO
 - **Problema:** o analista deduz a causa sem apoio.
 - **Comportamento esperado:** hipóteses por regras determinísticas, com relações, tempo e evidências.
 - **Limites:** nunca age sozinha nem afirma certeza.
@@ -1830,7 +1830,7 @@ Fase 7D · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; confiança indevida.
 - **Aceite:** mostra sinais, alternativas e falta de evidência.
 - **Testes futuros:** cenários com causa conhecida, ambígua e ausente.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `hypotheses()` e `judge_hypothesis()` em `incidents.py`: regras fixas (dependência verificada fora do ar, com o tempo a favor ou contra; relação aceita do monitor; GMUD, deploy e mudança no horário; primeiro alerta; causa confirmada em incidente semelhante), cada uma com sinais e o que pesa contra, e a linha *no evidence* com o que falta saber. Aba *Context* da janela *Incidents* com *Right* e *Wrong*; o julgamento fica no incidente, com autor, nota e horário, e a hipótese recusada vai para o fim. Testes em `tests/test_incidents.py`.
 - **Auditoria de cobertura:** o analista pode corrigir a hipótese.
 - **Origem:** B03 · Estudo: RM04, RM07
 
@@ -1851,7 +1851,7 @@ Fase 7D · P2 · M · IMPLEMENTADO
 ## Fase 7E — Mapas importados e dependências nativas
 
 ### B-148 — Mapas importados
-Fase 7E · P2 · L · PROPOSTO
+Fase 7E · P2 · L · PARCIAL
 - **Problema:** diagramas e mapas NagVis já existentes teriam de ser refeitos à mão.
 - **Comportamento esperado:** importar `.cfg` do NagVis com a imagem de fundo (hosts, serviços, grupos, linhas, textos e mapas citados) e diagramas SVG, PNG e JPG. Cada elemento é ligado ao identificador do recurso e mostra o estado atual. Mapas podem conter mapas: cliente, ambiente, infraestrutura, sistema e serviço.
 - **Limites:** o mapa de dependências do B-094 continua. Objeto não suportado é listado, não descartado em silêncio. Nada é buscado fora do arquivo.
@@ -1861,7 +1861,7 @@ Fase 7E · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; arquivo externo é entrada não confiável.
 - **Aceite:** SVG não executa script, evento nem CSS ativo e não carrega recurso externo; tipo real, tamanho, dimensões e profundidade são limitados; caminho fora da pasta é recusado; elemento sem correspondência, fonte velha e ciclo entre mapas ficam visíveis.
 - **Testes futuros:** SVG hostil, imagem gigante, extensão falsa, `.cfg` quebrado, mapa circular e nomes repetidos entre monitores.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/nagvis_maps.py` (leitura do `.cfg` como texto: hosts, serviços, grupos, mapas, linhas e textos; fundo PNG ou JPG só da pasta do mapa, conferido pelos bytes, até 20 MB e 8000 pixels; o resto é listado; ciclo entre mapas marcado; estado por elemento com todos os monitores), janela *Maps...* com importação, resumo do reconhecido, estados atualizados a cada 10 s, abertura de mapa interno com caminho de volta. Testes em `tests/test_nagvis_maps.py`. **Falta:** SVG (decisão do dono: fica para depois), estado de grupos (o monitor não informa membros aqui) e identificação de host sem correspondência (só se conhecem os hosts com alerta). Ligação manual feita: *Link...* na janela *Maps* troca o host ou serviço de um elemento e guarda o nome original do NagVis (`link_element()`).
 - **Origem:** NV22, NV23, NV24, NV26 · Estudo: RM05, RM08, RM27, RM29
 
 ### B-150 — Dependências informadas pelos monitores
@@ -1875,7 +1875,7 @@ Fase 7E · P2 · L · PARCIAL
 - **Risco de regressão:** médio; relação errada esconderia aviso.
 - **Aceite:** falha ao ler relações não apaga as anteriores nem muda alertas, e a idade fica visível; ciclos tratados; relação importada só inibe aviso depois de aceita pelo usuário.
 - **Testes futuros:** fixtures por monitor, ciclo, relação removida e leitura parcial.
-- **Evidência:** `Nagstamon/monitor_relations.py` (leitura de `objectjson.cgi` do Nagios 4 e das dependências de trigger do Zabbix, nos dois conectores, no máximo uma vez por hora; guarda em `monitor_relations.json` com origem e horário; falha mantém o que foi lido; ciclo listado e nunca usado). Chave `monitor_relations_enabled`, desligada por padrão. Relação aceita em *Incidents > Relations...* segura o aviso do filho quando o pai está fora do ar, com os limites do B-087 e motivo no alerta (`inhibit_by_relations()` em `incidents.py`). Testes em `tests/test_monitor_relations.py`. **Falta:** mostrar a relação no mapa de sistemas (o mapa do B-094 é por sistema, e a relação é por host) e topologia do Dynatrace. Não testado contra monitor real.
+- **Evidência:** `Nagstamon/monitor_relations.py` (leitura de `objectjson.cgi` do Nagios 4 e das dependências de trigger do Zabbix, nos dois conectores, no máximo uma vez por hora; guarda em `monitor_relations.json` com origem e horário; falha mantém o que foi lido; ciclo listado e nunca usado). Chave `monitor_relations_enabled`, desligada por padrão. Relação aceita em *Incidents > Relations...* segura o aviso do filho quando o pai está fora do ar, com os limites do B-087 e motivo no alerta (`inhibit_by_relations()` em `incidents.py`). Testes em `tests/test_monitor_relations.py`. Relação aceita entre hosts de sistemas diferentes aparece no mapa de sistemas como linha pontilhada com a origem (`get_relation_edges()` em `system_map.py`). **Falta:** topologia do Dynatrace: a documentação lida não confirma os nomes das relações entre entidades e não há token (escopo `entities.read`) para conferir. Não testado contra monitor real.
 - **Origem:** NV27 · Estudo: RM07, RM20, RM21, RM27
 
 ### B-149 — Sugestão de associações por OCR

@@ -86,3 +86,19 @@ def test_accepted_parent_down_holds_the_child_back(tmp_path):
     # the parent is fine again: told
     lab.see('m', alert('web1', 'DOWN'))
     assert lab.incidents.why_inhibited('m', 'web1', '') == ''
+
+
+def test_accepted_relations_join_systems_in_the_map(tmp_path):
+    from Nagstamon.catalog import Catalog, check
+    from Nagstamon.system_map import get_relation_edges, make_map
+    catalog = Catalog(check({'schema': 1, 'systems': [
+        {'id': 'shop', 'name': 'Shop', 'environment': 'production', 'match': [{'host': '^web'}]},
+        {'id': 'net', 'name': 'Network', 'environment': 'production', 'match': [{'host': '^router'}]}]}))
+    relations = Relations(tmp_path)
+    relations.store('m', 'Nagios', [('router', 'web1')])
+    assert get_relation_edges(catalog, relations) == {}
+    relations.accept('m', 'router', 'web1')
+    edges = get_relation_edges(catalog, relations)
+    assert list(edges) == [('shop', 'net')] and 'web1 > router' in edges['shop', 'net']
+    found = make_map(catalog, relations=edges)
+    assert [(edge['from'], edge['to'], bool(edge['source'])) for edge in found['edges']] == [('shop', 'net', True)]

@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-17:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 5A a 5D, 6B, 7A, 7B, 8A, 8C, 8D e 10A, concluídos ou implementados; 2E, 3A, 6A, 6F (B-140, B-142 e B-157), 7C, 7D, 7E (B-150 em parte; B-149 adiado), 8B e 8E (B-151, B-146 e parte do B-145), em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-17:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 5A a 5D, 6B, 7A, 7B, 8A, 8C, 8D e 10A, concluídos ou implementados; 2E, 3A, 6A, 6F (B-140, B-142 e B-157), 7C, 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8B e 8E (B-151, B-146 e parte do B-145), em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**

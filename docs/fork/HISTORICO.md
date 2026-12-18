@@ -4,6 +4,16 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Hipóteses de causa raiz (7D: B-085) e ligação manual nos mapas (7E: parte do B-148):**
+  - **Hipóteses:** a aba *Context* do incidente lista causas possíveis por regras fixas, cada uma com sinais e o que pesa contra, e diz o que falta saber. Nada é feito por elas. O analista marca *Right* ou *Wrong*, com nota; a recusada vai para o fim.
+  - **Mapas:** *Link...* liga um elemento ao host ou serviço como o monitor o chama, guardando o nome original do NagVis.
+  - **Validação:** suíte completa com 1657 aprovados e 1 pulado (sem os 3 testes de tempo da bateria). Desktop aberto com pasta descartável. Não executados: as janelas *Maps*, *Relations...* e a aba *Context* conferidas na tela, e mapas NagVis reais.
+- **Mapas do NagVis e relações no mapa (7E: B-148 e B-150, em parte):**
+  - **Importação:** *Maps...* no menu importa o `.cfg` do NagVis com fundo PNG ou JPG da mesma pasta. O arquivo é lido como texto; a imagem é conferida pelos bytes, tamanho e dimensões; caminho fora da pasta é recusado; o que não é reconhecido aparece no resumo e no rodapé.
+  - **Uso:** estados atuais em cada elemento (cor e sinal), atualizados a cada 10 segundos; mapa que contém mapa abre com caminho de volta; ciclo entre mapas é marcado.
+  - **Mapa de sistemas:** relação aceita dos monitores liga os sistemas dos dois hosts com linha pontilhada e a origem.
+  - **Limites:** sem SVG (decisão do dono), sem ligação manual, grupos sem estado. A topologia do Dynatrace não foi feita: os nomes das relações não estão confirmados na documentação e não há token para conferir.
+  - **Validação:** suíte completa com 1657 aprovados e 1 pulado (sem os 3 testes de tempo da bateria). Desktop aberto com pasta descartável. Não executados: as janelas *Maps*, *Relations...* e a aba *Context* conferidas na tela, e mapas NagVis reais.
 - **Relações informadas pelos monitores (7E: parte do B-150):**
   - **Leitura:** pai e filho do Nagios 4 (`objectjson.cgi`) e dependências de trigger do Zabbix, só leitura, no máximo uma vez por hora. Chave nova nas configurações, desligada por padrão.
   - **Segurança:** falha na leitura mantém as relações anteriores e mostra o erro e a idade; ciclo é listado e nunca usado.

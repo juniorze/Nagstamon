@@ -345,3 +345,32 @@ def test_stage_of_the_incident_stays_beside_its_state(lab):
     with pytest.raises(IncidentError):
         lab.incidents.set_stage(found['id'], 'nonsense')
     assert lab.incidents.get(found['id'])['stage'] == 'waiting'
+
+
+def test_hypotheses_known_cause(lab):
+    lab.see('m', alert('db'))
+    found = lab.see('m', alert('db'), alert('shop1'))
+    shop = next(entry for entry in found if entry['system'] == 'shop')
+    hypotheses = lab.incidents.hypotheses(shop['id'], lab.conf, lab.catalog)
+    assert hypotheses[0]['strength'] == 'likely' and 'Db' in hypotheses[0]['cause']
+    assert any('min before' in signal for signal in hypotheses[0]['signals'])
+
+
+def test_hypotheses_say_when_there_is_no_evidence(lab):
+    found, = lab.see('m', alert('shop1', 'WARNING'))
+    hypotheses = lab.incidents.hypotheses(found['id'], lab.conf, lab.catalog)
+    assert hypotheses[-1]['strength'] == 'no evidence' and hypotheses[-1]['against']
+    assert all(entry['strength'] != 'likely' for entry in hypotheses)
+
+
+def test_hypothesis_corrected_by_the_analyst(lab):
+    lab.see('m', alert('db'))
+    found = lab.see('m', alert('db'), alert('shop1'))
+    shop = next(entry for entry in found if entry['system'] == 'shop')
+    cause = lab.incidents.hypotheses(shop['id'], lab.conf, lab.catalog)[0]['cause']
+    lab.incidents.judge_hypothesis(shop['id'], cause, False, 'ana', 'db was fine')
+    again = lab.incidents.hypotheses(shop['id'], lab.conf, lab.catalog)
+    judged = next(entry for entry in again if entry['cause'] == cause)
+    assert judged['verdict'] == {'right': False, 'by': 'ana', 'note': 'db was fine', 'at': judged['verdict']['at']}
+    # a wrong one goes to the end
+    assert again[0]['cause'] != cause

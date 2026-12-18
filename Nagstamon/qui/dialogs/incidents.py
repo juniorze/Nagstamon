@@ -18,8 +18,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 from datetime import date
-import time
 from getpass import getuser
+import time
 
 from Nagstamon.catalog import describe, load
 from Nagstamon.config import conf
@@ -40,6 +40,7 @@ from Nagstamon.qui.qt import (QCheckBox,
                               QComboBox,
                               QFormLayout,
                               QHBoxLayout,
+                              QInputDialog,
                               QHeaderView,
                               QLabel,
                               QLineEdit,
@@ -152,10 +153,29 @@ class DialogIncidents(Dialog):
         return tab
 
     def create_context(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
         self.context = QPlainTextEdit()
         self.context.setReadOnly(True)
         self.context.setAccessibleName('Context')
-        return self.context
+        layout.addWidget(self.context)
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Possible cause:'))
+        self.hypothesis = QComboBox()
+        self.hypothesis.setAccessibleName('Possible cause')
+        row.addWidget(self.hypothesis, 1)
+        self.create_button('Right', lambda: self.judge(True), row)
+        self.create_button('Wrong', lambda: self.judge(False), row)
+        layout.addLayout(row)
+        return tab
+
+    def judge(self, right):
+        cause = self.hypothesis.currentData()
+        if not cause or not self.identifier:
+            return
+        note, done = QInputDialog.getText(self.window, 'Possible cause', 'Why (optional):')
+        if done:
+            self.run(self.incidents.judge_hypothesis, self.identifier, cause, right, getuser(), note)
 
     def create_checklist(self):
         tab = QWidget()
@@ -371,6 +391,23 @@ class DialogIncidents(Dialog):
                 lines.append(f'Diagnosis of {" ".join(filter(None, diagnosis["alert"][1:]))} with the runbook '
                              f'"{diagnosis["runbook"]}" by {diagnosis["by"]}')
                 lines += [f'    {text}' for text in describe_results(diagnosis['results']).split('\n')]
+            hypotheses = self.incidents.hypotheses(self.identifier, conf, catalog)
+            lines.append('Possible causes, by fixed rules - never certain, nothing is done by them')
+            for entry in hypotheses:
+                verdict = entry['verdict']
+                judged = f' - judged {"right" if verdict["right"] else "wrong"} by {verdict["by"]}' + (
+                    f': {verdict["note"]}' if verdict['note'] else '') if verdict else ''
+                lines.append(f'    {entry["strength"]}: {entry["cause"]}{judged}')
+                lines += [f'        + {text}' for text in entry['signals']]
+                lines += [f'        - {text}' for text in entry['against']]
+            chosen = self.hypothesis.currentData()
+            causes = [entry['cause'] for entry in hypotheses if entry['strength'] != 'no evidence']
+            if causes != [self.hypothesis.itemData(number) for number in range(self.hypothesis.count())]:
+                self.hypothesis.clear()
+                for cause in causes:
+                    self.hypothesis.addItem(cause, cause)
+                if chosen in causes:
+                    self.hypothesis.setCurrentIndex(causes.index(chosen))
             lines.append('Changes')
             lines += [f'    {text}' for text in self.incidents.find_changes(self.identifier, conf, catalog)] or \
                      ['    none at this time']
