@@ -37,7 +37,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## Nagios
 - **Estado:** suportado.
 - **Ações:** Monitor, Recheck, Acknowledge, Submit check result, Downtime.
-- **Leitura:** páginas `status.cgi` (hosts e serviços), `extinfo.cgi` (comentários e endereço do host) o formulário de `cmd.cgi` (horário do downtime) e, com a leitura de relações ligada, `objectjson.cgi` (pais dos hosts, Nagios 4, no máximo uma vez por hora).
+- **Leitura:** páginas `status.cgi` (hosts e serviços), `extinfo.cgi` (comentários e endereço do host) o formulário de `cmd.cgi` (horário do downtime) e, com a leitura de relações ligada, `objectjson.cgi` (pais dos hosts, Nagios 4, no máximo uma vez por hora) e, com a leitura do que está bem ligada, `statusjson.cgi` (contagem de hosts e serviços por estado, Nagios 4, no máximo a cada 15 minutos).
 - **Escrita:** `cmd.cgi`, com o cookie exigido pelas versões atuais.
 - **Dados coletados:** nome, estado, duração, tentativas, última checagem, mensagem, marcas de reconhecimento, downtime, flapping e notificação; comentários só com a coluna ou a janela aberta.
 - **Permissões:** usuário do CGI com acesso aos hosts e serviços. Para ações, `authorized_for_all_service_commands` e `authorized_for_all_host_commands`, ou ser contato do objeto.
@@ -47,7 +47,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## Zabbix
 - **Estado:** suportado.
 - **Ações:** Monitor, Acknowledge, Downtime.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora.
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos.
 - **Escrita:** `event.acknowledge` (reconhecer, comentar, fechar e suprimir um problema) e `maintenance.create` (downtime de host).
 - **Dados coletados:** trigger, problema, severidade, host, estado de manutenção e nome, valor e horário dos itens da trigger.
 - **Linha da tabela:** uma por trigger. Com vários problemas abertos na mesma trigger, aparece o mais novo ainda não reconhecido, e o texto diz quantos outros há. As ações valem para o problema mostrado.
@@ -60,7 +60,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## ZabbixProblemBased
 - **Estado:** suportado, só leitura.
 - **Ações:** nenhuma.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora.
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos.
 - **Escrita:** nenhuma.
 - **Dados coletados:** problema, severidade, dados operacionais, host, disponibilidade das interfaces, chave e horário do item.
 - **Linha da tabela:** uma por problema. O nome do serviço é a chave do primeiro item.

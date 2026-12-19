@@ -124,6 +124,11 @@ class MenuContext(MenuAtCursor):
         self.action_systems.triggered.connect(self.parent_statuswindow.injected_dialogs.systems.show_all)
         self.addAction(self.action_systems)
 
+        self.action_tree = QAction('Tree of alerts...', self)
+        self.action_tree.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_tree.triggered.connect(self.parent_statuswindow.injected_dialogs.tree.show_all)
+        self.addAction(self.action_tree)
+
         self.action_maps = QAction('Maps...', self)
         self.action_maps.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_maps.triggered.connect(self.parent_statuswindow.injected_dialogs.maps.show_all)

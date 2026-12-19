@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Visões opcionais (4C: B-090 e parte do B-035), autorizado pelo dono:**
+  - **Árvore:** *Tree of alerts...* mostra os alertas por cliente, ambiente, sistema, host e serviço, com o pior estado e a contagem em cada nível. O que não está no catálogo fica num ramo próprio; monitor com dado velho aparece como UNKNOWN.
+  - **O que está bem:** com a chave nova ligada (desligada por padrão), a árvore mostra quantos hosts e serviços estão bem segundo o próprio monitor (Nagios 4) ou quantos triggers estão OK (Zabbix), no máximo a cada 15 minutos. Nada conta como bom por falta de alerta.
+  - **Limites:** só números, sem a lista dos itens bons; B-061 não iniciado.
+  - **Validação:** suíte completa com 1667 aprovados e 1 pulado (sem os 3 testes de tempo da bateria), com as leituras novas registradas em `CONECTORES.md`. Desktop aberto com pasta descartável. Não executados: a janela *Tree of alerts* conferida na tela e as contagens contra Nagios ou Zabbix reais.
 - **Hipóteses de causa raiz (7D: B-085) e ligação manual nos mapas (7E: parte do B-148):**
   - **Hipóteses:** a aba *Context* do incidente lista causas possíveis por regras fixas, cada uma com sinais e o que pesa contra, e diz o que falta saber. Nada é feito por elas. O analista marca *Right* ou *Wrong*, com nota; a recusada vai para o fim.
   - **Mapas:** *Link...* liga um elemento ao host ou serviço como o monitor o chama, guardando o nome original do NagVis.

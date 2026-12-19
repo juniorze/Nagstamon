@@ -192,6 +192,8 @@ if QT_FLAVOR == 'PyQt5':
         QTableWidget, \
         QTabWidget, \
         QTextBrowser, \
+        QTreeWidget, \
+        QTreeWidgetItem, \
         QTimeEdit, \
         QToolButton, \
         QTreeView, \
@@ -363,6 +365,8 @@ elif QT_FLAVOR == 'PyQt6':
                                  QTableWidget,
                                  QTabWidget,
                                  QTextBrowser,
+                                 QTreeWidget,
+                                 QTreeWidgetItem,
                                  QTimeEdit,
                                  QToolButton,
                                  QTreeView,

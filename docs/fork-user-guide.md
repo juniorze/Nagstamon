@@ -179,6 +179,10 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 **Maps...** in the menu imports a NagVis map: choose its `.cfg` file; the PNG or JPG background must be in the same folder. Hosts and services show their current state with a color and a sign (✖ down, ! problem, ✔ fine), refreshed every 10 seconds. A map placed on another map opens with a double click, and **Back** returns. Whatever is not understood is listed below the map instead of being dropped. SVG pictures are not imported. If a name in the map differs from the monitor, click the element and use **Link...** to tell which host or service it stands for.
 
+### Tree of alerts
+
+**Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes.
+
 ### Triage rules
 
 **Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.

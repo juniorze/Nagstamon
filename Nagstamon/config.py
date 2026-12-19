@@ -392,6 +392,8 @@ class Config:
         self.inhibit_enabled = False
         # read parents and dependencies from the monitors, once an hour
         self.monitor_relations_enabled = False
+        # read how much is fine from the monitors, every 15 minutes
+        self.inventory_enabled = False
         # 'read' or 'actions', everything unknown only allows to read, see Nagstamon/runbooks.py
         self.runbooks_access = 'read'
         # alerts and events other programs send to 127.0.0.1, see Nagstamon/inbound.py

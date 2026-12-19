@@ -538,6 +538,7 @@ class IntegrationSettings:
         self.storm_alerts.setValue(int(conf.storm_alerts))
         self.inhibit.setChecked(conf.inhibit_enabled is True)
         self.relations.setChecked(conf.monitor_relations_enabled is True)
+        self.inventory.setChecked(conf.inventory_enabled is True)
         for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
             widget.setEnabled(self.incidents_enabled.isChecked())
         self.delivery_minutes.setValue(int(conf.delivery_minutes))
@@ -807,6 +808,10 @@ class IntegrationSettings:
         self.relations.setToolTip('Parents of Nagios 4 and trigger dependencies of Zabbix, only read. They hold a '
                                   'notice back only after being accepted in Incidents > Relations.')
         form.addRow(self.relations)
+        self.inventory = QCheckBox('Read how much is fine from the monitors, every 15 minutes')
+        self.inventory.setToolTip('Hosts up and services OK of Nagios 4, triggers OK of Zabbix, shown in Tree of '
+                                  'alerts. Only read; nothing is counted as fine because it has no alert.')
+        form.addRow(self.inventory)
         for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
             self.incidents_enabled.toggled.connect(widget.setEnabled)
         return group
@@ -933,6 +938,7 @@ class IntegrationSettings:
         conf.storm_alerts = self.storm_alerts.value()
         conf.inhibit_enabled = self.inhibit.isChecked()
         conf.monitor_relations_enabled = self.relations.isChecked()
+        conf.inventory_enabled = self.inventory.isChecked()
         conf.delivery_minutes = self.delivery_minutes.value()
         conf.reminder_rules = notifier.save_reminders({
             priority: {'minutes': minutes.value(), 'times': times.value()}

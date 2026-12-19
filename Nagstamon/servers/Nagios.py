@@ -20,6 +20,7 @@
 import json
 
 from Nagstamon.comments import nagios_comments
+from Nagstamon import monitor_inventory
 from Nagstamon.monitor_relations import parse_nagios
 from Nagstamon.servers.Generic import GenericServer
 
@@ -42,6 +43,18 @@ class NagiosServer(GenericServer):
         if answer.error or answer.status_code >= 400:
             raise RuntimeError(answer.error or f'HTTP {answer.status_code}')
         return parse_nagios(json.loads(answer.result))
+
+    def read_inventory(self):
+        """
+        how many hosts and services are fine, from the JSON CGI of Nagios 4 - only read
+        """
+        answers = []
+        for query in ('hostcount', 'servicecount'):
+            answer = self.fetch_url(f'{self.monitor_cgi_url}/statusjson.cgi?query={query}', giveback='raw')
+            if answer.error or answer.status_code >= 400:
+                raise RuntimeError(answer.error or f'HTTP {answer.status_code}')
+            answers.append(json.loads(answer.result))
+        return monitor_inventory.parse_nagios(*answers)
 
     def _get_comments(self, items):
         # one page has the comments of all hosts and services

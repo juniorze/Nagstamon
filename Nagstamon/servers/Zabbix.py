@@ -17,6 +17,7 @@ from Nagstamon.objects import (GenericHost,
                                GenericService,
                                Result)
 from Nagstamon.servers.Generic import GenericServer, BearerAuth
+from Nagstamon.monitor_inventory import parse_zabbix as parse_inventory
 from Nagstamon.monitor_relations import parse_zabbix
 from Nagstamon.zabbix_api import (choose_problem, chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
                                    is_missing_permission, is_older, read_tags, wanted_tags)
@@ -131,6 +132,14 @@ class ZabbixServer(GenericServer):
         if error:
             raise ZabbixError(terminate=True, result=Result(result=False, error=error, status_code=status_code))
         return data
+
+    def read_inventory(self):
+        """
+        how many triggers are fine - Zabbix has no state for hosts - only read
+        """
+        wanted = {'countOutput': True, 'monitored': True, 'active': True}
+        return parse_inventory(self.query('trigger.get', {**wanted, 'filter': {'value': 0}}),
+                               self.query('trigger.get', wanted))
 
     def read_relations(self):
         """

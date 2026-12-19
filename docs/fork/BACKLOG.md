@@ -784,7 +784,7 @@ Fase 4B · P2 · M · IMPLEMENTADO
 ## Fase 4C — Visões opcionais
 
 ### B-035 — Visão de itens saudáveis
-Fase 4C · P2 · M · PROPOSTO
+Fase 4C · P2 · M · PARCIAL
 - **Problema:** não é possível ver o inventário que está UP ou OK.
 - **Comportamento esperado:** visão e contadores separados, quando a API fornece o estado.
 - **Limites:** não deduzir UP pela falta de alerta; não misturar com problemas.
@@ -794,7 +794,7 @@ Fase 4C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio na carga do monitor.
 - **Aceite:** fonte parcial é informada; consulta paginada.
 - **Testes futuros:** inventário grande simulado e fonte sem suporte.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/monitor_inventory.py`: contagens do próprio monitor (`statusjson.cgi` do Nagios 4: hosts UP e serviços OK; Zabbix: triggers OK, que não tem estado de host), no máximo a cada 15 minutos, só com a chave `inventory_enabled` ligada (desligada por padrão); falha mantém os números anteriores e avisa; tipo sem suporte é informado. Contadores no topo da janela *Tree of alerts*. Testes em `tests/test_monitor_inventory.py`. **Falta:** a lista dos itens saudáveis (só os números nesta versão) e testes contra monitor real.
 - **Origem:** F15 · Estudo: RF09, RM05
 
 ### B-061 — Comparação de métricas sob demanda
@@ -812,7 +812,7 @@ Fase 4C · P2 · L · PROPOSTO
 - **Origem:** B18 · Estudo: RM05
 
 ### B-090 — Árvore de serviços
-Fase 4C · P2 · L · PROPOSTO
+Fase 4C · P2 · L · IMPLEMENTADO
 - **Problema:** a tabela não mostra hierarquia.
 - **Comportamento esperado:** ambiente, sistema, host e serviço, com agregação explícita.
 - **Limites:** visão alternativa; a compacta continua.
@@ -822,7 +822,7 @@ Fase 4C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** desconhecido nunca vira saudável; sem mapeamento fica visível.
 - **Testes futuros:** árvores com estado misto e desconhecido.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/service_tree.py` (cliente, ambiente, sistema, host com monitor e serviço; pior estado e contagem em cada nível; ramo *not in the catalog* para o que não está mapeado; monitor com dado velho aparece como UNKNOWN e nunca como bom) e janela *Tree of alerts...*, que mantém aberto o que estava aberto. A tabela não muda. Testes em `tests/test_service_tree.py`. Só entram alertas: o que não tem alerta não aparece, em vez de virar saudável.
 - **Auditoria de cobertura:** primeira versão por monitor, ambiente e host. O nível de sistema entra quando B-091 existir.
 - **Extensão proposta (benchmark):** NV26: com B-151, a árvore ganha o nível de cliente; mapas dentro de mapas ficam no B-148.
 - **Origem:** B17 · Estudo: RM05, RM08
