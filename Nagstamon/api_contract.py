@@ -105,7 +105,8 @@ SCHEMAS = {
                                             'too_many_requests', 'internal_error']}})}
 
 CODES = {400: 'bad_request', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 405: 'method_not_allowed',
-         409: 'conflict', 415: 'unsupported_media_type', 429: 'too_many_requests', 500: 'internal_error'}
+         409: 'conflict', 415: 'unsupported_media_type', 429: 'too_many_requests', 500: 'internal_error',
+         503: 'unavailable'}
 
 
 def answer(name):
@@ -133,6 +134,15 @@ PATHS = {
         make_parameter('limit', {'type': 'integer', 'minimum': 1, 'maximum': MAX_PAGE},
                        'problems of one page, everything if missing'),
         make_parameter('cursor', TEXT, 'next_cursor of the page before, with the same other parameters'))),
+    '/v1/events': {'get': {
+        'summary': 'What changed, as Server-Sent Events: a snapshot first, then numbered problem.new, '
+                   'problem.changed, problem.gone and source.changed, with a heartbeat comment every 15 seconds',
+        'parameters': [make_parameter('Last-Event-ID', TEXT, 'number of the last event seen; what is missed comes, '
+                                                             'or a new snapshot when it is gone', 'header'),
+                       make_parameter('last_event_id', TEXT, 'the same, for clients which can not send the header')],
+        'responses': {'200': {'description': 'Stream of events',
+                              'content': {'text/event-stream': {'schema': {'type': 'string'}}}},
+                      'default': answer('Error')}}},
     '/v1/openapi.json': {'get': {'summary': 'This contract', 'responses': {
         '200': {'description': 'OpenAPI', 'content': {'application/json': {'schema': {'type': 'object'}}}},
         'default': answer('Error')}}},

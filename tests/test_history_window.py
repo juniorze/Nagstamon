@@ -126,6 +126,19 @@ table.action_history()
 wait(lambda: found() == ['a'])
 assert window.isVisible() and window.lineedit_search.text() == 'a disk'
 window.close()
+
+# B-061 metrics of the alert: a monitor without series says so, nothing is drawn
+assert 'metrics' in [key for key, _, _ in table.get_actions([('a', 'disk')])]
+select(('a', 'disk'))
+table.action_metrics()
+metrics = table.metric_windows[-1]
+wait(lambda: 'keeps no metric series' in metrics.text.text())
+assert metrics.charts.count() == 0 and metrics.hours.isEnabled()
+metrics.show_answer({'source': 'fake', 'hours': 6, 'note': '', 'series': [
+    {'name': 'load', 'unit': '%', 'points': [(0, 1.0), (60, 2.0)], 'gaps': [], 'cut': False, 'note': ''},
+    {'name': 'bytes', 'unit': 'B', 'points': [(0, 5.0)], 'gaps': [], 'cut': False, 'note': ''}]})
+assert metrics.charts.count() == 2 and 'load (%)' in metrics.text.text()
+metrics.window.close()
 ''', tmp_path)
 
 

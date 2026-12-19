@@ -17,7 +17,7 @@ SOURCES = {'Nagios': ('servers/Nagios.py',),
            'Dynatrace': ('servers/Dynatrace.py',),
            'External': ('servers/External.py',)}
 FIELDS = ('Estado', 'Ações', 'Leitura', 'Escrita', 'Dados coletados', 'Permissões', 'Versões conferidas', 'Limites')
-ZABBIX_METHOD = r"""['"]((?:apiinfo|user|trigger|problem|event|maintenance|hostinterface)\.[a-zA-Z]+)['"]"""
+ZABBIX_METHOD = r"""['"]((?:apiinfo|user|trigger|problem|event|maintenance|hostinterface|host|history)\.[a-zA-Z]+)['"]"""
 
 
 def section(kind):
@@ -56,6 +56,9 @@ def test_every_used_method_is_told(kind):
     # both of them read the list of problems there
     assert 'get_problems(' in source(kind)
     used = set(re.findall(ZABBIX_METHOD, source(kind))) | {'problem.get'}
+    # the series of an alert are asked by a module both of them share
+    assert 'read_zabbix(' in source(kind)
+    used |= set(re.findall(ZABBIX_METHOD, (ROOT / 'Nagstamon/metric_series.py').read_text(encoding='utf-8')))
     told = set(re.findall(r'`([a-z]+\.[a-zA-Z]+)`', field(kind, 'Leitura') + field(kind, 'Escrita')))
     assert used == told
 

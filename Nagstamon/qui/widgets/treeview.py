@@ -97,6 +97,7 @@ from Nagstamon.qui.widgets.app import app
 from Nagstamon.qui import theme as noc_theme
 from Nagstamon.qui.widgets import noc_painter
 from Nagstamon.qui.widgets.menu import MenuAtCursor
+from Nagstamon.qui.widgets.metric_chart import MetricWindow
 from Nagstamon.qui.widgets.model import Model
 from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
 from Nagstamon.table_columns import is_shown, load_columns
@@ -1052,6 +1053,7 @@ class TreeView(QTreeView):
         actions = (('monitor', 'Monitor', self.action_monitor, 'Monitor' in offered and count == 1),
                    ('comments', 'Comments', self.action_comments, self.server.HAS_COMMENTS and count == 1),
                    ('history', 'History', self.action_history, count == 1),
+                   ('metrics', 'Metrics...', self.action_metrics, count == 1),
                    ('recheck', 'Recheck', self.action_recheck, 'Recheck' in offered),
                    ('acknowledge', 'Acknowledge', self.action_acknowledge, 'Acknowledge' in offered),
                    ('downtime', 'Downtime', self.action_downtime, 'Downtime' in offered),
@@ -1178,6 +1180,18 @@ class TreeView(QTreeView):
             dialog = self.parent_statuswindow.injected_dialogs.history
             dialog.initialize(self.server.name, host, service)
             dialog.show()
+
+    def action_metrics(self):
+        """
+        series of the selected alert, asked from the monitor - a monitor without series says so in the window
+        """
+        row = next((index.row() for index in self.selectedIndexes()), None)
+        if row is not None:
+            window = MetricWindow(self.server, *self.model().get_alert(row), parent=self)
+            # kept while open, dropped when closed
+            self.metric_windows = [*getattr(self, 'metric_windows', []), window]
+            window.window.destroyed.connect(lambda *_: self.metric_windows.remove(window))
+            window.show()
 
     def are_pinned(self, alerts):
         marks = get_marks(conf.configdir)

@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Métricas, sala de controle e eventos (4C: B-061; 5E: B-152; 10B: B-154), autorizado pelo dono:**
+  - **Métricas:** *Metrics...* no menu do alerta mostra as séries do Zabbix dos itens da trigger, lidas só quando pedidas, com fonte, unidade, fuso e lacunas. Nada é guardado; o Nagios diz que não tem séries.
+  - **Sala de controle:** *Control room...* abre um quadro em tela cheia, só leitura, que gira entre clientes, incidentes críticos, integrações e monitores e para na primeira visão quando chega um crítico novo. Dado velho é sempre dito.
+  - **Eventos:** a API local ganhou `/v1/events`, com snapshot inicial, eventos numerados, retomada sem lacuna silenciosa, heartbeat e limite de conexões.
+  - **Validação:** suíte completa com 1695 aprovados e 1 pulado; as 2 falhas do contrato dos conectores (métodos do módulo comum de séries) foram corrigidas e o arquivo passou sozinho (15 aprovados); desktop aberto com pasta descartável. Não executados: leitura de séries contra Zabbix real, quadro num monitor de parede e muitos clientes de eventos por longo tempo.
 - **Lista do que está bem (4C: resto do B-035), autorizado pelo dono:**
   - **Lista:** o botão *List what is fine...* da árvore pede a um monitor, só quando clicado, os hosts UP e serviços OK (Nagios 4) ou as triggers OK (Zabbix). A leitura roda em segundo plano e mostra até 5000 itens, avisando o corte.
   - **Validação:** suíte completa com 1671 aprovados e 1 pulado (sem os 3 testes de tempo da bateria); desktop aberto com pasta descartável. Não executados: a janela conferida na tela e a leitura contra Nagios ou Zabbix reais.

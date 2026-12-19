@@ -188,6 +188,53 @@
     }
    }
   },
+  "/v1/events": {
+   "get": {
+    "summary": "What changed, as Server-Sent Events: a snapshot first, then numbered problem.new, problem.changed, problem.gone and source.changed, with a heartbeat comment every 15 seconds",
+    "parameters": [
+     {
+      "name": "Last-Event-ID",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "number of the last event seen; what is missed comes, or a new snapshot when it is gone"
+     },
+     {
+      "name": "last_event_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "the same, for clients which can not send the header"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Stream of events",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/v1/openapi.json": {
    "get": {
     "summary": "This contract",

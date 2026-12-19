@@ -798,7 +798,7 @@ Fase 4C · P2 · M · IMPLEMENTADO
 - **Origem:** F15 · Estudo: RF09, RM05
 
 ### B-061 — Comparação de métricas sob demanda
-Fase 4C · P2 · L · PROPOSTO
+Fase 4C · P2 · L · IMPLEMENTADO
 - **Problema:** para ver a tendência, é preciso abrir o monitor.
 - **Comportamento esperado:** séries obtidas da API do monitor, com unidade e intervalo compatíveis.
 - **Limites:** não coletar nem armazenar métricas.
@@ -808,7 +808,7 @@ Fase 4C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio; carga no monitor.
 - **Aceite:** fonte, unidade, fuso e lacunas visíveis; falta de API informada.
 - **Testes futuros:** séries com buracos e unidades diferentes.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/metric_series.py` e `qui/widgets/metric_chart.py`: *Metrics...* no menu do alerta pede ao Zabbix, em segundo plano e só quando clicado, as séries dos itens da trigger (`host.get`, `trigger.get`, `history.get`, no máximo 5000 valores por item, 1 a 72 horas). Nada é guardado. A janela diz fonte, unidade, fuso, lacunas e corte; só séries da mesma unidade dividem um gráfico; lacunas ficam vazias; valor que não é número não é desenhado. Nagios e Dynatrace: a janela diz que não há séries que o Nagstamon leia. Testes em `tests/test_metric_series.py` e `tests/test_history_window.py`. **Não executado:** leitura contra Zabbix real.
 - **Origem:** B18 · Estudo: RM05
 
 ### B-090 — Árvore de serviços
@@ -1024,7 +1024,7 @@ Fase 5D · P2 · S · IMPLEMENTADO
 ## Fase 5E — Sala de controle e demonstração
 
 ### B-152 — Visão de sala de controle
-Fase 5E · P2 · M · PROPOSTO
+Fase 5E · P2 · M · IMPLEMENTADO
 - **Problema:** a janela atual é feita para quem opera de perto, não para um monitor de parede.
 - **Comportamento esperado:** janela opcional em tela cheia com clientes, incidentes críticos, estado das integrações e horário da última coleta válida; fontes grandes e rotação configurável entre visões.
 - **Limites:** só leitura por padrão; feita com o Qt atual, sem página web; não mantém sessão de monitor viva por conta própria.
@@ -1034,7 +1034,7 @@ Fase 5E · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; janela separada.
 - **Aceite:** nenhuma ação é possível nela; fonte velha ou com erro aparece, nunca como tudo certo; legível sem depender só de cor; a rotação para enquanto houver crítico novo, se configurado.
 - **Testes futuros:** janela em temas e tamanhos, fonte parada, rotação e monitor desconectado.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/control_room.py` e `qui/dialogs/control_room.py`: *Control room...* abre em tela cheia, na tela escolhida quando há mais de uma, com resumo, clientes, incidentes críticos, integrações e última coleta válida de cada monitor. Só leitura; Esc fecha. Monitor sem dado atual é sempre dito, e o resumo nunca diz que está tudo bem com dado velho. Estado escrito ao lado da cor, com marca para crítico. Rotação configurável (`control_room_seconds`, 0 para não girar) e parada de 5 minutos na primeira visão com crítico novo (`control_room_pause`). Testes em `tests/test_control_room.py`. **Não executado:** conferência num monitor de parede.
 - **Origem:** NV30 · Estudo: RM27
 
 ### B-153 — Modo demonstração
@@ -2375,7 +2375,7 @@ Fase 10B · P3 · L · PROPOSTO
 - **Origem:** T33 · Estudo: RF06
 
 ### B-154 — Distribuição de eventos em tempo real
-Fase 10B · P3 · L · PROPOSTO
+Fase 10B · P3 · L · IMPLEMENTADO
 - **Problema:** vários consumidores teriam de consultar a API em laço para saber o que mudou.
 - **Comportamento esperado:** *Server-Sent Events* ou equivalente, com snapshot inicial e eventos numerados, para o núcleo sem janela e o futuro modo central.
 - **Limites:** local e só leitura até o B-126; não abre porta na rede. A consulta comum continua.
@@ -2385,7 +2385,7 @@ Fase 10B · P3 · L · PROPOSTO
 - **Risco de regressão:** médio; conexões longas ocupam recursos.
 - **Aceite:** token e autorização conferidos na abertura e durante a conexão; reconexão retoma do último evento ou pede snapshot novo, sem lacuna silenciosa; heartbeat; limite de conexões, e consumidor lento é desligado sem travar a coleta.
 - **Testes futuros:** queda, retomada, evento já descartado, consumidor lento, token revogado e muitos clientes.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/event_stream.py` e `/v1/events` em `agent_api.py`: Server-Sent Events na API local (127.0.0.1, token de leitura ou de ações, conferido na abertura e a cada volta). Snapshot inicial com o número do último evento; eventos numerados `problem.new`, `problem.changed`, `problem.gone` e `source.changed`, só quando algo muda; `Last-Event-ID` retoma, e número descartado ou desconhecido recebe snapshot novo; heartbeat a cada 15 s; até 8 conexões (503 depois); leitor lento é desligado em 10 s pela própria thread, sem travar a coleta; parar a API encerra as conexões. Contrato em `docs/openapi.json`. Testes em `tests/test_event_stream.py` e `tests/test_agent_api.py`. **Não executado:** muitos clientes reais por longo tempo.
 - **Nota do benchmark:** a referência reenvia o estado inteiro a cada mudança, sem número de evento. É simples, mas não permite retomada.
 - **Origem:** NV31 · Estudo: RM27
 

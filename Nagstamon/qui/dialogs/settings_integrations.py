@@ -539,6 +539,8 @@ class IntegrationSettings:
         self.inhibit.setChecked(conf.inhibit_enabled is True)
         self.relations.setChecked(conf.monitor_relations_enabled is True)
         self.inventory.setChecked(conf.inventory_enabled is True)
+        self.room_seconds.setValue(int(conf.control_room_seconds))
+        self.room_pause.setChecked(conf.control_room_pause is True)
         for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
             widget.setEnabled(self.incidents_enabled.isChecked())
         self.delivery_minutes.setValue(int(conf.delivery_minutes))
@@ -812,6 +814,14 @@ class IntegrationSettings:
         self.inventory.setToolTip('Hosts up and services OK of Nagios 4, triggers OK of Zabbix, shown in Tree of '
                                   'alerts. Only read; nothing is counted as fine because it has no alert.')
         form.addRow(self.inventory)
+        self.room_seconds = QSpinBox()
+        self.room_seconds.setRange(0, 3600)
+        self.room_seconds.setSuffix(' s')
+        self.room_seconds.setSpecialValueText('do not turn')
+        self.room_seconds.setAccessibleName('Seconds per view of the control room')
+        form.addRow('Control room, each view for:', self.room_seconds)
+        self.room_pause = QCheckBox('Control room: stay on the first view for 5 minutes when a new critical alert comes')
+        form.addRow(self.room_pause)
         for widget in (self.incident_minutes, self.storm_alerts, self.inhibit):
             self.incidents_enabled.toggled.connect(widget.setEnabled)
         return group
@@ -939,6 +949,8 @@ class IntegrationSettings:
         conf.inhibit_enabled = self.inhibit.isChecked()
         conf.monitor_relations_enabled = self.relations.isChecked()
         conf.inventory_enabled = self.inventory.isChecked()
+        conf.control_room_seconds = self.room_seconds.value()
+        conf.control_room_pause = self.room_pause.isChecked()
         conf.delivery_minutes = self.delivery_minutes.value()
         conf.reminder_rules = notifier.save_reminders({
             priority: {'minutes': minutes.value(), 'times': times.value()}

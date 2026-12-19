@@ -183,6 +183,14 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 **Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes. **List what is fine...** asks one monitor, only when clicked, for the names of its hosts up and services OK (Nagios 4) or triggers OK (Zabbix); at most 5000 are shown, and the window says when the list is cut.
 
+### Metrics of an alert
+
+**Metrics...** in the menu of an alert asks Zabbix, only then and in the background, for the values of the items behind the trigger, for the last 1 to 72 hours. The window tells the monitor, the unit, the time zone and the gaps; only series of the same unit share a chart, and gaps stay empty. Nothing is stored. Nagios and Dynatrace say that they have no series which Nagstamon can read.
+
+### Control room
+
+**Control room...** in the menu fills a screen (you choose which one when there are several) with a summary, the customers, the open critical incidents, the integrations and the last valid collection of every monitor. Nothing can be done from it; **Esc** closes it. A monitor without current data is always told, so the wall never looks fine with old data. Under **Integrations** in the settings you choose how long each view stays (or no turning at all) and whether a new critical alert stops it on the first view for 5 minutes.
+
 ### Triage rules
 
 **Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.
@@ -504,7 +512,7 @@ request = urllib.request.Request(info['url'] + '/v1/problems?min_severity=CRITIC
 print(json.load(urllib.request.urlopen(request)))
 ```
 
-- `/v1` tells version, limits and what is going to vanish, `/v1/health` if all monitors are collected, `/v1/status` everything, and `/v1/problems` has filters and pages. The complete contract is in [openapi.json](openapi.json) and at `/v1/openapi.json`.
+- `/v1` tells version, limits and what is going to vanish, `/v1/health` if all monitors are collected, `/v1/status` everything, and `/v1/problems` has filters and pages. `/v1/events` sends what changes as Server-Sent Events: first a `snapshot`, then numbered `problem.new`, `problem.changed`, `problem.gone` and `source.changed`. Send the number of the last event as `Last-Event-ID` when you come back: you get what you missed, or a new `snapshot` when it is gone. At most 8 streams at once; a stream which is not read in time is closed. The complete contract is in [openapi.json](openapi.json) and at `/v1/openapi.json`.
 - Nothing is asked from the monitors for it. A list is only up to date for monitors with the state `OK`, so always look at `uncertain_servers`.
 - With `limit`, ask again with `cursor` set to `next_cursor` until it is `null`. Problems which change their status meanwhile may be missed or come twice.
 - Errors have a `code` for programs and an `error` for humans. After `429` wait a minute.

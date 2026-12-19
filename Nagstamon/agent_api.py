@@ -52,6 +52,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from Nagstamon.api_contract import API_VERSION, CODES, CONTRACT, DEPRECATED, MAX_PAGE
+from Nagstamon.event_stream import EventLog, format_event, HEARTBEAT_SECONDS, Streams
 from Nagstamon.health import iso, stalled
 from Nagstamon import integration_health
 from Nagstamon.helpers import detect_monitor_date_format, downtime_end_time
@@ -558,6 +559,13 @@ class AgentApi:
         # ids of actions already accepted, only valid together with the token
         self.request_ids = set()
         self.request_ids_lock = threading.Lock()
+        # B-154 numbered events for streams, filled by the streams themselves at most once a second
+        self.events = EventLog()
+        self.streams = Streams()
+        self.event_seconds = 1.0
+        self.events_read = 0.0
+        self.events_lock = threading.Lock()
+        self.stopped = threading.Event()
 
     @property
     def port(self):
@@ -576,6 +584,17 @@ class AgentApi:
         return {'status': 'ok' if fine else 'degraded', 'mode': self.mode, 'version': self.version,
                 'generated_at': format_time(datetime.now()), 'uptime_seconds': int(monotonic() - self.started),
                 'servers': entries, 'integrations': integration_health.tracker.snapshot()}
+
+    def update_events(self):
+        """
+        the current status, after telling the event log what changed - shared by all streams
+        """
+        with self.events_lock:
+            if monotonic() - self.events_read >= self.event_seconds or not self.events.last:
+                self.events_status = snapshot(self.servers)
+                self.events.observe(self.events_status)
+                self.events_read = monotonic()
+            return self.events_status
 
     def describe(self, may_act):
         return {'api_version': API_VERSION, 'version': self.version,
@@ -662,6 +681,9 @@ class AgentApi:
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 url = urlparse(self.path)
+                if url.path == '/v1/events':
+                    self.stream(url)
+                    return
                 if url.path == '/v1/action':
                     self.reply(405, {'error': 'use POST'})
                     return
@@ -678,6 +700,49 @@ class AgentApi:
                         self.reply(404, {'error': 'not found, this version offers /v1'})
                     else:
                         self.reply(200, data)
+
+            def stream(self, url):
+                """
+                Server-Sent Events until the client leaves, the API stops or the client is too slow to read
+                """
+                if not api.streams.enter():
+                    self.reply(503, {'error': 'too many streams, try again later'})
+                    return
+                given = self.headers.get('Authorization', '')
+                try:
+                    query = parse_qs(url.query)
+                    last = self.headers.get('Last-Event-ID') or (query.get('last_event_id') or [''])[0]
+                    last = int(last) if last.isdecimal() else None
+                    # a client which does not read in time is dropped, its own thread waits, nobody else
+                    self.connection.settimeout(10)
+                    self.close_connection = True
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+                    self.send_header('Cache-Control', 'no-cache')
+                    self.send_header('X-Nagstamon-Api-Version', API_VERSION)
+                    self.end_headers()
+                    quiet = monotonic()
+                    while not api.stopped.is_set() and given == self.headers.get('Authorization', '') and \
+                            (hmac.compare_digest(given[7:].encode(), api.token.encode()) or
+                             hmac.compare_digest(given[7:].encode(), api.read_token.encode())):
+                        status = api.update_events()
+                        events = api.events.since(last)
+                        if events is None:
+                            events = [api.events.make_snapshot(status)]
+                        for event in events:
+                            self.wfile.write(format_event(event).encode('utf-8'))
+                            last = event['id']
+                        if events:
+                            quiet = monotonic()
+                        elif monotonic() - quiet >= HEARTBEAT_SECONDS:
+                            self.wfile.write(format_event(None).encode('utf-8'))
+                            quiet = monotonic()
+                        self.wfile.flush()
+                        api.stopped.wait(api.event_seconds)
+                except OSError:
+                    pass
+                finally:
+                    api.streams.leave()
 
             def do_POST(self):
                 # read first, otherwise the connection might be reset before the client got the answer
@@ -771,6 +836,8 @@ class AgentApi:
         append_action_log(self.config_dir, request, result=result, error=error, source='mcp')
 
     def stop(self):
+        # streams end with the API, their tokens are gone with it
+        self.stopped.set()
         if self.httpd:
             self.httpd.shutdown()
             self.httpd.server_close()

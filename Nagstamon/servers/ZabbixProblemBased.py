@@ -16,6 +16,7 @@ from Nagstamon.objects import GenericHost, GenericService, Result
 from Nagstamon.servers.Generic import BearerAuth, GenericServer, TLS_ERRORS
 from Nagstamon.monitor_inventory import parse_zabbix as parse_inventory, parse_zabbix_list
 from Nagstamon.monitor_relations import parse_zabbix
+from Nagstamon.metric_series import read_zabbix
 from Nagstamon.zabbix_api import (chunks, describe_error, find_token_problem, get_problems, HEADER_VERSION,
                                   is_older, read_tags, wanted_tags)
 
@@ -198,6 +199,12 @@ class ZabbixProblemBasedServer(GenericServer):
         which triggers are OK, with their hosts - only read, only when asked
         """
         return parse_zabbix_list(self.zlapi.do_request('trigger.get', {'output': ['description'], 'selectHosts': ['host'], 'expandDescription': True, 'monitored': True, 'active': True, 'filter': {'value': 0}}))
+
+    def read_series(self, host, service, hours):
+        """
+        values of the items behind one alert - only read, only when asked
+        """
+        return read_zabbix(self.zlapi.do_request, host, service, hours)
 
     def read_relations(self):
         """

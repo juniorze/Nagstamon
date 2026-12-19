@@ -128,6 +128,10 @@ class MenuContext(MenuAtCursor):
         self.action_tree.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_tree.triggered.connect(self.parent_statuswindow.injected_dialogs.tree.show_all)
         self.addAction(self.action_tree)
+        self.action_control_room = QAction('Control room...', self)
+        self.action_control_room.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_control_room.triggered.connect(self.parent_statuswindow.injected_dialogs.control_room.show_all)
+        self.addAction(self.action_control_room)
 
         self.action_maps = QAction('Maps...', self)
         self.action_maps.triggered.connect(self.parent_statuswindow.hide_window)

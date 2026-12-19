@@ -70,7 +70,8 @@ def test_published_file_is_the_contract():
 
 def test_every_answer_fits(api):
     for path, offer in CONTRACT['paths'].items():
-        if 'get' in offer:
+        # the stream never ends, test_agent_api reads it
+        if 'get' in offer and 'text/event-stream' not in offer['get']['responses']['200'].get('content', {}):
             status, data = ask(api, path)
             assert status == 200, path
             fits(data, schema_of(path))

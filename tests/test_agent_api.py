@@ -195,3 +195,56 @@ def test_stdio_roundtrip(api):
     responses = [json.loads(line) for line in output.splitlines()]
     assert [r['id'] for r in responses] == [1, 2]
     assert responses[1]['result']['structuredContent']['total_problems'] == 3
+
+
+def read_events(instance, count, token=None, last=None):
+    """
+    the first events of one stream, as a local program reads them
+    """
+    import http.client
+    connection = http.client.HTTPConnection('127.0.0.1', instance.port, timeout=10)
+    headers = {'Authorization': f'Bearer {token or instance.read_token}', 'Host': f'127.0.0.1:{instance.port}'}
+    if last is not None:
+        headers['Last-Event-ID'] = str(last)
+    connection.request('GET', '/v1/events', headers=headers)
+    response = connection.getresponse()
+    if response.status != 200:
+        return response.status, []
+    events, event = [], {}
+    while len(events) < count:
+        line = response.fp.readline().decode().rstrip('\n')
+        if not line:
+            if event:
+                events.append(event)
+            event = {}
+        elif not line.startswith(':'):
+            key, _, value = line.partition(': ')
+            event[key] = value
+    connection.close()
+    return 200, events
+
+
+def test_event_stream_snapshot_changes_and_resume(api):
+    instance, server, _ = api
+    instance.event_seconds = 0.05
+    code, events = read_events(instance, 1)
+    assert code == 200 and events[0]['event'] == 'snapshot'
+    first = int(events[0]['id'])
+    assert len(json.loads(events[0]['data'])['problems']) == 3
+    # a problem goes away while nobody listens: coming back gets just that
+    server.nagitems_filtered['hosts'] = {}
+    instance.update_events()
+    code, events = read_events(instance, 1, last=first)
+    assert events[0]['event'] == 'problem.gone' and int(events[0]['id']) == first + 1
+    assert json.loads(events[0]['data'])['host'] == 'db01'
+    # a number never given out brings a new snapshot instead of a gap
+    code, events = read_events(instance, 1, last=first + 50)
+    assert events[0]['event'] == 'snapshot'
+
+
+def test_event_stream_needs_token_and_has_a_limit(api):
+    instance, _, _ = api
+    assert read_events(instance, 1, token='wrong')[0] == 401
+    for _ in range(instance.streams.limit):
+        assert instance.streams.enter()
+    assert read_events(instance, 1)[0] == 503

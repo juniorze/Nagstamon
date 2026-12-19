@@ -394,6 +394,9 @@ class Config:
         self.monitor_relations_enabled = False
         # read how much is fine from the monitors, every 15 minutes
         self.inventory_enabled = False
+        # control room on a wall: seconds per view (0 stops turning) and a stop for a new critical alert
+        self.control_room_seconds = 20
+        self.control_room_pause = True
         # 'read' or 'actions', everything unknown only allows to read, see Nagstamon/runbooks.py
         self.runbooks_access = 'read'
         # alerts and events other programs send to 127.0.0.1, see Nagstamon/inbound.py

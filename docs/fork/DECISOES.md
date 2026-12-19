@@ -306,6 +306,15 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D40 — Eventos da API local por Server-Sent Events numerados (2026-12-19)
+- **Contexto:** o B-154 pede que programas locais saibam o que mudou sem consultar a API em laço.
+- **Decisão técnica** (revisável pelo dono):
+  - **SSE na mesma API local**, só 127.0.0.1 e com os mesmos tokens; nenhuma porta nova.
+  - **Eventos numerados de mudança**, com snapshot inicial; quem volta recebe o que perdeu ou um snapshot novo, nunca uma lacuna silenciosa.
+  - **Mudança é estado, texto, reconhecimento, downtime, escalada ou instabilidade**; tempo passando não gera evento.
+  - **Cada conexão na sua thread**, lendo o estado no máximo uma vez por segundo; leitor lento cai sozinho.
+- **Consequência:** `event_stream.py`, `/v1/events` em `agent_api.py` e no contrato.
+
 ## D39 — Relações dos monitores por host e só com aceite (2026-12-18)
 - **Contexto:** o B-150 pede usar pai e filho dos monitores na correlação sem esconder aviso por relação errada.
 - **Decisão técnica** (revisável pelo dono):

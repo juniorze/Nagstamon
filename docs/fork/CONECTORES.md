@@ -47,7 +47,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## Zabbix
 - **Estado:** suportado.
 - **Ações:** Monitor, Acknowledge, Downtime.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos. Só quando o botão *List what is fine...* é clicado, `trigger.get` traz as triggers OK com seus hosts.
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `trigger.get`, `problem.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos. Só quando o botão *List what is fine...* é clicado, `trigger.get` traz as triggers OK com seus hosts. Só quando *Metrics...* é pedido para um alerta, `host.get`, `trigger.get` (itens da trigger) e `history.get` (no máximo 5000 valores por item).
 - **Escrita:** `event.acknowledge` (reconhecer, comentar, fechar e suprimir um problema) e `maintenance.create` (downtime de host).
 - **Dados coletados:** trigger, problema, severidade, host, estado de manutenção e nome, valor e horário dos itens da trigger.
 - **Linha da tabela:** uma por trigger. Com vários problemas abertos na mesma trigger, aparece o mais novo ainda não reconhecido, e o texto diz quantos outros há. As ações valem para o problema mostrado.
@@ -60,7 +60,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 ## ZabbixProblemBased
 - **Estado:** suportado, só leitura.
 - **Ações:** nenhuma.
-- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos. Só quando o botão *List what is fine...* é clicado, `trigger.get` traz as triggers OK com seus hosts.
+- **Leitura:** `apiinfo.version`, `user.login`, `user.checkAuthentication`, `problem.get`, `trigger.get`, `hostinterface.get` e `event.get` (comentários). Com a coluna *Tags* visível, `trigger.get` traz também as tags. Com a leitura de relações ligada, `trigger.get` traz também as dependências, no máximo uma vez por hora. Com a leitura do que está bem ligada, duas contagens de `trigger.get` (OK e todas), no máximo a cada 15 minutos. Só quando o botão *List what is fine...* é clicado, `trigger.get` traz as triggers OK com seus hosts. Só quando *Metrics...* é pedido para um alerta, `host.get`, `trigger.get` (itens da trigger) e `history.get` (no máximo 5000 valores por item).
 - **Escrita:** nenhuma.
 - **Dados coletados:** problema, severidade, dados operacionais, host, disponibilidade das interfaces, chave e horário do item.
 - **Linha da tabela:** uma por problema. O nome do serviço é a chave do primeiro item.
