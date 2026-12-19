@@ -181,7 +181,7 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 ### Tree of alerts
 
-**Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes.
+**Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes. **List what is fine...** asks one monitor, only when clicked, for the names of its hosts up and services OK (Nagios 4) or triggers OK (Zabbix); at most 5000 are shown, and the window says when the list is cut.
 
 ### Triage rules
 

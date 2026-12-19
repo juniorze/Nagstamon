@@ -44,3 +44,34 @@ def test_refresh_is_off_by_default_and_tells_unsupported(monkeypatch):
     assert monitor_inventory.inventory.describe('dt') == 'dt: not read yet'
     refresh(server, SimpleNamespace(inventory_enabled=True))
     assert 'does not tell' in monitor_inventory.inventory.describe('dt')
+
+
+def test_nagios_list_of_what_is_fine():
+    from Nagstamon.monitor_inventory import parse_nagios_list
+    hosts = {'data': {'hostlist': {'web1': 2, 'db1': 2}}}
+    services = {'data': {'servicelist': {'web1': {'HTTP': 2, 'Disk': 2}, 'db1': {'MySQL': 2}}}}
+    assert parse_nagios_list(hosts, services) == [('db1', ''), ('db1', 'MySQL'), ('web1', ''), ('web1', 'Disk'),
+                                                  ('web1', 'HTTP')]
+    with pytest.raises(ValueError):
+        parse_nagios_list({'data': {}}, services)
+
+
+def test_zabbix_list_of_what_is_fine():
+    from Nagstamon.monitor_inventory import parse_zabbix_list
+    triggers = [{'description': 'CPU high', 'hosts': [{'host': 'web1'}]},
+                {'description': 'Disk full', 'hosts': [{'host': 'db1'}, {'host': 'db2'}]},
+                {'description': 'No host'}]
+    assert parse_zabbix_list(triggers) == [('db1', 'Disk full'), ('db2', 'Disk full'), ('web1', 'CPU high')]
+
+
+def test_list_is_cut_and_says_so():
+    from Nagstamon.monitor_inventory import describe_list, LIST_LIMIT
+    items = [(f'h{number}', 'svc') for number in range(LIST_LIMIT + 5)]
+    text = describe_list('nag', items)
+    assert text.count('\n') == LIST_LIMIT and f'first {LIST_LIMIT} of {LIST_LIMIT + 5}' in text
+    assert describe_list('nag', []) .startswith('nag: the monitor told nothing is fine')
+
+
+def test_list_tells_unsupported():
+    from Nagstamon.monitor_inventory import read_list
+    assert 'does not list' in read_list(SimpleNamespace(name='dt', TYPE='Dynatrace'))

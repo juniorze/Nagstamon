@@ -16,17 +16,26 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 
+import threading
+
 from Nagstamon.agent_api import snapshot
 from Nagstamon.catalog import load
 from Nagstamon.config import conf
-from Nagstamon.monitor_inventory import inventory
+from Nagstamon.monitor_inventory import inventory, read_list
 from Nagstamon.qui.dialogs.dialog import Dialog
-from Nagstamon.qui.qt import (QLabel,
+from Nagstamon.qui.qt import (QDialog,
+                              QDialogButtonBox,
+                              QInputDialog,
+                              QLabel,
+                              QPlainTextEdit,
+                              QPushButton,
+                              Signal,
                               Qt,
                               QTimer,
                               QTreeWidget,
                               QTreeWidgetItem,
-                              Slot)
+                              Slot,
+                              QVBoxLayout)
 from Nagstamon.servers import servers
 from Nagstamon.service_tree import build
 
@@ -36,6 +45,9 @@ LEVELS = {'customer': 'Customer', 'environment': 'Environment', 'system': 'Syste
 
 
 class DialogTree(Dialog):
+    # text of the list of what is fine, read in a thread
+    list_read = Signal(str)
+
     """
     the current alerts by customer, environment, system and host - a view beside the table, which stays as it is
     """
@@ -51,6 +63,11 @@ class DialogTree(Dialog):
         self.tree.setAccessibleName('Tree of alerts')
         self.tree.setHeaderLabels(('Name', 'Level', 'Worst', 'Alerts', 'Note'))
         layout.insertWidget(1, self.tree, 1)
+        self.button_list = QPushButton('List what is fine...')
+        self.button_list.setToolTip('Asks one monitor for its hosts up and services or triggers OK - only when clicked')
+        self.button_list.clicked.connect(self.ask_list)
+        layout.insertWidget(2, self.button_list)
+        self.list_read.connect(self.show_list)
         self.window.resize(900, 640)
         self.timer = QTimer(self)
         self.timer.setInterval(REFRESH)
@@ -101,3 +118,34 @@ class DialogTree(Dialog):
             item.addChild(self.make_item(child, path, opened))
         item.setExpanded(path in opened)
         return item
+
+    @Slot()
+    def ask_list(self):
+        names = sorted(name for name, server in servers.items() if server.enabled)
+        if not names:
+            return
+        name, chosen = QInputDialog.getItem(self.window, 'List what is fine', 'Monitor:', names, 0, False)
+        if not chosen:
+            return
+        self.button_list.setEnabled(False)
+        self.button_list.setText(f'Reading {name}...')
+        server = servers[name]
+        threading.Thread(target=lambda: self.list_read.emit(read_list(server)), daemon=True,
+                         name='list-fine').start()
+
+    @Slot(str)
+    def show_list(self, text):
+        self.button_list.setEnabled(True)
+        self.button_list.setText('List what is fine...')
+        window = QDialog(self.window)
+        window.setWindowTitle('What is fine, as the monitor tells it')
+        layout = QVBoxLayout(window)
+        view = QPlainTextEdit(text)
+        view.setReadOnly(True)
+        view.setAccessibleName('What is fine')
+        layout.addWidget(view)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(window.reject)
+        layout.addWidget(buttons)
+        window.resize(600, 500)
+        window.show()

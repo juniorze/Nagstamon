@@ -784,7 +784,7 @@ Fase 4B · P2 · M · IMPLEMENTADO
 ## Fase 4C — Visões opcionais
 
 ### B-035 — Visão de itens saudáveis
-Fase 4C · P2 · M · PARCIAL
+Fase 4C · P2 · M · IMPLEMENTADO
 - **Problema:** não é possível ver o inventário que está UP ou OK.
 - **Comportamento esperado:** visão e contadores separados, quando a API fornece o estado.
 - **Limites:** não deduzir UP pela falta de alerta; não misturar com problemas.
@@ -794,7 +794,7 @@ Fase 4C · P2 · M · PARCIAL
 - **Risco de regressão:** médio na carga do monitor.
 - **Aceite:** fonte parcial é informada; consulta paginada.
 - **Testes futuros:** inventário grande simulado e fonte sem suporte.
-- **Evidência:** `Nagstamon/monitor_inventory.py`: contagens do próprio monitor (`statusjson.cgi` do Nagios 4: hosts UP e serviços OK; Zabbix: triggers OK, que não tem estado de host), no máximo a cada 15 minutos, só com a chave `inventory_enabled` ligada (desligada por padrão); falha mantém os números anteriores e avisa; tipo sem suporte é informado. Contadores no topo da janela *Tree of alerts*. Testes em `tests/test_monitor_inventory.py`. **Falta:** a lista dos itens saudáveis (só os números nesta versão) e testes contra monitor real.
+- **Evidência:** `Nagstamon/monitor_inventory.py`: contagens do próprio monitor (`statusjson.cgi` do Nagios 4: hosts UP e serviços OK; Zabbix: triggers OK, que não tem estado de host), no máximo a cada 15 minutos, só com a chave `inventory_enabled` ligada (desligada por padrão); falha mantém os números anteriores e avisa; tipo sem suporte é informado. Contadores no topo da janela *Tree of alerts*. Lista sob demanda pelo botão *List what is fine...* da árvore: um monitor por vez, lida em segundo plano (`read_healthy()`: `statusjson.cgi` hostlist/servicelist do Nagios 4; `trigger.get` com valor OK no Zabbix), no máximo 5000 itens mostrados com aviso do corte; falha e tipo sem suporte viram texto. Testes em `tests/test_monitor_inventory.py`. **Não executado:** testes contra monitor real.
 - **Origem:** F15 · Estudo: RF09, RM05
 
 ### B-061 — Comparação de métricas sob demanda

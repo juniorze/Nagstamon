@@ -103,3 +103,46 @@ def refresh(server, conf):
         inventory.store(server.name, server.read_inventory())
     except Exception as error:
         inventory.store(server.name, None, error)
+
+
+# the list of what is fine is read only when asked for, never on a timer
+LIST_LIMIT = 5000
+
+
+def parse_nagios_list(hosts, services):
+    """
+    names out of statusjson.cgi?query=hostlist&hoststatus=up and ?query=servicelist&servicestatus=ok
+    """
+    host_list = ((hosts or {}).get('data') or {}).get('hostlist')
+    service_list = ((services or {}).get('data') or {}).get('servicelist')
+    if not isinstance(host_list, dict) or not isinstance(service_list, dict):
+        raise ValueError('The monitor did not send its list.')
+    items = [(host, '') for host in host_list]
+    items += [(host, service) for host, names in service_list.items() if isinstance(names, dict) for service in names]
+    return sorted(items)
+
+
+def parse_zabbix_list(triggers):
+    return sorted((host.get('host', ''), trigger.get('description', ''))
+                  for trigger in triggers or [] for host in trigger.get('hosts') or [])
+
+
+def describe_list(monitor, items):
+    if not items:
+        return f'{monitor}: the monitor told nothing is fine'
+    shown = items[:LIST_LIMIT]
+    head = f'{monitor}: ' + (f'first {LIST_LIMIT} of {len(items)} fine items' if len(items) > LIST_LIMIT
+                             else f'{len(items)} fine items')
+    return '\n'.join([head] + [f'{host} / {service}' if service else host for host, service in shown])
+
+
+def read_list(server):
+    """
+    asked by hand, one monitor at a time - the text tells what went wrong instead of raising
+    """
+    if not hasattr(server, 'read_healthy'):
+        return f'{server.name}: {server.TYPE} does not list what is fine'
+    try:
+        return describe_list(server.name, server.read_healthy())
+    except Exception as error:
+        return f'{server.name}: reading the list failed: {str(error)[:300]}'

@@ -56,6 +56,18 @@ class NagiosServer(GenericServer):
             answers.append(json.loads(answer.result))
         return monitor_inventory.parse_nagios(*answers)
 
+    def read_healthy(self):
+        """
+        which hosts are up and which services are OK, from the JSON CGI of Nagios 4 - only read, only when asked
+        """
+        answers = []
+        for query in ('hostlist&hoststatus=up', 'servicelist&servicestatus=ok'):
+            answer = self.fetch_url(f'{self.monitor_cgi_url}/statusjson.cgi?query={query}', giveback='raw')
+            if answer.error or answer.status_code >= 400:
+                raise RuntimeError(answer.error or f'HTTP {answer.status_code}')
+            answers.append(json.loads(answer.result))
+        return monitor_inventory.parse_nagios_list(*answers)
+
     def _get_comments(self, items):
         # one page has the comments of all hosts and services
         answer = self.fetch_url(f'{self.monitor_cgi_url}/extinfo.cgi?type=3')

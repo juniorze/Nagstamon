@@ -4,6 +4,9 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-18
 
+- **Lista do que está bem (4C: resto do B-035), autorizado pelo dono:**
+  - **Lista:** o botão *List what is fine...* da árvore pede a um monitor, só quando clicado, os hosts UP e serviços OK (Nagios 4) ou as triggers OK (Zabbix). A leitura roda em segundo plano e mostra até 5000 itens, avisando o corte.
+  - **Validação:** suíte completa com 1671 aprovados e 1 pulado (sem os 3 testes de tempo da bateria); desktop aberto com pasta descartável. Não executados: a janela conferida na tela e a leitura contra Nagios ou Zabbix reais.
 - **Visões opcionais (4C: B-090 e parte do B-035), autorizado pelo dono:**
   - **Árvore:** *Tree of alerts...* mostra os alertas por cliente, ambiente, sistema, host e serviço, com o pior estado e a contagem em cada nível. O que não está no catálogo fica num ramo próprio; monitor com dado velho aparece como UNKNOWN.
   - **O que está bem:** com a chave nova ligada (desligada por padrão), a árvore mostra quantos hosts e serviços estão bem segundo o próprio monitor (Nagios 4) ou quantos triggers estão OK (Zabbix), no máximo a cada 15 minutos. Nada conta como bom por falta de alerta.
