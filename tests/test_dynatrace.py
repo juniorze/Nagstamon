@@ -109,5 +109,20 @@ class test_dynatrace(unittest.TestCase):
         self.assertEqual(json.loads(fetch.call_args.kwargs['cgi_data'])['message'], 'looking (me)')
 
 
+    def test_close_needs_a_message_and_tells_the_answer(self):
+        self.server.problem_ids = {('checkout', 'Failure rate increase'): '3'}
+        self.assertIn('message', self.server.close_problem('checkout', 'Failure rate increase', '  ', 'me'))
+        with mock.patch.object(DynatraceServer, 'fetch_url', return_value=Result(status_code=200)) as fetch:
+            text = self.server.close_problem('checkout', 'Failure rate increase', 'fixed', 'me')
+        self.assertEqual(fetch.call_args.args[0], 'https://abc12345.live.dynatrace.com/api/v2/problems/3/close')
+        self.assertEqual(json.loads(fetch.call_args.kwargs['cgi_data']), {'message': 'fixed (me)'})
+        self.assertEqual(text, 'Closed in Dynatrace.')
+        with mock.patch.object(DynatraceServer, 'fetch_url', return_value=Result(status_code=204)):
+            self.assertIn('already closed', self.server.close_problem('checkout', 'Failure rate increase', 'x', 'me'))
+        with mock.patch.object(DynatraceServer, 'fetch_url', return_value=Result(status_code=403, error='forbidden')):
+            self.assertIn('problems.write', self.server.close_problem('checkout', 'Failure rate increase', 'x', 'me'))
+        self.assertIn('unknown', self.server.close_problem('other', '', 'x', 'me'))
+
+
 if __name__ == '__main__':
     unittest.main()

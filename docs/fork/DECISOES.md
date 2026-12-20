@@ -306,6 +306,14 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D42 — CMDB e jobs externos (2026-12-20)
+- **Contexto:** o B-092 pede dados de ativos, e o B-114, delegar jobs a ferramentas corporativas.
+- **Decisões do dono:** a CMDB é o GLPI, e os jobs entram como passo de runbook.
+- **Consequência:**
+  - a CMDB é só lida, fora da coleta, com cache e idade, e a falha nunca atrapalha o monitoramento;
+  - um job só pode ser iniciado se estiver na lista das configurações e depois da mesma aprovação dos outros passos;
+  - um início sem resposta nunca é repetido.
+
 ## D41 — Demonstração, painéis e execução contínua (2026-12-20)
 - **Contexto:** o B-153, o B-124 e o B-125 pedem mostrar o produto sem risco, alimentar painéis e rodar sem sessão aberta.
 - **Decisões:**

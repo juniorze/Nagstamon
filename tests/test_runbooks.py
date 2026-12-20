@@ -369,3 +369,62 @@ def test_validation_of_a_monitor_action(lab):
     assert lab.runner.validate(result).startswith('not seen')
     lab.service.acknowledged = True
     assert lab.runner.validate(result) == 'confirmed'
+
+
+@pytest.fixture
+def job_lab(lab, monkeypatch):
+    from Nagstamon import job_runners
+    sent = []
+    lab.conf.__dict__.update(jobs_allowed='rundeck:fix-web', rundeck_url='https://rundeck.example', rundeck_token='R',
+                             awx_url='', awx_token='')
+    monkeypatch.setattr(job_runners, 'send_request', lambda *arguments: sent.append(arguments) or sent_answers.pop(0))
+    sent_answers = []
+    lab.sent, lab.answers = sent, sent_answers
+    lab.id = lab.library.save(runbook(name='Jobs', permissions=['job'], steps=[{'kind': 'job', 'job': 'rundeck:fix-web'}]))['id']
+    lab.library.release(lab.id, 'ana')
+    return lab
+
+
+def test_job_is_started_once_with_what_was_approved(job_lab):
+    plan = job_lab.runner.prepare(job_lab.id, 0, TARGET, {'ticket': '42'})
+    assert 'Job: rundeck:fix-web' in describe_plan(plan) and 'ticket' in describe_plan(plan)
+    approval = job_lab.runner.approve(plan, 'ana')
+    job_lab.answers += [(200, {'id': 9}), (200, {'status': 'running'}), (200, {'abort': {'status': 'aborted'}})]
+    result = job_lab.execute(approval, 0, ticket='42')
+    assert result['outcome'] == 'started' and result['job'] == ['rundeck', 'fix-web', '9']
+    options = json.loads(job_lab.sent[0][3])['options']
+    assert options == {'ticket': '42', 'monitor': 'm', 'host': 'web1', 'service': 'HTTP', 'status': 'CRITICAL'}
+    assert job_lab.runner.validate(result) == 'running'
+    assert job_lab.runner.cancel(result) == 'canceled'
+    with pytest.raises(RunbookError, match='already used'):
+        job_lab.execute(approval, 0, ticket='42')
+    assert len([asked for asked in job_lab.sent if asked[0] == 'POST']) == 1
+
+
+def test_job_not_allowed_anymore_is_denied(job_lab):
+    approval = job_lab.approve(0)
+    job_lab.conf.jobs_allowed = 'rundeck:other'
+    with pytest.raises(RunbookError, match='not allowed'):
+        job_lab.execute(approval, 0)
+    assert job_lab.sent == []
+
+
+def test_lost_answer_of_a_job_is_unknown(job_lab, monkeypatch):
+    import requests
+    approval = job_lab.approve(0)
+    job_lab.answers.append(requests.exceptions.ReadTimeout())
+
+    def lost(*arguments):
+        job_lab.sent.append(arguments)
+        raise job_lab.answers.pop(0)
+    from Nagstamon import job_runners
+    monkeypatch.setattr(job_runners, 'send_request', lost)
+    result = job_lab.execute(approval, 0)
+    assert result['outcome'] == 'unknown' and 'may run' in result['text']
+    assert job_lab.runner.validate(result) == 'unknown' and job_lab.runner.cancel(result) == 'unknown'
+
+
+def test_job_step_needs_a_job_of_a_known_system():
+    for wrong in ({'kind': 'job'}, {'kind': 'job', 'job': 'jenkins:1'}, {'kind': 'job', 'job': 'awx:a b'}):
+        with pytest.raises(RunbookError, match='job'):
+            check_runbook(runbook(permissions=['job'], steps=[wrong]))

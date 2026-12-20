@@ -74,13 +74,13 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Estado:** experimental, nunca conferido num ambiente real.
 - **Ações:** Monitor, Acknowledge.
 - **Leitura:** `GET /api/v2/problems`, só problemas abertos.
-- **Escrita:** `POST /api/v2/problems/{id}/comments`. Reconhecer só acrescenta um comentário: o Dynatrace não tem esse estado.
+- **Escrita:** `POST /api/v2/problems/{id}/comments`. Reconhecer só acrescenta um comentário: o Dynatrace não tem esse estado. `POST /api/v2/problems/{id}/close`, com `message`, por *Close in Dynatrace...* no menu do alerta, só depois de duas confirmações; 204 quer dizer já fechado.
 - **Dados coletados:** título, código, severidade, impacto, início, zonas de gerenciamento e entidades afetadas.
 - **Autenticação:** token de acesso no campo de senha, como `Api-Token`, ou como `Bearer` quando essa opção é escolhida.
-- **Permissões:** `problems.read`; para comentar, `problems.write`.
+- **Permissões:** `problems.read`; para comentar e fechar, `problems.write`.
 - **Versões conferidas:** nenhuma; testes com respostas simuladas da API v2.
 - **Volume:** páginas de 500, até 20 páginas.
-- **Limites:** problemas iniciados há mais de 30 dias e além de 10 mil não são lidos, sem aviso. Dois problemas com o mesmo título na mesma entidade viram uma linha. Downtime, recheck e fechamento não existem.
+- **Limites:** problemas iniciados há mais de 30 dias e além de 10 mil não são lidos, sem aviso. Dois problemas com o mesmo título na mesma entidade viram uma linha. Downtime e recheck não existem.
 
 ## External
 - **Estado:** testado só com emissor local simulado.
@@ -93,6 +93,22 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Versões conferidas:** contrato 1.
 - **Volume:** 500 alertas e 256 KB por mensagem, 2 mil alertas abertos por origem, 120 mensagens por minuto.
 - **Limites:** só programas do mesmo computador. Downtime, recheck e reconhecimento pelo Nagstamon não existem. Enquanto o Nagstamon está fechado, nada é recebido: a origem precisa reenviar ou mandar a lista completa.
+
+## GLPI (CMDB, só leitura)
+- **Estado:** testado só com respostas simuladas.
+- **Leitura:** `GET apirest.php/initSession/`, `GET apirest.php/Computer/?range=...&expand_dropdowns=true&is_deleted=0` página a página e `GET apirest.php/killSession/`.
+- **Escrita:** nenhuma.
+- **Dados coletados:** nome, serial, inventário, estado, local, técnico, grupo técnico, comentário (200 caracteres) e data de mudança.
+- **Autenticação:** `user_token` e `App-Token` opcional, no keyring.
+- **Volume:** páginas de 500, até 50 mil computadores, de hora em hora.
+- **Limites:** só o tipo Computer; o host é achado pelo nome, sem diferença de maiúsculas.
+
+## Rundeck e AWX (jobs de runbooks)
+- **Estado:** testado só com respostas simuladas.
+- **Rundeck:** `POST /api/41/job/{id}/run` com `options`, `GET /api/41/execution/{id}` e `GET /api/41/execution/{id}/abort`, com `X-Rundeck-Auth-Token`.
+- **AWX:** `POST /api/v2/job_templates/{id}/launch/` com `extra_vars`, `GET /api/v2/jobs/{id}/` e `POST /api/v2/jobs/{id}/cancel/`, com `Authorization: Bearer`. A resposta do lançamento e os estados não foram confirmados na documentação oficial.
+- **Escrita:** só iniciar e cancelar jobs da lista permitida, depois de uma aprovação.
+- **Limites:** um início é enviado uma vez; sem resposta, o estado fica desconhecido e precisa ser visto no Rundeck ou no AWX.
 
 ## Revisão
 Ao mudar um conector: atualizar a seção dele, rodar `tests/test_connector_contracts.py` e registrar versões só depois de conferidas.

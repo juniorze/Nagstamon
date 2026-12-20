@@ -46,6 +46,7 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - Metric series of a Zabbix alert, asked only when wanted.
 - A full-screen control room for a wall, which only reads.
 - A demonstration with made-up monitors, which never leaves the computer.
+- Asset data of GLPI in the details, jobs of Rundeck and AWX in runbooks, and closing problems in Dynatrace.
 - A table for Grafana and other dashboards, and a task of Windows to run without anybody logged on.
 - On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.

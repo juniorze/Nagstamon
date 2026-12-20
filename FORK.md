@@ -101,6 +101,7 @@ Para toda implementação futura:
 | Sistemas, clientes e incidentes | `Nagstamon/catalog.py` (clientes em `customers`), `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
 | Relações dos monitores | `Nagstamon/monitor_relations.py`, `read_relations()` em `servers/Nagios.py`, `Zabbix.py` e `ZabbixProblemBased.py`, `inhibit_by_relations()` em `incidents.py` |
 | Demonstração | `nagstamon_demo.py`, `Nagstamon/demo.py` (todo bloqueio novo entra em `guard()`), `servers/Demo.py`, marca em `qui/widgets/toparea.py` |
+| CMDB e jobs externos | `Nagstamon/cmdb.py` (GLPI, só leitura), `Nagstamon/job_runners.py` (Rundeck e AWX, passo `job` em `runbooks.py`) |
 | Grafana e tarefa do Windows | `grafana_table()` e token de painel em `agent_api.py`, `docs/grafana/`, `tools/windows/headless-task.ps1` |
 | Métricas, sala de controle e eventos | `Nagstamon/metric_series.py`, `read_series()` nos conectores do Zabbix, `qui/widgets/metric_chart.py`; `control_room.py`, `qui/dialogs/control_room.py`; `event_stream.py` e `/v1/events` em `agent_api.py` |
 | Árvore e itens saudáveis | `Nagstamon/service_tree.py`, `monitor_inventory.py`, `read_inventory()` nos conectores, `qui/dialogs/tree.py` |

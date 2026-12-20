@@ -81,7 +81,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B38 | B-105 Comunicado de indisponibilidade | 8C | IMPLEMENTADO |  |
 | B39 | B-127 Status page | 10C | PROPOSTO |  |
 | B40 | B-091 Catálogo de sistemas | 7A | IMPLEMENTADO |  |
-| B41 | B-092 Consulta à CMDB | 7C | PROPOSTO |  |
+| B41 | B-092 Consulta à CMDB | 7C | IMPLEMENTADO | GLPI |
 | B42 | B-093 Tags locais e nativas | 7A | IMPLEMENTADO |  |
 | B43 | B-094 Mapa de dependências | 7C | IMPLEMENTADO |  |
 | B44 | B-095 Correlação com GMUD | 7C | IMPLEMENTADO |  |
@@ -96,7 +96,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B53 | B-111 Validação após automação | 8B | IMPLEMENTADO |  |
 | B54 | B-112 Circuit breaker | 8B | IMPLEMENTADO |  |
 | B55 | B-113 Concorrência e travas | 8B | IMPLEMENTADO |  |
-| B56 | B-114 Rundeck e AWX | 8B | PROPOSTO |  |
+| B56 | B-114 Rundeck e AWX | 8B | IMPLEMENTADO | passo de runbook |
 | B57 | B-116 Assistente de IA no desktop | 9B | PROPOSTO |  |
 | B58 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO | T31 detalha a curadoria |
 | B59 | B-118 Sugestão de tratativa | 9B | PROPOSTO |  |
@@ -128,7 +128,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T11 | B-024 Saúde da fonte e proteção contra falso OK | 2A | IMPLEMENTADO |  |
 | T12 | B-006 Compatibilidade com versões dos monitores | 2E | PARCIAL | falhas corrigidas em B-134 a B-139 |
 | T13 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | IMPLEMENTADO | nomes sem cortes |
-| T14 | B-012 Dynatrace: ciclo de vida e ações | 6A | A VERIFICAR |  |
+| T14 | B-012 Dynatrace: ciclo de vida e ações | 6A | IMPLEMENTADO | fechamento com confirmação |
 | T15 | B-008 Empacotamento Qt e som no executável | 3B | A VERIFICAR |  |
 | T16 | B-003 CI executar os testes do fork | 3A | PARCIAL |  |
 | T17 | B-030 Distribuição rastreável e rollback | 3B | PROPOSTO |  |

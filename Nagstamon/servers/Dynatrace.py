@@ -224,6 +224,26 @@ class DynatraceServer(GenericServer):
                               cgi_data=body,
                               headers={'Content-Type': 'application/json'})
 
+    def close_problem(self, host, service, message, author):
+        """
+        ends the problem in Dynatrace for everybody - only after the user confirmed it, needs problems.write
+        the answer is a text for the user, nothing is raised
+        """
+        if not str(message or '').strip():
+            return 'A message is needed: Dynatrace keeps it as the comment of the closing.'
+        problem_id = self.problem_ids.get((host, service)) or self.problem_ids.get((host, ''))
+        if not problem_id:
+            return 'This problem is unknown to Dynatrace.'
+        answer = self.fetch_url(self.api_url(f'problems/{urllib.parse.quote(problem_id)}/close'), giveback='raw',
+                                cgi_data=json.dumps({'message': f'{message.strip()} ({author})'}),
+                                headers={'Content-Type': 'application/json'})
+        if answer.status_code == 204:
+            return 'The problem was already closed in Dynatrace, nothing was changed.'
+        if not answer.error and answer.status_code == 200:
+            return 'Closed in Dynatrace.'
+        hint = ' The token needs the scope problems.write.' if answer.status_code in (401, 403) else ''
+        return f'Dynatrace did not close it: {answer.error or answer.status_code}.{hint}'
+
     def action_confirmed(self, response):
         return not response.error and 200 <= response.status_code < 300
 

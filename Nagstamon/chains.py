@@ -146,6 +146,8 @@ class Chain:
                 self.messages.append(f'Step {number + 1}: there was no result in time')
                 return 'unknown'
             if self.stopped.is_set():
+                if result.get('job'):
+                    self.messages.append(f'Step {number + 1}: stopping the job: {self.runner.cancel(result)}')
                 self.messages.append(f'Step {number + 1}: nobody waited for its result')
                 return 'unknown'
             self.sleep(INTERVAL)

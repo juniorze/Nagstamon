@@ -1054,6 +1054,8 @@ class TreeView(QTreeView):
                    ('comments', 'Comments', self.action_comments, self.server.HAS_COMMENTS and count == 1),
                    ('history', 'History', self.action_history, count == 1),
                    ('metrics', 'Metrics...', self.action_metrics, count == 1),
+                   ('close', 'Close in Dynatrace...', self.action_close,
+                    count == 1 and hasattr(self.server, 'close_problem')),
                    ('recheck', 'Recheck', self.action_recheck, 'Recheck' in offered),
                    ('acknowledge', 'Acknowledge', self.action_acknowledge, 'Acknowledge' in offered),
                    ('downtime', 'Downtime', self.action_downtime, 'Downtime' in offered),
@@ -1180,6 +1182,29 @@ class TreeView(QTreeView):
             dialog = self.parent_statuswindow.injected_dialogs.history
             dialog.initialize(self.server.name, host, service)
             dialog.show()
+
+    def action_close(self):
+        """
+        B-012 ends the problem in Dynatrace for everybody, only with a message and after a second yes
+        """
+        from Nagstamon.qui.qt import QInputDialog, QMessageBox
+        import threading
+        row = next((index.row() for index in self.selectedIndexes()), None)
+        if row is None:
+            return
+        host, service = self.model().get_alert(row)
+        message, given = QInputDialog.getText(self, 'Close in Dynatrace',
+                                              f'Why is {host} {service} closed? Dynatrace keeps this as comment.')
+        if not given or not message.strip():
+            return
+        sure = QMessageBox.question(self, 'Close in Dynatrace',
+                                    f'Close {host} {service} in Dynatrace? It ends there for everybody and can not '
+                                    f'be opened again from Nagstamon.')
+        if sure != QMessageBox.StandardButton.Yes:
+            return
+        server, author = self.server, self.server.username or 'Nagstamon'
+        threading.Thread(target=lambda: self.worker.change_label_status.emit(
+            server.close_problem(host, service, message, author), ''), daemon=True, name='close-problem').start()
 
     def action_metrics(self):
         """

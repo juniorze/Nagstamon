@@ -234,5 +234,6 @@ def watch_services():
         status_files.get_status_files(folder, create=False), 'problem', ''))
     tracker.register('Inbound alerts', 'service', enabled=conf.inbound_enabled is True,
                      probe=lambda: inbound.problem or ('' if inbound.current else 'Not running'))
+    tracker.register('CMDB (GLPI)', 'itsm', enabled=bool(conf.cmdb_enabled is True and str(conf.cmdb_url).strip()))
     tracker.register('Local API', 'service', enabled=bool(conf.agent_api_enabled),
                      probe=lambda: '' if agent_api.current else 'Not running')

@@ -23,6 +23,7 @@ Panel with everything which is already known about the alert selected last
 
 import time
 
+from Nagstamon import cmdb
 from Nagstamon.catalog import load
 from Nagstamon.config import conf
 from Nagstamon.deploys import describe as describe_deploy, get_deploys
@@ -81,7 +82,7 @@ class DetailsPanel(QWidget):
     never asks the monitor and never takes the focus by itself
     """
     VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Stage', 'Responsible',
-              'Customer', 'System', 'Tags', 'Triage', 'Flags', 'Comment')
+              'Customer', 'System', 'Tags', 'Triage', 'CMDB', 'Flags', 'Comment')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -213,6 +214,13 @@ class DetailsPanel(QWidget):
         self.values['Triage'].setText('\n'.join(explained) or rules.problem)
         self.values['Triage'].setVisible(bool(explained or rules.problem))
         self.form.labelForField(self.values['Triage']).setVisible(bool(explained or rules.problem))
+        # B-092 what GLPI knows about the host, marked when old
+        known = conf.cmdb_enabled is True
+        if known:
+            cache = cmdb.get_cache(conf.configdir)
+            self.values['CMDB'].setText(cmdb.describe(*cache.find(row[column['host']]), age=cache.age()))
+        self.values['CMDB'].setVisible(known)
+        self.form.labelForField(self.values['CMDB']).setVisible(known)
         # keep the position while reading
         message = row[column['status_information']]
         if message != self.message.toPlainText():

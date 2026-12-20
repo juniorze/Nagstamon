@@ -310,12 +310,12 @@ For either downtime rule, Nagios may acknowledge receipt before the downtime bec
 A runbook is a procedure for certain alerts. Choose **Runbooks...** in the main menu to write them, or **Runbook...** in the menu of an alert to use one for it. Opening, importing or choosing a runbook never executes anything.
 
 - **Use** shows the steps. **Diagnose** collects the state, other alerts of the host, comments, the history and the system, as far as the runbook declares it. It only reads. With incidents switched on, the latest one is kept there.
-- **Edit** has the alerts a runbook is offered for, its parameters, the actions it may use, and the steps: `manual`, `acknowledge`, `downtime`, `recheck` or `script`. `$PARAM-name$` in a comment or in the arguments of a script is replaced by the parameter.
+- **Edit** has the alerts a runbook is offered for, its parameters, the actions it may use, and the steps: `manual`, `acknowledge`, `downtime`, `recheck`, `script` or `job`. `$PARAM-name$` in a comment or in the arguments of a script is replaced by the parameter.
 - Another content is a new version. Somebody has to read and **Release** it before any of its steps can be approved. Imported runbooks have to be released too.
 
 Runbooks are only read by default. Choose **Also execute single steps after approval** in **Settings → Automation** to change that. **Approve step...** then shows exactly what would be done. An approval is valid once, for 5 minutes, and is refused if the alert, the script or the runbook changed meanwhile. Everything is written to `agent_actions.log`.
 
-**Approve from here on...** shows the selected step and all the next ones until a manual one. After one confirmation they are executed one after the other, and every step is checked again when its time has come. It stops if the alert is over, if something changed, or if a result is not known. **Stop** starts nothing else, but does not end what already runs. Closing Nagstamon does the same.
+**Approve from here on...** shows the selected step and all the next ones until a manual one. After one confirmation they are executed one after the other, and every step is checked again when its time has come. It stops if the alert is over, if something changed, or if a result is not known. **Stop** starts nothing else and asks Rundeck or AWX to cancel a job which runs; other steps already running are not ended. Closing Nagstamon does the same.
 
 These columns of the steps tell how they behave then:
 
@@ -328,6 +328,16 @@ These columns of the steps tell how they behave then:
 | Undoes step | This step only runs to undo the given one |
 
 A parameter can be a `text`, a `number`, or `yes/no`.
+
+A `job` step starts a job of Rundeck (`rundeck:<id>`) or a job template of AWX (`awx:<id>`). It has to be in **Allowed jobs** under **Settings → Integrations**, with the address and a token. The job gets the parameters of the runbook and `monitor`, `host`, `service` and `status`. If the answer of Rundeck or AWX is lost, the job may run: it is shown as unknown and never started again.
+
+## Show the CMDB in the details
+
+Under **Settings → Integrations → CMDB (GLPI)** give the address of the API of GLPI (`https://glpi/apirest.php`) and the API token of a user who may only read. Once an hour Nagstamon reads the computers, in the background, and the details of an alert show serial, state, location and the technical responsibles of the host with the same name. If GLPI can not be reached, what was read before stays, and after a day it is shown as **OLD DATA**.
+
+## Close a problem in Dynatrace
+
+**Close in Dynatrace...** in the menu of a Dynatrace alert ends the problem there for everybody. It asks for a message, which Dynatrace keeps as comment, and once more whether you are sure. The token needs the scope `problems.write`.
 
 A `script` step names an automation rule, usually one with `trigger: manual`, which never runs by itself. The rules file needs `allowed_paths` for it.
 

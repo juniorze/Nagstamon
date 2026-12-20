@@ -48,12 +48,13 @@ from Nagstamon.automation import build_command, expand
 from Nagstamon.catalog import get_list, get_names, get_text, CatalogError
 from Nagstamon.diagnostics import CHECKS, find_alert, Unavailable
 from Nagstamon.health import write_file
+from Nagstamon import job_runners
 
 RUNBOOKS_FILE = 'runbooks.json'
 SCHEMA = 1
 MAX_RUNBOOKS, MAX_STEPS, MAX_LONG, MAX_VERSIONS = 500, 50, 4000, 20
 PATTERNS = ('monitor', 'host', 'service', 'status')
-KINDS = ('manual', *ACTIONS, 'script')
+KINDS = ('manual', *ACTIONS, 'script', 'job')
 CONTENT = ('name', 'text', 'match', 'systems', 'tags', 'parameters', 'permissions', 'diagnostics', 'steps')
 # may change without another state of the alert
 VOLATILE = ('status_info', 'duration', 'attempt')
@@ -116,6 +117,10 @@ def check_step(entry, where, permissions):
             raise RunbookError(f'{where}: the downtime needs a duration.')
     if kind == 'script':
         step['rule'] = get_text(entry, 'rule', where, True)
+    if kind == 'job':
+        step['job'] = get_text(entry, 'job', where)
+        if not job_runners.parse_allowed(step['job']) or ',' in step['job']:
+            raise RunbookError(f'{where}: a job is told as rundeck:<id> or awx:<id of the job template>.')
     if kind != 'manual':
         step.update(check_order(entry, where))
     return step
@@ -467,6 +472,13 @@ class Runner:
                 raise RunbookError(f'The script can not be started: {error}.') from error
             plan.update(command=command, script=hash_script(rule.script), simulated=rule.dry_run)
             plan['rule'] = rule
+        elif step['kind'] == 'job':
+            system, job = next(iter(job_runners.parse_allowed(step['job'])))
+            if (system, job) not in job_runners.parse_allowed(getattr(self.conf, 'jobs_allowed', '')):
+                raise RunbookError(f'The job {system}:{job} is not allowed in the settings.')
+            # what the job is told is checked: parameters of the runbook and the alert
+            plan['request'] = {'action': 'job', 'system': system, 'job': job, 'options': {
+                **parameters, 'monitor': monitor, 'host': host, 'service': service, 'status': item.status}}
         else:
             request = {'action': step['kind'], 'server': monitor, 'host': host, 'service': service}
             if step['kind'] != 'recheck':
@@ -515,6 +527,8 @@ class Runner:
             return {**result, 'run': run and run['id'], 'outcome': 'started' if run else 'simulated',
                     'text': 'The script was started.' if run else
                             'Only simulated because of dry_run, see automation.log.'}
+        if plan['kind'] == 'job':
+            return self.start_job(plan, by, result)
         try:
             answer = run_action(self.servers, plan['request'], self.defaults, source='runbook',
                                 config_dir=self.conf.configdir)
@@ -527,10 +541,45 @@ class Runner:
         return {**result, 'outcome': answer['outcome'],
                 'text': answer.get('message', 'The monitor took the command.')}
 
+    def start_job(self, plan, by, result):
+        """
+        sent once - a lost answer is unknown, never repeated
+        """
+        request = plan['request']
+        try:
+            execution = job_runners.launch(request['system'], request['job'], request['options'],
+                                           job_runners.get_systems(self.conf))
+        except job_runners.JobError as error:
+            self.log(plan, by, 'unknown' if error.maybe_started else 'failed', str(error))
+            if not error.maybe_started:
+                failure = RunbookError(str(error))
+                failure.executed = True
+                raise failure from error
+            return {**result, 'job': None, 'outcome': 'unknown', 'text': str(error)}
+        self.log(plan, by, 'started')
+        return {**result, 'job': [request['system'], request['job'], execution], 'outcome': 'started',
+                'text': f'{request["system"]} started execution {execution}.'}
+
+    def cancel(self, result):
+        """
+        asks Rundeck or AWX to stop a started job, other steps can not be stopped
+        """
+        if not result.get('job'):
+            return 'unknown'
+        system, _, execution = result['job']
+        return job_runners.cancel(system, execution, job_runners.get_systems(self.conf))
+
     def validate(self, result):
         """
         what became of an executed step - only a collection which began later tells something
         """
+        if 'job' in result:
+            if not result['job']:
+                return 'unknown'
+            system, _, execution = result['job']
+            answer = job_runners.state(system, execution, job_runners.get_systems(self.conf))
+            # a moment without answer is no result yet
+            return 'checking' if answer == 'unknown' else answer
         if result['run']:
             run = self.engine.runs.get(result['run'])
             if run is None:
@@ -570,7 +619,11 @@ def describe_plan(plan):
              f'Alert: {" ".join(filter(None, (host, service)))} on {monitor}, now {plan["state"]["status"]}',
              f'Runbook: {plan["name"]}, version {plan["version"]}, step {plan["step"] + 1}']
     lines += [f'Parameter {name}: {value}' for name, value in plan['parameters'].items()]
-    if 'command' in plan:
+    if plan['kind'] == 'job':
+        request = plan['request']
+        lines += [f'Job: {request["system"]}:{request["job"]}'] + [
+            f'    {name} = {value}' for name, value in request['options'].items()]
+    elif 'command' in plan:
         lines += ['Command:'] + [f'    {part}' for part in plan['command']] + [f'Script: SHA-256 {plan["script"]}']
     else:
         lines += [f'{key.capitalize()}: {value if not isinstance(value, bool) else "yes" if value else "no"}'

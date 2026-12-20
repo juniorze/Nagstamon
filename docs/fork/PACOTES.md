@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6B, 7A, 7B, 8A, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6A, 6F (B-140, B-142 e B-157), 7C, 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8B, 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6A, 6B, 7A, 7B, 7C, 8A, 8B, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6F (B-140, B-142 e B-157), 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -269,7 +269,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** nomes ou severidade mudam; manter semântica anterior por opção.
 - **Cenários de teste:** fixtures por versão, paginação, token inválido e permissão mínima.
 - **Resultado demonstrável:** contrato de capacidades preenchido por conector.
-- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; B-063, B-064 e B-065 foram implementados. B-012 aguarda ambiente.
+- **Autorização:** em 2026-12-16 o dono pediu de 4 a 6 atividades que não dependessem dele; B-063, B-064 e B-065 foram implementados. B-012 aguardava ambiente; em 2026-12-20, com o endpoint conferido na documentação oficial, foi implementado com confirmação, o que conclui o 6A.
 
 ### 6B — Eventos, webhooks e entregas
 - **Objetivo:** Entregar e receber eventos sem perda nem duplicação.
@@ -385,7 +385,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** inibição indevida; regra com prazo e anulação.
 - **Cenários de teste:** ciclo, nó ausente, janela no limite e fonte velha.
 - **Resultado demonstrável:** GMUD ou deploy indicado como coincidência, com evidência.
-- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-087, B-095, B-097 e B-098; B-094 parcial. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementados B-094 e B-096. Falta o B-092 (CMDB), que depende de uma fonte autorizada.
+- **Autorização:** em 2026-12-17 o dono pediu o máximo de demandas que não dependessem dele; implementados B-087, B-095, B-097 e B-098; B-094 parcial. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementados B-094 e B-096. Em 2026-12-20 o dono escolheu o GLPI como fonte, e o B-092 foi implementado, o que conclui o 7C.
 
 ### 7D — Causa provável e semelhantes
 - **Objetivo:** Sugerir hipóteses com evidência.
@@ -428,7 +428,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Exclusões:** autonomia por IA; repetir ação às cegas.
 - **Pré-requisitos:** 1B; 5A; 8A.
 - **Risco e rollback:** ação em cascata; desligamento geral e circuit breaker.
-- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. O pré-requisito 8A foi concluído depois, em 2026-12-17. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementado o B-109. Falta o B-114.
+- **Autorização:** em 2026-12-16 o dono pediu mais 5 ou 6 atividades já definidas que não dependessem dele; implementados B-110, B-111, B-112, B-113 e B-062. O pré-requisito 8A foi concluído depois, em 2026-12-17. Em 2026-12-17 o dono autorizou o lote "Plantão, mapa, deploys e encadeamento": implementado o B-109. Em 2026-12-20 o B-114 foi implementado como passo de runbook, o que conclui o 8B.
 - **Cenários de teste:** passo falho, disputa pelo alvo, crash e recuperação ausente.
 - **Resultado demonstrável:** execução com etapas, resultado e recuperação verificada.
 

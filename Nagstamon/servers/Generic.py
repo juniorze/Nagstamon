@@ -35,6 +35,7 @@ from urllib.request import getproxies
 from bs4 import BeautifulSoup
 import requests
 
+from Nagstamon import cmdb
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
 from Nagstamon import flapping
@@ -1904,6 +1905,12 @@ class GenericServer:
             self.error(sys.exc_info())
 
         self.update_files()
+
+        # B-092 reads the CMDB in a thread of its own when due, never waits for it
+        try:
+            cmdb.refresh(conf)
+        except Exception:
+            self.error(sys.exc_info())
 
         # decides which notifications wait for their cause
         try:

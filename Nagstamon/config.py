@@ -99,6 +99,14 @@ CONFIG_STRINGS = ['custom_browser',
                   'webhook_secret',
                   'inbound_secret',
                   'dashboard_token',
+                  'cmdb_url',
+                  'cmdb_app_token',
+                  'cmdb_user_token',
+                  'jobs_allowed',
+                  'rundeck_url',
+                  'rundeck_token',
+                  'awx_url',
+                  'awx_token',
                   'reminder_rules',
                   'debug_file',
                   'notification_custom_sound_warning',
@@ -368,6 +376,17 @@ class Config:
         # 0 is another port at every start; a fixed one and a token which only reads /v1/grafana are for dashboards
         self.agent_api_port = 0
         self.dashboard_token = ''
+        # B-092 configuration items read from GLPI, off by default
+        self.cmdb_enabled = False
+        self.cmdb_url = ''
+        self.cmdb_app_token = ''
+        self.cmdb_user_token = ''
+        # B-114 jobs which runbook steps may start, none by default
+        self.jobs_allowed = ''
+        self.rundeck_url = ''
+        self.rundeck_token = ''
+        self.awx_url = ''
+        self.awx_token = ''
         # Telegram bot, see Nagstamon/telegram_bot.py - token lives in the keyring if possible
         self.telegram_enabled = False
         self.telegram_bot_token = ''
@@ -910,7 +929,8 @@ class Config:
             self.remove_unused_keyring_accounts()
 
     # single options which are kept like passwords, their names are the accounts in the keyring
-    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret', 'dashboard_token')
+    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret', 'dashboard_token',
+               'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token')
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)

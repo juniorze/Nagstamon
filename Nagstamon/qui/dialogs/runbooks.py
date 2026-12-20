@@ -179,14 +179,15 @@ class DialogRunbooks(Dialog):
                                'expression for the whole value.')
         self.step_table = EditTable('Steps', (
             ('kind', 'Action'), ('text', 'What to do'), ('comment', 'Comment'), ('hours', 'Hours'), ('minutes', 'Minutes'),
-            ('rule', 'Automation rule'), ('needs', 'Needs steps'), ('when', 'After'), ('wait', 'Wait, seconds'),
+            ('rule', 'Automation rule'), ('job', 'Job'), ('needs', 'Needs steps'), ('when', 'After'), ('wait', 'Wait, seconds'),
             ('on_failure', 'On failure'), ('undoes', 'Undoes step')),
             choices={'kind': KINDS, 'when': WHEN, 'on_failure': ON_FAILURE})
         header = self.step_table.table.horizontalHeader()
         header.setSectionResizeMode(header.ResizeMode.Interactive)
-        for column, width in enumerate((115, 170, 130, 55, 60, 120, 90, 90, 100, 100, 90)):
+        for column, width in enumerate((115, 170, 130, 55, 60, 120, 120, 90, 90, 100, 100, 90)):
             self.step_table.table.setColumnWidth(column, width)
-        self.step_table.setToolTip('A script is the one of an automation rule. Steps without "Needs" follow the one '
+        self.step_table.setToolTip('A script is the one of an automation rule, a job is rundeck:<id> or awx:<id> '
+                                   'and has to be allowed in the settings. Steps without "Needs" follow the one '
                                    'before. After a failure nothing is undone, unless a step tells which other one '
                                    'it undoes.')
         self.step_table.table.setMinimumHeight(150)
@@ -316,7 +317,7 @@ class DialogRunbooks(Dialog):
             self.parameters.setItem(row, 1, QTableWidgetItem(parameter['default']))
         self.steps.setRowCount(len(content['steps']))
         for row, step in enumerate(content['steps']):
-            text = ' - '.join(filter(None, (step['text'], step.get('rule'), step.get('comment'))))
+            text = ' - '.join(filter(None, (step['text'], step.get('rule'), step.get('job'), step.get('comment'))))
             if step['kind'] == 'downtime':
                 text += f' ({step["hours"]} h {step["minutes"]} min)'
             for column, value in enumerate((str(row + 1), step['kind'], text)):

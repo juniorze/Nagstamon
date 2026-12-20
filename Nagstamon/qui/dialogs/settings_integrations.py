@@ -466,6 +466,8 @@ class IntegrationSettings:
         box.addWidget(telegram)
         box.addWidget(self.create_webhook())
         box.addWidget(self.create_inbound())
+        box.addWidget(self.create_cmdb())
+        box.addWidget(self.create_jobs())
         # in front of the empty space at the end
         notifications = window.tab_notifications.layout()
         notifications.insertWidget(notifications.count() - 1, self.create_messages())
@@ -580,6 +582,12 @@ class IntegrationSettings:
         self.inbound_enabled.setChecked(conf.inbound_enabled is True)
         self.inbound_port.setValue(inbound.get_port(conf.inbound_port))
         self.inbound_secret.setText(str(conf.inbound_secret or ''))
+        self.cmdb_enabled.setChecked(conf.cmdb_enabled is True)
+        self.cmdb_url.setText(str(conf.cmdb_url or ''))
+        self.cmdb_app_token.setText(str(conf.cmdb_app_token or ''))
+        self.cmdb_user_token.setText(str(conf.cmdb_user_token or ''))
+        for option in ('jobs_allowed', 'rundeck_url', 'rundeck_token', 'awx_url', 'awx_token'):
+            getattr(self, option).setText(str(getattr(conf, option) or ''))
         self.show_inbound_state()
         self.runbooks_access.setCurrentIndex(1 if conf.runbooks_access == 'actions' else 0)
         self.initialize_downtime()
@@ -758,6 +766,45 @@ class IntegrationSettings:
         form.addRow('Port:', self.inbound_port)
         form.addRow('Secret for events:', row)
         form.addRow(self.inbound_state)
+        return group
+
+    def create_cmdb(self):
+        group = QGroupBox('CMDB (GLPI):')
+        form = QFormLayout(group)
+        self.cmdb_enabled = QCheckBox('Read the computers of GLPI and show them in the details')
+        self.cmdb_enabled.setToolTip('Only read, once an hour. Name, serial, state, location and the technical '
+                                     'responsible of every computer the token may see are kept on this computer.')
+        self.cmdb_url = QLineEdit()
+        self.cmdb_url.setPlaceholderText('https://glpi/apirest.php')
+        self.cmdb_app_token = QLineEdit()
+        self.cmdb_app_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.cmdb_app_token.setPlaceholderText('optional, the App-Token of the API client in GLPI')
+        self.cmdb_user_token = QLineEdit()
+        self.cmdb_user_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.cmdb_user_token.setPlaceholderText('API token of a user who may only read')
+        form.addRow(self.cmdb_enabled)
+        form.addRow('Address:', self.cmdb_url)
+        form.addRow('App token:', self.cmdb_app_token)
+        form.addRow('User token:', self.cmdb_user_token)
+        return group
+
+    def create_jobs(self):
+        group = QGroupBox('Jobs of Rundeck and AWX:')
+        form = QFormLayout(group)
+        self.jobs_allowed = QLineEdit()
+        self.jobs_allowed.setPlaceholderText('rundeck:<id>, awx:<id of the job template> - nothing else can be started')
+        self.jobs_allowed.setToolTip('Runbook steps of the kind job may only start these, always after an approval. '
+                                     'The job gets the parameters of the runbook and monitor, host, service, status.')
+        form.addRow('Allowed jobs:', self.jobs_allowed)
+        for system, title, hint in (('rundeck', 'Rundeck', 'API token'), ('awx', 'AWX', 'OAuth2 token')):
+            url, token = QLineEdit(), QLineEdit()
+            url.setPlaceholderText(f'https://{system}')
+            token.setEchoMode(QLineEdit.EchoMode.Password)
+            token.setPlaceholderText(f'{hint} which may only run the allowed jobs')
+            setattr(self, f'{system}_url', url)
+            setattr(self, f'{system}_token', token)
+            form.addRow(f'{title}:', url)
+            form.addRow(f'{title} token:', token)
         return group
 
     def make_inbound_secret(self):
@@ -969,6 +1016,13 @@ class IntegrationSettings:
         conf.inbound_enabled = self.inbound_enabled.isChecked()
         conf.inbound_port = self.inbound_port.value()
         conf.inbound_secret = self.inbound_secret.text()
+        conf.cmdb_enabled = self.cmdb_enabled.isChecked()
+        conf.cmdb_url = self.cmdb_url.text().strip()
+        conf.cmdb_app_token = self.cmdb_app_token.text()
+        conf.cmdb_user_token = self.cmdb_user_token.text()
+        for option in ('jobs_allowed', 'rundeck_url', 'awx_url'):
+            setattr(conf, option, getattr(self, option).text().strip())
+        conf.rundeck_token, conf.awx_token = self.rundeck_token.text(), self.awx_token.text()
         conf.runbooks_access = self.runbooks_access.currentData()
         conf.notify_group_seconds = self.group_seconds.value()
         conf.incidents_enabled = self.incidents_enabled.isChecked()

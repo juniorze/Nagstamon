@@ -1054,7 +1054,7 @@ Fase 5E · P2 · M · IMPLEMENTADO
 ## Fase 6A — Conectores principais
 
 ### B-012 — Dynatrace: ciclo de vida e ações
-Fase 6A · P1 · M · A VERIFICAR
+Fase 6A · P1 · M · IMPLEMENTADO
 - **Problema:** o conector só comenta no problema; o endpoint de fechamento não foi verificado.
 - **Comportamento esperado:** se a API oficial permitir, fechar com confirmação; se não, documentar o limite.
 - **Limites:** fora do escopo: escrever no Dynatrace sem confirmação.
@@ -1064,7 +1064,7 @@ Fase 6A · P1 · M · A VERIFICAR
 - **Risco de regressão:** baixo.
 - **Aceite:** endpoint e escopo do token confirmados na documentação oficial.
 - **Testes futuros:** respostas simuladas da API.
-- **Evidência:** roadmap anterior, *Pendências conhecidas*.
+- **Evidência:** endpoint e escopo conferidos na documentação oficial da Dynatrace em 2026-12-20: `POST /api/v2/problems/{id}/close` com `message` obrigatória e escopo `problems.write`; 204 quer dizer já fechado. `close_problem()` em `servers/Dynatrace.py` e *Close in Dynatrace...* no menu do alerta, só com uma mensagem e depois de uma segunda confirmação; a resposta aparece na barra de estado. Testes em `tests/test_dynatrace.py`. **Não executado:** Dynatrace real.
 - **Complemento do catálogo:** escopo ampliado para todo o conector experimental: autenticação e escopos, ciclo de vida, horários, paginação e recheck. Ação indisponível fica explícita no contrato de capacidades. A parte de conformidade é P1; o fechamento continua P3.
 - **Origem:** T14 · Estudo: RM21
 
@@ -1747,7 +1747,7 @@ Fase 7C · P2 · M · IMPLEMENTADO
 - **Origem:** B05 · Estudo: RM03
 
 ### B-092 — Consulta à CMDB
-Fase 7C · P2 · L · PROPOSTO
+Fase 7C · P2 · L · IMPLEMENTADO
 - **Problema:** dados de ativos já existem fora da ferramenta.
 - **Comportamento esperado:** leitura autorizada, com cache e atualidade.
 - **Limites:** só leitura; só os campos necessários.
@@ -1757,7 +1757,7 @@ Fase 7C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** falha da CMDB não afeta o monitoramento; dado velho é marcado.
 - **Testes futuros:** API simulada fora do ar e desatualizada.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/cmdb.py`, decisão do dono: GLPI. API REST do GLPI (`initSession` com token de usuário, computadores página a página com `range`, `killSession` sempre), só `GET`. Lê de hora em hora numa thread própria, depois de uma coleta, e guarda só nome, serial, estado, local, técnico, grupo técnico, comentário curto e data em `cmdb_cache.json`. A falha mantém o que já se sabia, e o dado com mais de 24 horas aparece como *OLD DATA*. Linha *CMDB* no painel de detalhes; estado em *Integration health*; tokens no keyring. Desligado por padrão, na aba *Integrations*. Testes em `tests/test_cmdb.py`. **Não executado:** GLPI real; a busca por critérios (`search`) não é usada.
 - **Origem:** B41 · Estudo: RM04, RM07, RM15
 
 ### B-094 — Mapa de dependências
@@ -2055,7 +2055,7 @@ Fase 8B · P2 · L · IMPLEMENTADO
 - **Origem:** B51 · Estudo: RM12, RM25
 
 ### B-114 — Rundeck e AWX
-Fase 8B · P2 · L · PROPOSTO
+Fase 8B · P2 · L · IMPLEMENTADO
 - **Problema:** automação corporativa já vive em outras ferramentas.
 - **Comportamento esperado:** delegar jobs permitidos, com ID, parâmetros e retorno seguros.
 - **Limites:** opcional e desligado; licença e API A VERIFICAR.
@@ -2065,7 +2065,7 @@ Fase 8B · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** envio, consulta, cancelamento e estado desconhecido tratados.
 - **Testes futuros:** API simulada.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/job_runners.py` e passo `job` dos runbooks, decisão do dono: passo de runbook. Só jobs da lista permitida das configurações (`rundeck:<id>`, `awx:<id do template>`), sempre com aprovação, como os outros passos que agem. O job recebe os parâmetros do runbook e monitor, host, serviço e estado. É enviado uma vez: resposta perdida vira *unknown* e nunca é reenviada. Estado consultado (running, succeeded, failed, canceled ou unknown), e **Stop** de uma sequência cancela o job. Tokens no keyring. Rundeck conferido na documentação oficial (API 41, abort por `GET`); no AWX a resposta do lançamento e os estados não foram confirmados na documentação oficial, e o código aceita `job` ou `id`. Testes em `tests/test_job_runners.py` e `tests/test_runbooks.py`. **Não executado:** Rundeck e AWX reais.
 - **Origem:** B56 · Estudo: RM12, RM13
 
 ## Fase 8C — Gestão local do incidente

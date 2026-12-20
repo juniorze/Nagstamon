@@ -4,6 +4,12 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-20
 
+- **Dynatrace, CMDB e jobs (6A: B-012; 7C: B-092; 8B: B-114), autorizado pelo dono; fecha o 6A, o 7C e o 8B:**
+  - **Dynatrace:** *Close in Dynatrace...* fecha o problema, com mensagem e segunda confirmação.
+  - **CMDB:** o GLPI é lido de hora em hora, só leitura, e o painel de detalhes mostra serial, estado, local e responsáveis, com o dado velho marcado.
+  - **Jobs:** o passo `job` dos runbooks inicia um job permitido do Rundeck ou do AWX depois da aprovação, consulta o resultado e cancela com **Stop**.
+  - **Validação:** suíte completa com 1737 aprovados e 1 pulado (sem os 3 testes de tempo da bateria), depois de ajustar a descrição do Dynatrace ao teste de contrato; desktop aberto com pasta descartável. Não executados: Dynatrace, GLPI, Rundeck e AWX reais.
+
 - **Demonstração, Grafana e execução contínua (5E: B-153; 10B: B-124 e B-125), autorizado pelo dono; fecha o 5E e o 10B:**
   - **Demonstração:** `nagstamon_demo.py` abre com dois monitores sintéticos num perfil descartável, com a marca *DEMONSTRATION* fixa no topo. Nada sai do computador, nenhum programa é iniciado, o perfil real não é lido e sair apaga o perfil.
   - **Grafana:** `/v1/grafana` dá uma linha por monitor com a idade dos dados e o erro. Porta fixa e token de painel opcionais, só de leitura dessa tabela, e um painel de exemplo em `docs/grafana/`.
