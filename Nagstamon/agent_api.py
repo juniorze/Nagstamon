@@ -180,6 +180,36 @@ def snapshot(servers):
     return result
 
 
+# what Grafana and other dashboards read, see grafana_table() - only grows, a change of meaning is a new number
+GRAFANA_SCHEMA = 1
+DASHBOARD_PATHS = ('/v1', '/v1/grafana')
+MIN_DASHBOARD_TOKEN = 32
+CRITICAL_STATES = ('DISASTER', 'CRITICAL', 'DOWN', 'UNREACHABLE', 'HIGH')
+WARNING_STATES = ('AVERAGE', 'WARNING')
+
+
+def grafana_table(servers):
+    """
+    one flat row per monitor, as table panels want it - old data is never current, and the reason is told
+    """
+    status = snapshot(servers)
+    now = datetime.now()
+    rows = []
+    for entry in status['servers']:
+        server = servers[entry['name']]
+        last = getattr(server, 'last_success', None)
+        problems = [problem for problem in status['problems'] if problem['server'] == entry['name']]
+        states = [problem['status'] for problem in problems]
+        rows.append({'monitor': entry['name'], 'type': entry['type'], 'state': entry['state'],
+                     'current': entry['state'] == 'OK',
+                     'age_seconds': max(0, int((now - last).total_seconds())) if last else None,
+                     'error': entry['error'], 'problems': len(problems),
+                     'critical': sum(state in CRITICAL_STATES for state in states),
+                     'warning': sum(state in WARNING_STATES for state in states),
+                     'worst': min(states, key=severity_rank) if states else ''})
+    return {'schema_version': GRAFANA_SCHEMA, 'generated_at': status['generated_at'], 'rows': rows}
+
+
 def get_order(problem):
     return severity_rank(problem['status']), problem['server'], problem['host'], problem['service']
 
@@ -543,7 +573,8 @@ def append_action_log(config_dir, request, result=None, error=None, source='mcp'
 
 
 class AgentApi:
-    def __init__(self, servers, config_dir, defaults, version='', access='actions', mode='desktop'):
+    def __init__(self, servers, config_dir, defaults, version='', access='actions', mode='desktop', port=0,
+                 dashboard_token=''):
         self.servers = servers
         self.config_dir = Path(config_dir)
         self.defaults = defaults
@@ -553,6 +584,9 @@ class AgentApi:
         self.started = monotonic()
         self.token = secrets.token_urlsafe(32)
         self.read_token = secrets.token_urlsafe(32)
+        # B-124 a fixed port and a token of its own for dashboards, which only read /v1/grafana
+        self.fixed_port = int(port or 0)
+        self.dashboard_token = self.check_dashboard_token(dashboard_token)
         self.httpd = None
         self.read_limit = RateLimiter(MAX_READS, 60)
         self.action_limit = RateLimiter(MAX_ACTIONS, 60)
@@ -566,6 +600,10 @@ class AgentApi:
         self.events_read = 0.0
         self.events_lock = threading.Lock()
         self.stopped = threading.Event()
+
+    @staticmethod
+    def check_dashboard_token(token):
+        return str(token) if len(str(token or '')) >= MIN_DASHBOARD_TOKEN else ''
 
     @property
     def port(self):
@@ -614,6 +652,8 @@ class AgentApi:
             return snapshot(self.servers)
         if path == '/v1/problems':
             return list_problems(self.servers, query)
+        if path == '/v1/grafana':
+            return grafana_table(self.servers)
         if path == '/v1/openapi.json':
             return CONTRACT
         return None
@@ -657,7 +697,11 @@ class AgentApi:
                 header = self.headers.get('Authorization', '')
                 given = header[7:].encode('utf-8', 'replace') if header.startswith('Bearer ') else b''
                 self.may_act = hmac.compare_digest(given, api.token.encode())
+                self.dashboard_only = False
                 if self.may_act or hmac.compare_digest(given, api.read_token.encode()):
+                    return True
+                if api.dashboard_token and hmac.compare_digest(given, api.dashboard_token.encode()):
+                    self.dashboard_only = True
                     return True
                 self.reply(401, {'error': 'unauthorized'})
                 return False
@@ -681,6 +725,9 @@ class AgentApi:
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 url = urlparse(self.path)
+                if self.dashboard_only and url.path not in DASHBOARD_PATHS:
+                    self.reply(403, {'error': 'this token is only for /v1/grafana'})
+                    return
                 if url.path == '/v1/events':
                     self.stream(url)
                     return
@@ -752,6 +799,9 @@ class AgentApi:
                     body, body_error = b'', error
                 if not self.authorized():
                     return
+                if self.dashboard_only:
+                    self.reply(403, {'error': 'this token is only for /v1/grafana'})
+                    return
                 path = urlparse(self.path).path
                 if path != '/v1/action':
                     if path in CONTRACT['paths']:
@@ -799,7 +849,7 @@ class AgentApi:
                 api.log_action(request, error=error)
                 self.reply(code, {'error': error})
 
-        self.httpd = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.httpd = ThreadingHTTPServer(('127.0.0.1', self.fixed_port), Handler)
         self.httpd.daemon_threads = True
         threading.Thread(target=self.httpd.serve_forever, name='agent-api', daemon=True).start()
         self.write_api_file()
@@ -859,10 +909,15 @@ def start_agent_api(mode='desktop'):
     """
     global current
     from Nagstamon.config import AppInfo, conf
+    if current is not None and (current.fixed_port != int(conf.agent_api_port or 0) or
+                                current.dashboard_token != AgentApi.check_dashboard_token(conf.dashboard_token)):
+        # a new port or token for dashboards needs a new start, the tokens of the agents change with it
+        stop_agent_api()
     if current is None:
         from Nagstamon.servers import servers
         current = AgentApi(servers, conf.configdir, conf_defaults(conf), AppInfo.VERSION,
-                           access=conf.agent_api_access, mode=mode).start()
+                           access=conf.agent_api_access, mode=mode, port=conf.agent_api_port,
+                           dashboard_token=conf.dashboard_token).start()
     current.access = conf.agent_api_access
     return current
 

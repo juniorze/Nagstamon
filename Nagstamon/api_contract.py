@@ -31,7 +31,7 @@ No GUI imports here: this module must stay importable without Qt.
 
 import json
 
-API_VERSION = '1.2'
+API_VERSION = '1.3'
 # an entry looks like {'what': 'GET /v1/example', 'since': '1.2', 'instead': 'GET /v1/other'}
 DEPRECATED = []
 MAX_PAGE = 1000
@@ -102,7 +102,17 @@ SCHEMAS = {
     'Error': make_object({'error': {**TEXT, 'description': 'for humans, may change'},
                           'code': {'enum': ['bad_request', 'unauthorized', 'forbidden', 'not_found',
                                             'method_not_allowed', 'conflict', 'unsupported_media_type',
-                                            'too_many_requests', 'internal_error']}})}
+                                            'too_many_requests', 'internal_error', 'unavailable']}}),
+    'Grafana': make_object({
+        'schema_version': {**COUNT, 'description': 'changes only when a field changes its meaning'},
+        'generated_at': TEXT,
+        'rows': make_list(make_object({
+            'monitor': TEXT, 'type': TEXT, 'state': TEXT,
+            'current': {**FLAG, 'description': 'false means that the numbers of this row are old'},
+            'age_seconds': {'type': ['integer', 'null'], 'minimum': 0,
+                            'description': 'since the last valid collection, null if there was none'},
+            'error': TEXT, 'problems': COUNT, 'critical': COUNT, 'warning': COUNT,
+            'worst': {**TEXT, 'description': 'empty without problems'}}))})}
 
 CODES = {400: 'bad_request', 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 405: 'method_not_allowed',
          409: 'conflict', 415: 'unsupported_media_type', 429: 'too_many_requests', 500: 'internal_error',
@@ -134,6 +144,7 @@ PATHS = {
         make_parameter('limit', {'type': 'integer', 'minimum': 1, 'maximum': MAX_PAGE},
                        'problems of one page, everything if missing'),
         make_parameter('cursor', TEXT, 'next_cursor of the page before, with the same other parameters'))),
+    '/v1/grafana': make_read('One row per monitor for dashboards like Grafana, with the age of the data', 'Grafana'),
     '/v1/events': {'get': {
         'summary': 'What changed, as Server-Sent Events: a snapshot first, then numbered problem.new, '
                    'problem.changed, problem.gone and source.changed, with a heartbeat comment every 15 seconds',

@@ -45,6 +45,8 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - A tree of the alerts by customer, environment, system and host, with how much is fine as the monitors tell it.
 - Metric series of a Zabbix alert, asked only when wanted.
 - A full-screen control room for a wall, which only reads.
+- A demonstration with made-up monitors, which never leaves the computer.
+- A table for Grafana and other dashboards, and a task of Windows to run without anybody logged on.
 - On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
 - A mode without a window, and a documented local API with a token which can only read, also as a stream of numbered events.

@@ -1,0 +1,369 @@
+{
+ "title": "Nagstamon",
+ "uid": "nagstamon-fork",
+ "schemaVersion": 39,
+ "refresh": "30s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "description": "Reads /v1/grafana of the local API of Nagstamon. Needs the Infinity data source with the header Authorization: Bearer <token for dashboards>. Old data is shown as not current, never as fine.",
+ "templating": {
+  "list": [
+   {
+    "name": "datasource",
+    "type": "datasource",
+    "query": "yesoreyeram-infinity-datasource",
+    "label": "Infinity"
+   },
+   {
+    "name": "port",
+    "type": "textbox",
+    "label": "Port of Nagstamon",
+    "query": "8765",
+    "current": {
+     "value": "8765",
+     "text": "8765"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Monitors with old data",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${datasource}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "http://127.0.0.1:${port}/v1/grafana",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "rows",
+     "columns": [
+      {
+       "selector": "monitor",
+       "text": "Monitor",
+       "type": "string"
+      },
+      {
+       "selector": "state",
+       "text": "Source",
+       "type": "string"
+      },
+      {
+       "selector": "current",
+       "text": "Current",
+       "type": "boolean"
+      },
+      {
+       "selector": "age_seconds",
+       "text": "Age (s)",
+       "type": "number"
+      },
+      {
+       "selector": "problems",
+       "text": "Problems",
+       "type": "number"
+      },
+      {
+       "selector": "critical",
+       "text": "Critical",
+       "type": "number"
+      },
+      {
+       "selector": "warning",
+       "text": "Warning",
+       "type": "number"
+      },
+      {
+       "selector": "worst",
+       "text": "Worst",
+       "type": "string"
+      },
+      {
+       "selector": "error",
+       "text": "Error",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "transformations": [
+    {
+     "id": "filterByValue",
+     "options": {
+      "type": "include",
+      "match": "any",
+      "filters": [
+       {
+        "fieldName": "Current",
+        "config": {
+         "id": "equal",
+         "options": {
+          "value": false
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "count"
+      ],
+      "fields": "Monitor"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Critical problems",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${datasource}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "http://127.0.0.1:${port}/v1/grafana",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "rows",
+     "columns": [
+      {
+       "selector": "monitor",
+       "text": "Monitor",
+       "type": "string"
+      },
+      {
+       "selector": "state",
+       "text": "Source",
+       "type": "string"
+      },
+      {
+       "selector": "current",
+       "text": "Current",
+       "type": "boolean"
+      },
+      {
+       "selector": "age_seconds",
+       "text": "Age (s)",
+       "type": "number"
+      },
+      {
+       "selector": "problems",
+       "text": "Problems",
+       "type": "number"
+      },
+      {
+       "selector": "critical",
+       "text": "Critical",
+       "type": "number"
+      },
+      {
+       "selector": "warning",
+       "text": "Warning",
+       "type": "number"
+      },
+      {
+       "selector": "worst",
+       "text": "Worst",
+       "type": "string"
+      },
+      {
+       "selector": "error",
+       "text": "Error",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "sum"
+     ],
+     "fields": "/^Critical$/"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "Monitors",
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "yesoreyeram-infinity-datasource",
+      "uid": "${datasource}"
+     },
+     "type": "json",
+     "source": "url",
+     "format": "table",
+     "parser": "backend",
+     "url": "http://127.0.0.1:${port}/v1/grafana",
+     "url_options": {
+      "method": "GET"
+     },
+     "root_selector": "rows",
+     "columns": [
+      {
+       "selector": "monitor",
+       "text": "Monitor",
+       "type": "string"
+      },
+      {
+       "selector": "state",
+       "text": "Source",
+       "type": "string"
+      },
+      {
+       "selector": "current",
+       "text": "Current",
+       "type": "boolean"
+      },
+      {
+       "selector": "age_seconds",
+       "text": "Age (s)",
+       "type": "number"
+      },
+      {
+       "selector": "problems",
+       "text": "Problems",
+       "type": "number"
+      },
+      {
+       "selector": "critical",
+       "text": "Critical",
+       "type": "number"
+      },
+      {
+       "selector": "warning",
+       "text": "Warning",
+       "type": "number"
+      },
+      {
+       "selector": "worst",
+       "text": "Worst",
+       "type": "string"
+      },
+      {
+       "selector": "error",
+       "text": "Error",
+       "type": "string"
+      }
+     ]
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Current"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "true": {
+            "text": "current",
+            "color": "green"
+           },
+           "false": {
+            "text": "OLD DATA",
+            "color": "red"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

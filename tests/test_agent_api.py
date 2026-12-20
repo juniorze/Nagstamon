@@ -248,3 +248,75 @@ def test_event_stream_needs_token_and_has_a_limit(api):
     for _ in range(instance.streams.limit):
         assert instance.streams.enter()
     assert read_events(instance, 1)[0] == 503
+
+
+def test_grafana_table_tells_age_and_errors():
+    from datetime import datetime, timedelta
+    from Nagstamon.agent_api import grafana_table
+    good, old = FakeServer('nag'), FakeServer('zbx')
+    good.source_state, good.last_success = 'OK', datetime.now() - timedelta(seconds=30)
+    old.source_state, old.last_success, old.status_description = 'STALE', datetime.now() - timedelta(minutes=20), 'timeout'
+    table = grafana_table({'nag': good, 'zbx': old})
+    assert table['schema_version'] == 1
+    rows = {row['monitor']: row for row in table['rows']}
+    assert rows['nag']['current'] is True and 25 <= rows['nag']['age_seconds'] <= 60
+    assert rows['nag']['problems'] == 3 and rows['nag']['critical'] == 2 and rows['nag']['warning'] == 1
+    assert rows['nag']['worst'] in ('CRITICAL', 'DOWN')
+    # old data is never shown as current, and the reason is there
+    assert rows['zbx']['current'] is False and rows['zbx']['error'] == 'timeout' and rows['zbx']['age_seconds'] >= 1200
+
+
+def test_grafana_table_is_read_with_the_read_token(api):
+    import http.client
+    instance, _, _ = api
+    connection = http.client.HTTPConnection('127.0.0.1', instance.port, timeout=10)
+    connection.request('GET', '/v1/grafana', headers={'Authorization': f'Bearer {instance.read_token}',
+                                                      'Host': f'127.0.0.1:{instance.port}'})
+    answer = json.loads(connection.getresponse().read())
+    assert answer['rows'][0]['monitor'] == 'nagios1'
+
+
+def test_dashboard_token_only_reads_the_grafana_table(tmp_path):
+    import http.client
+    import socket
+    probe = socket.socket()
+    probe.bind(('127.0.0.1', 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    instance = AgentApi({'nagios1': FakeServer('nagios1')}, tmp_path, DEFAULTS, 'test', port=port,
+                        dashboard_token='d' * 40).start()
+    try:
+        assert instance.port == port
+
+        def ask(path, token):
+            connection = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+            connection.request('GET', path, headers={'Authorization': f'Bearer {token}', 'Host': f'127.0.0.1:{port}'})
+            return connection.getresponse().status
+
+        assert ask('/v1/grafana', 'd' * 40) == 200
+        assert ask('/v1/status', 'd' * 40) == 403 and ask('/v1/events', 'd' * 40) == 403
+        assert ask('/v1/grafana', 'e' * 40) == 401
+        # the dashboard never gets the token for actions
+        assert ask('/v1/status', instance.read_token) == 200
+    finally:
+        instance.stop()
+
+
+def test_short_dashboard_token_is_not_accepted(tmp_path):
+    instance = AgentApi({}, tmp_path, DEFAULTS, 'test', dashboard_token='short').start()
+    try:
+        assert instance.dashboard_token == ''
+    finally:
+        instance.stop()
+
+
+def test_example_dashboard_reads_what_the_table_has():
+    from Nagstamon.agent_api import grafana_table
+    dashboard = json.loads((Path(__file__).parent.parent / 'docs/grafana/nagstamon-dashboard.json').read_text())
+    row = grafana_table({'nagios1': FakeServer('nagios1')})['rows'][0]
+    for panel in dashboard['panels']:
+        for target in panel['targets']:
+            assert target['url'].endswith('/v1/grafana') and target['root_selector'] == 'rows'
+            assert {column['selector'] for column in target['columns']} <= set(row)
+    # no token in the file, it belongs to the data source
+    assert 'Bearer ' not in json.dumps(dashboard['panels'])

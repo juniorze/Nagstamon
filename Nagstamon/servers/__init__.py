@@ -203,6 +203,12 @@ servers_list = [DynatraceServer,
 for server in servers_list:
     register_server(server)
 
+# the synthetic monitor exists only in a demonstration, see Nagstamon/demo.py
+from Nagstamon import demo
+if demo.ACTIVE:
+    from Nagstamon.servers.Demo import DemoServer
+    register_server(DemoServer)
+
 # create servers
 for server in conf.servers.values():
     created_server = create_server(server)

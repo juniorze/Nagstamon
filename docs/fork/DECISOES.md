@@ -306,6 +306,14 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D41 — Demonstração, painéis e execução contínua (2026-12-20)
+- **Contexto:** o B-153, o B-124 e o B-125 pedem mostrar o produto sem risco, alimentar painéis e rodar sem sessão aberta.
+- **Decisões:**
+  - **Demonstração em processo próprio** (`nagstamon_demo.py`), com perfil descartável e bloqueio de rede externa, programas e navegador no próprio processo; a recusa é registrada sem derrubar a janela. O tipo de monitor sintético só existe nela.
+  - **Painéis pela API local, decisão do dono:** porta fixa opcional e token próprio de painel, guardado no keyring, que só lê `/v1` e `/v1/grafana`. Continua só em 127.0.0.1.
+  - **Execução contínua por tarefa agendada, decisão do dono:** sem serviço com `pywin32` e sem contêiner. O fork é focado em Windows, e no contêiner não haveria keyring para as senhas.
+- **Consequência:** `demo.py`, `servers/Demo.py`, `/v1/grafana`, `agent_api_port`, `dashboard_token`, `docs/grafana/` e `tools/windows/headless-task.ps1`.
+
 ## D40 — Eventos da API local por Server-Sent Events numerados (2026-12-19)
 - **Contexto:** o B-154 pede que programas locais saibam o que mudou sem consultar a API em laço.
 - **Decisão técnica** (revisável pelo dono):

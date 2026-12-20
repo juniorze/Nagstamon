@@ -160,3 +160,23 @@ def test_only_one_instance_and_wrong_folders(folder, tmp_path):
         result = run(NO_QT + script, *arguments)
         assert result.returncode == code and text in result.stdout, result.stdout + result.stderr
     assert not empty.exists()
+
+
+def test_task_script_of_windows_is_valid_and_keeps_no_secret():
+    """
+    only read and parsed - registering a task would change this computer
+    """
+    import subprocess
+    script = Path(__file__).parent.parent / 'tools' / 'windows' / 'headless-task.ps1'
+    text = script.read_text(encoding='utf-8')
+    for needed in ('-AtStartup', '-RestartCount 3', 'IgnoreNew', 'nagstamon_headless.py', 'headless.log',
+                   'Unregister-ScheduledTask', '-RunLevel Limited'):
+        assert needed in text, needed
+    # the password goes from the prompt of Windows to Windows, never into a file or the log
+    assert 'Out-File' not in text and 'Set-Content' not in text and 'ConvertFrom-SecureString' not in text
+    if os.name == 'nt':
+        check = subprocess.run(['powershell', '-NoProfile', '-Command',
+                                f'$e=$null; [System.Management.Automation.Language.Parser]::ParseFile('
+                                f'"{script}", [ref]$null, [ref]$e) | Out-Null; $e.Count'],
+                               capture_output=True, text=True, timeout=60)
+        assert check.stdout.strip() == '0', check.stdout + check.stderr

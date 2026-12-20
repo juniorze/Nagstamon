@@ -1038,7 +1038,7 @@ Fase 5E · P2 · M · IMPLEMENTADO
 - **Origem:** NV30 · Estudo: RM27
 
 ### B-153 — Modo demonstração
-Fase 5E · P2 · M · PROPOSTO
+Fase 5E · P2 · M · IMPLEMENTADO
 - **Problema:** mostrar ou testar o produto exige monitores e dados reais.
 - **Comportamento esperado:** perfil descartável com monitores, chamados, incidentes e automações sintéticos, com sinal visível de demonstração.
 - **Limites:** não abre conexão com ambiente real, não lê o perfil do usuário e não executa ação, script nem envio.
@@ -1048,7 +1048,7 @@ Fase 5E · P2 · M · PROPOSTO
 - **Risco de regressão:** médio; um caminho de ação esquecido agiria de verdade.
 - **Aceite:** tentativa de rede externa, script ou escrita falha em teste; nenhum dado real ou nome de cliente nos exemplos; fechar apaga o perfil.
 - **Testes futuros:** rede e processos bloqueados durante toda a demonstração; perfil real intacto.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `nagstamon_demo.py`, `Nagstamon/demo.py` e `servers/Demo.py`: perfil descartável na pasta temporária, com dois monitores sintéticos (hosts `.example`, alertas que mudam a cada 5 minutos) e incidentes ligados; atualização, API local, Telegram, webhook, entrada de alertas, arquivos e keyring desligados. Durante toda a demonstração, conexão fora de 127.0.0.1, programa, script, arquivo aberto pelo sistema e navegador são recusados, e a recusa só é registrada, sem derrubar a janela. Marca fixa *DEMONSTRATION* na barra do topo. Sair apaga o perfil (só pasta com a marca `NAGSTAMON-DEMO`). O monitor sintético só existe numa demonstração. Testes em `tests/test_demo.py`. **Limites:** sem chamados simulados (o B-141 não existe ainda) e sem automações de exemplo; processo encerrado à força deixa o perfil na pasta temporária; o bloqueio vale para conexões do Python, não para as do próprio Qt, que a demonstração não usa.
 - **Origem:** NV32 · Estudo: RM27
 
 ## Fase 6A — Conectores principais
@@ -2346,7 +2346,7 @@ Fase 10A · P2 · L · IMPLEMENTADO
 ## Fase 10B — Grafana, serviço e contêiner
 
 ### B-124 — Grafana
-Fase 10B · P2 · M · PROPOSTO
+Fase 10B · P2 · M · IMPLEMENTADO
 - **Problema:** painéis existentes não mostram a visão consolidada.
 - **Comportamento esperado:** JSON de leitura e exemplo de dashboard.
 - **Limites:** não amplia a escuta de rede sozinho; Grafana é opcional.
@@ -2356,12 +2356,12 @@ Fase 10B · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** mostra atualidade e erro; token só de leitura.
 - **Testes futuros:** consulta simulada com dado velho.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `/v1/grafana` na API local: uma linha por monitor com estado, atual ou não, idade em segundos, erro, problemas, críticos, avisos e o pior estado, com `schema_version`. Para o Grafana conectar sempre: porta fixa opcional (`agent_api_port`, 0 muda a cada abertura) e token próprio de painel no keyring (`dashboard_token`, mínimo de 32 caracteres), que só lê `/v1` e `/v1/grafana`; ambos na aba *Integrations*. Painel de exemplo em `docs/grafana/nagstamon-dashboard.json` (plugin Infinity), que marca dado velho em vermelho. Testes em `tests/test_agent_api.py` e `tests/test_api_contract.py`. **Não executado:** Grafana real.
 - **Auditoria de cobertura:** o painel consome snapshot com versão de esquema.
 - **Origem:** F12 · Estudo: RF06, RM19
 
 ### B-125 — Serviço Windows e contêiner
-Fase 10B · P3 · L · PROPOSTO
+Fase 10B · P3 · L · IMPLEMENTADO
 - **Problema:** uso contínuo exige sessão aberta.
 - **Comportamento esperado:** pacotes opcionais com conta mínima, saúde, logs e atualização.
 - **Limites:** o desktop continua autônomo.
@@ -2371,7 +2371,7 @@ Fase 10B · P3 · L · PROPOSTO
 - **Risco de regressão:** alto; keyring muda de contexto.
 - **Aceite:** reiniciar não perde estado nem repete comando.
 - **Testes futuros:** reinício forçado, volume sem permissão e atualização.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `tools/windows/headless-task.ps1`: registra `nagstamon_headless.py` como tarefa do Windows da própria conta, desde o início do computador e sem sessão aberta; reinicia até 3 vezes, nunca roda duas vezes, grava `headless.log` na pasta de configuração e `-Remove` desfaz. A senha da conta vai do aviso do Windows ao Windows, e o keyring continua o mesmo. Saúde por `/v1/health` e `heartbeat.json`. Reiniciar sem repetir comando já era garantido pelo B-022 (testes de reinício existentes). Teste de sintaxe e de conteúdo em `tests/test_headless.py`. **Decisões do dono:** tarefa agendada em vez de serviço com `pywin32`; sem contêiner. **Não executado:** registro da tarefa e reinício do computador.
 - **Origem:** T33 · Estudo: RF06
 
 ### B-154 — Distribuição de eventos em tempo real

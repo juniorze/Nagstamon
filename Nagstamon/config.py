@@ -98,6 +98,7 @@ CONFIG_STRINGS = ['custom_browser',
                   'webhook_url',
                   'webhook_secret',
                   'inbound_secret',
+                  'dashboard_token',
                   'reminder_rules',
                   'debug_file',
                   'notification_custom_sound_warning',
@@ -364,6 +365,9 @@ class Config:
         self.agent_api_enabled = True
         # 'read' or 'actions'
         self.agent_api_access = 'actions'
+        # 0 is another port at every start; a fixed one and a token which only reads /v1/grafana are for dashboards
+        self.agent_api_port = 0
+        self.dashboard_token = ''
         # Telegram bot, see Nagstamon/telegram_bot.py - token lives in the keyring if possible
         self.telegram_enabled = False
         self.telegram_bot_token = ''
@@ -906,7 +910,7 @@ class Config:
             self.remove_unused_keyring_accounts()
 
     # single options which are kept like passwords, their names are the accounts in the keyring
-    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret')
+    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret', 'dashboard_token')
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)

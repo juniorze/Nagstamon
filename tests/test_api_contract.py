@@ -26,7 +26,7 @@ def fits(value, schema, where='answer'):
     if 'type' in schema:
         types = schema['type'] if isinstance(schema['type'], list) else [schema['type']]
         assert type(value) in [TYPES[name] for name in types], f'{where}: {value!r}'
-    if 'minimum' in schema:
+    if 'minimum' in schema and value is not None:
         assert value >= schema['minimum'], where
     if isinstance(value, list):
         for entry in value:

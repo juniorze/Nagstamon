@@ -20,7 +20,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F09 | B-029 Build Windows independente | 3B | PARCIAL |  |
 | F10 | B-078 SSO, OIDC e auxiliar de autenticação | 6D | PARCIAL | T25 acrescenta o contrato de autenticação |
 | F11 | B-032 Política de dependências | 3A | IMPLEMENTADO |  |
-| F12 | B-124 Grafana | 10B | PROPOSTO |  |
+| F12 | B-124 Grafana | 10B | IMPLEMENTADO |  |
 | F13 | B-033 Promoção entre branches | 3A | PARCIAL |  |
 | F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
 | F15 | B-035 Visão de itens saudáveis | 4C | IMPLEMENTADO |  |
@@ -147,7 +147,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T30 | B-121 Governança de agentes | 9A | PARCIAL | entregue em duas partes |
 | T31 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO |  |
 | T32 | B-123 API REST versionada | 10A | IMPLEMENTADO |  |
-| T33 | B-125 Serviço Windows e contêiner | 10B | PROPOSTO |  |
+| T33 | B-125 Serviço Windows e contêiner | 10B | IMPLEMENTADO | tarefa agendada; sem contêiner, por decisão do dono |
 | T34 | B-126 Operação centralizada e multiusuário | 10C | PROPOSTO |  |
 | T35 | B-047 Preservação dos recursos atuais | Transversal | JÁ EXISTENTE | recursos confirmados por leitura; regressão não executada |
 | T36 | B-132 Contrato e governança por conector | Transversal | IMPLEMENTADO | `CONECTORES.md` |

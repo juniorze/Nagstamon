@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Nagstamon local API",
-  "version": "1.2",
+  "version": "1.3",
   "description": "Only on 127.0.0.1. URL and token are in agent_api_read.json (read only) and agent_api.json of the config folder, both are new at every start.",
   "license": {
    "name": "GPL-2.0-or-later",
@@ -171,6 +171,34 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Problems"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/grafana": {
+   "get": {
+    "summary": "One row per monitor for dashboards like Grafana, with the age of the data",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "Grafana",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Grafana"
         }
        }
       }
@@ -827,13 +855,92 @@
        "conflict",
        "unsupported_media_type",
        "too_many_requests",
-       "internal_error"
+       "internal_error",
+       "unavailable"
       ]
      }
     },
     "required": [
      "error",
      "code"
+    ]
+   },
+   "Grafana": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "changes only when a field changes its meaning"
+     },
+     "generated_at": {
+      "type": "string"
+     },
+     "rows": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "monitor": {
+         "type": "string"
+        },
+        "type": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "current": {
+         "type": "boolean",
+         "description": "false means that the numbers of this row are old"
+        },
+        "age_seconds": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0,
+         "description": "since the last valid collection, null if there was none"
+        },
+        "error": {
+         "type": "string"
+        },
+        "problems": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "critical": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "warning": {
+         "type": "integer",
+         "minimum": 0
+        },
+        "worst": {
+         "type": "string",
+         "description": "empty without problems"
+        }
+       },
+       "required": [
+        "monitor",
+        "type",
+        "state",
+        "current",
+        "age_seconds",
+        "error",
+        "problems",
+        "critical",
+        "warning",
+        "worst"
+       ]
+      }
+     }
+    },
+    "required": [
+     "schema_version",
+     "generated_at",
+     "rows"
     ]
    }
   }

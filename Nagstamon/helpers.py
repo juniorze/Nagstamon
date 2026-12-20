@@ -663,6 +663,9 @@ def quit_process(code):
             stream.flush()
         except Exception:
             pass
+    # a demonstration leaves nothing behind
+    from Nagstamon import demo
+    demo.finish()
     if os.name == 'nt':
         import ctypes
         kernel32 = ctypes.windll.kernel32

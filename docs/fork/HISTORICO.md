@@ -2,6 +2,14 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-20
+
+- **Demonstração, Grafana e execução contínua (5E: B-153; 10B: B-124 e B-125), autorizado pelo dono; fecha o 5E e o 10B:**
+  - **Demonstração:** `nagstamon_demo.py` abre com dois monitores sintéticos num perfil descartável, com a marca *DEMONSTRATION* fixa no topo. Nada sai do computador, nenhum programa é iniciado, o perfil real não é lido e sair apaga o perfil.
+  - **Grafana:** `/v1/grafana` dá uma linha por monitor com a idade dos dados e o erro. Porta fixa e token de painel opcionais, só de leitura dessa tabela, e um painel de exemplo em `docs/grafana/`.
+  - **Execução contínua:** `tools/windows/headless-task.ps1` registra o modo sem janela como tarefa do Windows, desde o início do computador, sem sessão aberta e com reinício automático. Sem contêiner, por decisão do dono.
+  - **Validação:** suíte completa com 1713 aprovados e 1 pulado (sem os 3 testes de tempo da bateria), incluindo a demonstração aberta de verdade por 25 s sem erro nem tentativa de sair do computador; desktop aberto com pasta descartável. Não executados: Grafana real, registro da tarefa com reinício do computador e a demonstração clicada à mão.
+
 ## 2026-12-19
 
 - **Copiar relatório (pedido do dono):**

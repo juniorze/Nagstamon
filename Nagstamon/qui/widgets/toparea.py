@@ -163,6 +163,13 @@ class TopArea(QWidget):
 
         self.hbox.addWidget(self.logo)
         self.hbox.addWidget(self.label_version)
+        # a demonstration says so all the time, see Nagstamon/demo.py
+        from Nagstamon import demo
+        if demo.ACTIVE:
+            self.label_demo = QLabel('DEMONSTRATION - synthetic data, nothing is sent')
+            self.label_demo.setAccessibleName('Demonstration')
+            self.label_demo.setStyleSheet('background: #ffb300; color: #000000; font-weight: bold; padding: 2px 6px;')
+            self.hbox.addWidget(self.label_demo)
         self.hbox.addWidget(self.label_author)
         self.hbox.addWidget(self.search)
         self.hbox.addWidget(self.search_count)

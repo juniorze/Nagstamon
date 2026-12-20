@@ -358,6 +358,14 @@ An exit code of 0 does not mean that the alert is over. These optional settings 
 
 At the top level only: `max_per_server` and `max_per_target` limit how many scripts run at the same time for one monitor or one alert, and `max_wait_seconds` cancels scripts which had to wait too long. The dashboard sums up the runs of the chosen period.
 
+## Show Nagstamon without real monitors
+
+```powershell
+.\.venv\Scripts\python.exe .\nagstamon_demo.py
+```
+
+opens Nagstamon with two made-up monitors whose alerts change every few minutes, in a throwaway profile. **DEMONSTRATION** stays at the top of the window. Nothing leaves the computer: connections to other addresses, programs, scripts and the browser are refused, and your own profile and keyring are never read. Closing removes the profile. It is meant for training, screenshots and trying things out.
+
 ## Run without a window
 
 Nagstamon can collect without a desktop, and Qt does not have to be installed for that:
@@ -369,6 +377,14 @@ Nagstamon can collect without a desktop, and Qt does not have to be installed fo
 Set up the profile folder with the window first; without an argument it is `%USERPROFILE%\.nagstamon`. The window and this mode can not use the same folder at the same time. Automation, Telegram, the webhook, escalation, the local API and the files for other programs work as they are configured. **Ctrl+C** ends it.
 
 Only changes of the state of a monitor are printed. Nobody can be asked for a password here, so a monitor which needs a new one is shown as `AUTH ERROR` until you change it with the window. Run it as the same user, otherwise the passwords in the system keyring are not found.
+
+To run it from the start of the computer on, without anybody logged on, register it as a task of Windows (Windows asks for the password of your account and keeps it):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\windows\headless-task.ps1 -ConfigDir "$env:USERPROFILE\.nagstamon-fork"
+```
+
+The task is started again up to 3 times if it ends unexpectedly and never runs twice. What it prints goes to `headless.log` in the config folder; `/v1/health` tells whether it collects. `-Remove` removes the task.
 
 ## Read the state from files
 
@@ -512,7 +528,7 @@ request = urllib.request.Request(info['url'] + '/v1/problems?min_severity=CRITIC
 print(json.load(urllib.request.urlopen(request)))
 ```
 
-- `/v1` tells version, limits and what is going to vanish, `/v1/health` if all monitors are collected, `/v1/status` everything, and `/v1/problems` has filters and pages. `/v1/events` sends what changes as Server-Sent Events: first a `snapshot`, then numbered `problem.new`, `problem.changed`, `problem.gone` and `source.changed`. Send the number of the last event as `Last-Event-ID` when you come back: you get what you missed, or a new `snapshot` when it is gone. At most 8 streams at once; a stream which is not read in time is closed. The complete contract is in [openapi.json](openapi.json) and at `/v1/openapi.json`.
+- `/v1` tells version, limits and what is going to vanish, `/v1/health` if all monitors are collected, `/v1/status` everything, and `/v1/problems` has filters and pages. `/v1/events` sends what changes as Server-Sent Events: first a `snapshot`, then numbered `problem.new`, `problem.changed`, `problem.gone` and `source.changed`. Send the number of the last event as `Last-Event-ID` when you come back: you get what you missed, or a new `snapshot` when it is gone. At most 8 streams at once; a stream which is not read in time is closed. For dashboards like Grafana, `/v1/grafana` gives one row per monitor with its state, whether the data is current, its age in seconds, the error and the number of problems. Under **Integrations** you can fix the port and create a **token for dashboards**, kept in the keyring, which can only read that table. [nagstamon-dashboard.json](grafana/nagstamon-dashboard.json) is an example for the Infinity data source; put the token into the data source as `Authorization: Bearer <token>`, never into the dashboard. The complete contract is in [openapi.json](openapi.json) and at `/v1/openapi.json`.
 - Nothing is asked from the monitors for it. A list is only up to date for monitors with the state `OK`, so always look at `uncertain_servers`.
 - With `limit`, ask again with `cursor` set to `next_cursor` until it is `null`. Problems which change their status meanwhile may be missed or come twice.
 - Errors have a `code` for programs and an `error` for humans. After `429` wait a minute.
