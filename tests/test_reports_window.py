@@ -136,7 +136,7 @@ window.datetime_from.setDateTime(QDateTime.fromSecsSinceEpoch(int(now) - 6900))
 wait(lambda: 'Occurrences in total: 2' in text())
 window.datetime_from.setDateTime(QDateTime.fromSecsSinceEpoch(int(now) + 6900))
 wait(lambda: 'later' in window.label_state.text())
-assert not window.button_export.isEnabled()
+assert not window.button_export.isEnabled() and not window.button_copy.isEnabled()
 window.combobox_period.setCurrentIndex(0)
 wait(lambda: 'Occurrences in total: 3' in text())
 
@@ -170,6 +170,14 @@ assert 'could not be exported' in Box.told[0]
 Files.answer = str(folder / 'two'), 'JSON (*.json)'
 window.button_export.click()
 assert (folder / 'two.json').read_text() == 'mine'
+
+# copy beside export: the whole report, as a table and as text separated by tabs
+from Nagstamon.qui.globals import clipboard
+assert window.button_copy.isEnabled()
+window.button_copy.click()
+copied = clipboard.mimeData()
+assert copied.text().startswith('Recurrence') and '\t' in copied.text() and '<table' in copied.html()
+assert 'copied' in window.label_state.text()
 
 # from the ranking to the events
 assert 'alert:0:0' in window.text_report.toHtml()

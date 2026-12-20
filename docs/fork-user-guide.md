@@ -110,7 +110,7 @@ Choose **Reports...** in the main menu, then the report, the monitor and the per
 
 Nagstamon only knows what it has seen while it was running. Every report tells how much of the period was **observed**; do not use it as an official SLA. Click on a host to see the events of an alert.
 
-**Export...** writes CSV, JSON or PDF. Messages and comments are never part of a report, but host and service names are.
+**Export...** writes CSV, JSON or PDF. **Copy** puts the whole report on the clipboard: as a table where tables can be pasted (e-mail, documents) and as text separated by tabs elsewhere (spreadsheets, chats). Messages and comments are never part of a report, but host and service names are.
 
 ### Hand over a shift
 

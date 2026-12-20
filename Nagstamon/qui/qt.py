@@ -109,6 +109,7 @@ if QT_FLAVOR == 'PyQt5':
         PYQT_VERSION_STR as QT_VERSION_STR, \
         QAbstractTableModel, \
         QBuffer, \
+        QMimeData, \
         QByteArray, \
         QDateTime, \
         QEvent, \
@@ -282,6 +283,7 @@ elif QT_FLAVOR == 'PyQt6':
                               PYQT_VERSION_STR as QT_VERSION_STR,
                               QAbstractTableModel,
                               QBuffer,
+                              QMimeData,
                               QByteArray,
                               QDateTime,
                               QEvent,

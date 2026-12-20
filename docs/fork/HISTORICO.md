@@ -2,6 +2,17 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-19
+
+- **Copiar relatório (pedido do dono):**
+  - **O quê:** botão *Copy* ao lado de *Export...* na janela *Reports*. Copia o relatório inteiro, não só as linhas mostradas, como tabela (HTML) e como texto separado por tabulação, que serve para planilhas e chats. Tabulação ou quebra de linha dentro de uma célula não desalinha as colunas.
+  - **Validação:** suíte completa com 1698 aprovados e 1 pulado; desktop aberto com pasta descartável. Não executado: colar na tela do dono.
+
+- **Painel de detalhes esmagado com poucos alertas (correção relatada pelo dono):**
+  - **Causa:** com o painel aberto, a janela usava uma altura fixa de 420 px, menor do que o painel pede para todas as linhas, a mensagem, a linha do tempo e os botões (cerca de 700 px). Com poucos alertas, a tabela não completava a diferença.
+  - **Correção:** a altura da janela passa a respeitar a altura pedida pelo painel, limitada pela tela.
+  - **Validação:** suíte completa com 1697 aprovados e 1 pulado, com um teste novo que reproduzia o problema (464 px dados contra 712 px pedidos); desktop aberto com pasta descartável. Não executado: conferência na tela do dono.
+
 ## 2026-12-18
 
 - **Métricas, sala de controle e eventos (4C: B-061; 5E: B-152; 10B: B-154), autorizado pelo dono:**

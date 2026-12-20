@@ -23,7 +23,9 @@ from pathlib import Path
 from Nagstamon.config import conf
 from Nagstamon.history import get_history
 from Nagstamon.qui.dialogs.dialog import Dialog
+from Nagstamon.qui.globals import clipboard
 from Nagstamon.qui.qt import (QBuffer,
+                              QMimeData,
                               QByteArray,
                               QDateTime,
                               QFileDialog,
@@ -35,7 +37,7 @@ from Nagstamon.qui.qt import (QBuffer,
                               Signal,
                               Slot)
 from Nagstamon.qui.widgets.history_reader import HistoryReader
-from Nagstamon.report_files import to_csv, to_html, to_json, write
+from Nagstamon.report_files import to_csv, to_html, to_json, to_text, write
 from Nagstamon.reports import make_report
 
 KINDS = (('Shift report', 'shift'), ('Recurrence', 'recurrence'), ('Response times', 'response'),
@@ -131,6 +133,7 @@ class DialogReports(Dialog):
         self.window.text_report.setOpenLinks(False)
         self.window.text_report.anchorClicked.connect(self.show_alert)
         self.window.button_export.clicked.connect(self.export)
+        self.window.button_copy.clicked.connect(self.copy)
         self.window.button_handover.clicked.connect(self.hand_over)
 
     @Slot()
@@ -170,6 +173,7 @@ class DialogReports(Dialog):
         self.number += 1
         self.report = None
         self.window.button_export.setEnabled(False)
+        self.window.button_copy.setEnabled(False)
         since, until = self.get_period()
         self.window.button_handover.setVisible(self.window.combobox_kind.currentData() == 'shift')
         self.window.button_handover.setEnabled(since < until)
@@ -192,6 +196,7 @@ class DialogReports(Dialog):
         self.report = answer
         self.window.text_report.setHtml(to_html(answer, MAX_ROWS, links=True))
         self.window.button_export.setEnabled(True)
+        self.window.button_copy.setEnabled(True)
         self.set_state(f'Observed: {answer["coverage"]}. Click on a host to see the events of an alert.')
 
     def set_state(self, text):
@@ -214,6 +219,19 @@ class DialogReports(Dialog):
         path = export_report(self.window, self.report)
         if path:
             self.set_state(f'Exported to {path}.')
+
+    @Slot()
+    def copy(self):
+        """
+        the whole report, not only the rows the window shows - a table where it can be pasted, text elsewhere
+        """
+        if not self.report:
+            return
+        data = QMimeData()
+        data.setHtml(to_html(self.report))
+        data.setText(to_text(self.report))
+        clipboard.setMimeData(data)
+        self.set_state('The whole report was copied.')
 
     @Slot()
     def hand_over(self):

@@ -55,6 +55,20 @@ def to_csv(report):
     return text.getvalue().encode('utf-8-sig')
 
 
+def to_text(report):
+    """
+    tab separated, for pasting into a spreadsheet or a chat - whole tables, not only what the window shows
+    """
+    def clean(cell):
+        return ' '.join(str(cell).replace('\t', ' ').splitlines())
+
+    rows = [(report['title'],)] + [(name, report[key]) for key, name in FACTS] + \
+        [('Note', note) for note in report['notes']]
+    for table in report['tables']:
+        rows += [(), (table['title'],), table['headers'], *table['rows']]
+    return '\n'.join('\t'.join(clean(cell) for cell in row) for row in rows)
+
+
 def to_json(report):
     tables = [{key: table[key] for key in ('title', 'headers', 'rows')} for table in report['tables']]
     return json.dumps({**report, 'tables': tables}, ensure_ascii=False, indent=1).encode('utf-8')

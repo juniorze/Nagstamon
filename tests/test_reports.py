@@ -334,3 +334,17 @@ def test_period_is_told_with_time_zone(history, clock):
     report = make(history, 'shift', clock.now, clock.now + HOUR)
     assert datetime.fromtimestamp(clock.now).strftime('%Y-%m-%d %H:%M') in report['period']
     assert report['time_zone'].startswith('UTC')
+
+
+def test_copied_text_is_tab_separated_and_complete():
+    report = {'title': 'Recurrence', 'period': 'p', 'time_zone': 'UTC', 'monitor': 'all', 'coverage': 'c',
+              'generated': 'g', 'notes': ['a note'],
+              'tables': [{'title': 'Ranking', 'headers': ('Host', 'Count'),
+                          'rows': [(f'h{number}', number) for number in range(300)]}]}
+    text = report_files.to_text(report)
+    lines = text.split('\n')
+    assert lines[0] == 'Recurrence' and 'Time zone\tUTC' in lines and 'Note\ta note' in lines
+    assert 'Host\tCount' in lines and 'h299\t299' in lines
+    # a tab or a line break inside a cell never breaks the columns
+    report['tables'][0]['rows'] = [('a\tb\nc', 1)]
+    assert 'a b c\t1' in report_files.to_text(report).split('\n')

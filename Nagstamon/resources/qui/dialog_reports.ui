@@ -152,6 +152,19 @@
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="button_copy">
+       <property name="text">
+        <string>Copy</string>
+       </property>
+       <property name="toolTip">
+        <string>Copy the whole report, as a table for e-mails and as text separated by tabs for spreadsheets and chats</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QDialogButtonBox" name="button_box">
        <property name="standardButtons">
         <set>QDialogButtonBox::StandardButton::Close</set>
