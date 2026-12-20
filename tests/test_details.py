@@ -148,6 +148,14 @@ toparea.button_details.click()
 app.processEvents()
 assert statuswindow.width() >= size.width() and statuswindow.height() > size.height()
 assert statuswindow.details.isVisible()
+# one alert only: the panel still gets the height it needs, so nothing is squeezed
+details = statuswindow.details
+select(('a', 'disk'))
+app.processEvents()
+needed = details.sizeHint().height()
+assert statuswindow.get_real_height() >= needed + toparea.sizeHint().height(), (statuswindow.get_real_height(), needed)
+available = statuswindow.screen().availableGeometry().height()
+assert details.height() >= min(needed, available - toparea.height() - 10), (details.height(), needed)
 # the screen of the test is rather small
 width = min(statuswindow.screen().availableGeometry().width(), statuswindow.get_real_width())
 assert statuswindow.width() >= width and table.get_real_width() + statuswindow.details.width() <= statuswindow.get_real_width()

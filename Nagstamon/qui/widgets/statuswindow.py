@@ -1586,7 +1586,8 @@ class StatusWindow(QWidget):
         for vbox in self.servers_vbox.children():
             height += vbox.get_real_height()
         if not self.details.isHidden():
-            height = max(height, DETAILS_HEIGHT)
+            # what the panel needs for all of its rows, never less than its usual height
+            height = max(height, DETAILS_HEIGHT, self.details.sizeHint().height())
 
         # add size of toparea and 2 times the MARGIN (top and bottom)
         height += self.toparea.sizeHint().height() + 2
