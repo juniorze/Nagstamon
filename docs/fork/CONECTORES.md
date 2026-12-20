@@ -110,5 +110,18 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Escrita:** só iniciar e cancelar jobs da lista permitida, depois de uma aprovação.
 - **Limites:** um início é enviado uma vez; sem resposta, o estado fica desconhecido e precisa ser visto no Rundeck ou no AWX.
 
+## Jira Cloud (chamados)
+- **Estado:** testado só com respostas simuladas; passa na suíte de contrato de ITSM.
+- **Leitura:** `GET /rest/api/3/issue/{key}?fields=...`, `GET /rest/api/3/search/jql` (procura a marca por `labels`) e `GET /rest/api/3/myself` no botão de teste.
+- **Escrita:** `POST /rest/api/3/issue` e `POST /rest/api/3/issue/{key}/comment`, só depois de confirmar, pelas escritas confirmadas.
+- **Autenticação:** Basic com o e-mail da conta e um token de API, no keyring.
+- **Limites:** sem transições; o atraso do índice de busca pode deixar uma escrita *unknown* até a próxima verificação.
+
+## Microsoft Teams (canal)
+- **Estado:** testado só com receptor simulado.
+- **Escrita:** `POST` no endereço do fluxo do Workflows com um cartão adaptável 1.2, até 28 KB.
+- **Autenticação:** a chave está no endereço, guardado no keyring.
+- **Limites:** sem resposta de comando; throttling tratado pelo código e pelo texto da resposta.
+
 ## Revisão
 Ao mudar um conector: atualizar a seção dele, rodar `tests/test_connector_contracts.py` e registrar versões só depois de conferidas.

@@ -24,6 +24,7 @@ Panel with everything which is already known about the alert selected last
 import time
 
 from Nagstamon import cmdb
+from Nagstamon.ticket_links import get_links
 from Nagstamon.catalog import load
 from Nagstamon.config import conf
 from Nagstamon.deploys import describe as describe_deploy, get_deploys
@@ -82,7 +83,7 @@ class DetailsPanel(QWidget):
     never asks the monitor and never takes the focus by itself
     """
     VALUES = ('Monitor', 'Source', 'Duration', 'Last check', 'Attempt', 'Occurrences', 'Priority', 'Stage', 'Responsible',
-              'Customer', 'System', 'Tags', 'Triage', 'CMDB', 'Flags', 'Comment')
+              'Customer', 'System', 'Tags', 'Triage', 'CMDB', 'Tickets', 'Flags', 'Comment')
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -221,6 +222,12 @@ class DetailsPanel(QWidget):
             self.values['CMDB'].setText(cmdb.describe(*cache.find(row[column['host']]), age=cache.age()))
         self.values['CMDB'].setVisible(known)
         self.form.labelForField(self.values['CMDB']).setVisible(known)
+        # B-072 issues linked to this alert
+        tickets = get_links(conf.configdir).describe((self.table.server.name, row[column['host']],
+                                                      row[column['service']]))
+        self.values['Tickets'].setText(tickets)
+        self.values['Tickets'].setVisible(bool(tickets))
+        self.form.labelForField(self.values['Tickets']).setVisible(bool(tickets))
         # keep the position while reading
         message = row[column['status_information']]
         if message != self.message.toPlainText():

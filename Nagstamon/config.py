@@ -97,6 +97,12 @@ CONFIG_STRINGS = ['custom_browser',
                   'telegram_chat_ids',
                   'webhook_url',
                   'webhook_secret',
+                  'teams_url',
+                  'jira_url',
+                  'jira_email',
+                  'jira_token',
+                  'jira_project',
+                  'jira_issue_type',
                   'inbound_secret',
                   'dashboard_token',
                   'cmdb_url',
@@ -401,6 +407,15 @@ class Config:
         self.webhook_enabled = False
         self.webhook_url = ''
         self.webhook_secret = ''
+        # B-075 cards in a channel of Teams by a flow of Workflows, the address contains its key
+        self.teams_enabled = False
+        self.teams_url = ''
+        # B-072 issues of Jira Cloud, created by hand from an alert
+        self.jira_url = ''
+        self.jira_email = ''
+        self.jira_token = ''
+        self.jira_project = ''
+        self.jira_issue_type = 'Task'
         # also acknowledgements and downtimes
         self.webhook_details = True
         # messages of the bot and the webhook: how long they are worth to be sent, seconds in which they are grouped
@@ -929,8 +944,8 @@ class Config:
             self.remove_unused_keyring_accounts()
 
     # single options which are kept like passwords, their names are the accounts in the keyring
-    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'inbound_secret', 'dashboard_token',
-               'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token')
+    SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'teams_url', 'inbound_secret', 'dashboard_token',
+               'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token', 'jira_token')
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)

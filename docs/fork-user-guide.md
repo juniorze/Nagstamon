@@ -331,6 +331,22 @@ A parameter can be a `text`, a `number`, or `yes/no`.
 
 A `job` step starts a job of Rundeck (`rundeck:<id>`) or a job template of AWX (`awx:<id>`). It has to be in **Allowed jobs** under **Settings → Integrations**, with the address and a token. The job gets the parameters of the runbook and `monitor`, `host`, `service` and `status`. If the answer of Rundeck or AWX is lost, the job may run: it is shown as unknown and never started again.
 
+## Create issues in Jira
+
+Under **Settings → Integrations → Jira** give the address of your Jira Cloud (`https://yours.atlassian.net`), the e-mail of the account, an API token of it, the key of the project and the type of issue. **Check login** tries it.
+
+**Jira...** in the menu of an alert shows the issues linked to it and offers:
+
+- **Create issue...** with a title and a text already filled in, which you can change. Known password and token patterns are masked. It asks before anything is created and warns if the alert has an issue already. If the answer of Jira gets lost, Nagstamon looks for the issue before it would ever create it again.
+- **Link** an issue which exists already, by its key.
+- **Add comment...** to a linked issue.
+
+Linked issues stay known after the alert is over and are shown in the details as **Tickets**. Resolving and closing stay in Jira.
+
+## Post alerts into Microsoft Teams
+
+In a channel of Teams, create a flow with **Workflows** that starts with *When a Teams webhook request is received* and posts into the channel. Copy its address into **Settings → Integrations → Microsoft Teams** and switch it on; **Send test card** tries it. The same changes as for the webhook are posted as cards, without acknowledgements and downtimes. The address contains its key, so it is kept like a password. Addresses of the old Office 365 connectors are refused, because Microsoft retired them.
+
 ## Show the CMDB in the details
 
 Under **Settings → Integrations → CMDB (GLPI)** give the address of the API of GLPI (`https://glpi/apirest.php`) and the API token of a user who may only read. Once an hour Nagstamon reads the computers, in the background, and the details of an alert show serial, state, location and the technical responsibles of the host with the same name. If GLPI can not be reached, what was read before stays, and after a day it is shown as **OLD DATA**.

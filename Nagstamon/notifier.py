@@ -38,6 +38,7 @@ from Nagstamon.oncall import Escalation, get_oncall, WATCH_SECONDS
 from Nagstamon.priority import decide, load_rules, PRIORITIES
 from Nagstamon.status_files import iso
 from Nagstamon.telegram_bot import alert_states, get_telegram_targets
+from Nagstamon import teams
 from Nagstamon.webhook import find_problem, get_target, SCHEMA, WebhookSender
 
 # their messages do not wait for others
@@ -74,6 +75,14 @@ def is_webhook_on(conf):
     return conf.webhook_enabled is True and not find_problem(conf.webhook_url)
 
 
+def is_teams_on(conf):
+    return getattr(conf, 'teams_enabled', False) is True and not teams.find_problem(getattr(conf, 'teams_url', ''))
+
+
+def get_monitor_links(conf):
+    return {name: str(getattr(server, 'monitor_url', '') or '') for name, server in getattr(conf, 'servers', {}).items()}
+
+
 def get_reminded_chats(conf):
     return get_telegram_targets(conf) if load_reminders(conf.reminder_rules) else []
 
@@ -97,7 +106,7 @@ def apply_webhook(conf=None, queue=None):
     wanted = is_webhook_on(conf)
     queue = queue or get_deliveries(conf.configdir)
     configure(queue, conf)
-    if not wanted and not get_reminded_chats(conf) and not is_escalating(conf):
+    if not wanted and not is_teams_on(conf) and not get_reminded_chats(conf) and not is_escalating(conf):
         # later everything is new again, but nobody wants to be told about it
         queue.known = {}
         queue.forget_known()
@@ -105,6 +114,11 @@ def apply_webhook(conf=None, queue=None):
     queue.drop_others('webhook', {get_target(conf.webhook_url)} if wanted else ())
     if wanted:
         queue.start('webhook', WebhookSender(conf.webhook_url, conf.webhook_secret))
+    # B-075 the same changes as cards in a channel of Teams
+    queue.end('teams')
+    queue.drop_others('teams', {teams.get_target(conf.teams_url)} if is_teams_on(conf) else ())
+    if is_teams_on(conf):
+        queue.start('teams', teams.TeamsSender(conf.teams_url, get_monitor_links(conf)))
 
 
 # --- collections
@@ -193,9 +207,10 @@ def observe(monitor, hosts, conf, queue=None):
     a collection has succeeded
     """
     webhook = is_webhook_on(conf)
+    channel = is_teams_on(conf)
     chats = get_reminded_chats(conf)
     escalation = Escalation(conf, 0)
-    if not webhook and not chats and not escalation.active:
+    if not webhook and not channel and not chats and not escalation.active:
         return
     queue = queue or get_deliveries(conf.configdir)
     configure(queue, conf)
@@ -215,6 +230,13 @@ def observe(monitor, hosts, conf, queue=None):
              'urgent': event['event'] in ('opened', 'status', 'reminder') and
              (event['priority'] == 'P1' if storm else event['status'] in URGENT_STATES),
              'payload': event} for event in wanted], state)
+        state = None
+    if channel:
+        queue.add('teams', teams.get_target(conf.teams_url), [
+            {'id': event['id'], 'summary': f'{event["event"]}: {describe(event)}',
+             'urgent': event['event'] in ('opened', 'status', 'reminder') and
+             (event['priority'] == 'P1' if storm else event['status'] in URGENT_STATES),
+             'payload': event} for event in events if event['event'] not in DETAILS], state)
         state = None
     for chat in chats:
         queue.add('telegram', chat, [

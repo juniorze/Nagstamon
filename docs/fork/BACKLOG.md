@@ -1234,7 +1234,7 @@ Fase 6B · P2 · L · IMPLEMENTADO
 ## Fase 6C — ITSM e canais
 
 ### B-072 — Jira
-Fase 6C · P1 · L · PROPOSTO
+Fase 6C · P1 · L · IMPLEMENTADO
 - **Problema:** abrir chamado exige copiar dados.
 - **Comportamento esperado:** vincular ou criar manualmente, com campos mapeados, prévia e autorização.
 - **Limites:** Cloud primeiro; Data Center só como contrato; payload mínimo.
@@ -1244,14 +1244,14 @@ Fase 6C · P1 · L · PROPOSTO
 - **Risco de regressão:** médio; chamado duplicado.
 - **Aceite:** nada é criado sem confirmação; ID e link persistem; duplicata é detectada.
 - **Testes futuros:** API simulada com sucesso, permissão negada e resposta perdida.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** decisão do dono: Jira Cloud com token de API. `Nagstamon/itsm_jira.py` é o primeiro adaptador real do contrato do B-140: lê, procura, cria e comenta pela REST v3, com e-mail e token no keyring. Não faz transições, porque os workflows mudam em cada projeto. Toda escrita passa pelo B-142: a marca vai como *label*, então uma resposta perdida é achada por JQL e nunca vira uma segunda issue. *Jira...* no menu do alerta (`qui/dialogs/jira_ticket.py`) traz título e texto prontos e sem segredos, para editar. **Create issue...** pede confirmação e avisa se o alerta já tem chamado. **Link** vincula uma issue existente depois de lê-la, e **Add comment...** comenta, também confirmado. Os vínculos ficam em `ticket_links.json`, sobrevivem ao fim do alerta e aparecem na linha *Tickets* do painel de detalhes. Passa na suíte de contrato. Testes em `tests/test_jira.py`. Conferidos na documentação oficial: login com e-mail e token, 429 com `Retry-After`, leitura, comentário e busca por `/search/jql`. **Não confirmados:** o corpo exato da criação e as chaves das categorias de estado (`new`, `indeterminate` e `done`); uma categoria desconhecida fica *unknown*. **Não executado:** Jira real.
 - **Auditoria de cobertura:** permissão por projeto; comentários e anexos fora da primeira entrega.
 - **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
 - **Extensão proposta (catálogo de chamados):** CT06: o alvo é o Jira Service Management, pela REST v3 e pela Service Desk API; transições pelo *workflow*, marca em propriedade da *issue*, nota com `public: false` ([catálogo](ITSM-CATALOGO.md#jira-service-management-b-072)).
 - **Origem:** B30 · Estudo: RM14
 
 ### B-075 — Microsoft Teams
-Fase 6C · P1 · M · PROPOSTO
+Fase 6C · P1 · M · IMPLEMENTADO
 - **Problema:** equipes que usam Teams não recebem alertas.
 - **Comportamento esperado:** cartões com estado e link por mecanismo suportado pelo tenant.
 - **Limites:** não usar conector descontinuado; licença e dono do fluxo A VERIFICAR.
@@ -1261,7 +1261,7 @@ Fase 6C · P1 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** 429 e falha tratados; mensagem sanitizada.
 - **Testes futuros:** receptor local simulado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** decisão do dono: fluxo do Workflows. `Nagstamon/teams.py` envia as mesmas mudanças do webhook, sem reconhecimentos e downtimes, como um cartão adaptável 1.2 com estado, prioridade, monitor e botão para abrir o monitor. Usa a fila de entregas, com repetição, agrupamento e limite de validade. Throttling é tratado também quando vem só no texto da resposta, como a Microsoft documenta. Cada mensagem fica abaixo de 28 KB, e o texto do alerta passa pelo mascaramento de segredos. O endereço do fluxo contém a chave: fica no keyring e nunca aparece. Endereços do conector Office 365 aposentado são recusados com explicação. Ligação, endereço e *Send test card* ficam em *Integrations*, e o estado aparece na saúde das integrações. Testes em `tests/test_teams.py`. **Não executado:** canal real do Teams.
 - **Origem:** B61 · Estudo: RM16
 
 ### B-073 — ServiceNow

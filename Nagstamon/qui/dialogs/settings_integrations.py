@@ -466,6 +466,8 @@ class IntegrationSettings:
         box.addWidget(telegram)
         box.addWidget(self.create_webhook())
         box.addWidget(self.create_inbound())
+        box.addWidget(self.create_teams())
+        box.addWidget(self.create_jira())
         box.addWidget(self.create_cmdb())
         box.addWidget(self.create_jobs())
         # in front of the empty space at the end
@@ -583,6 +585,10 @@ class IntegrationSettings:
         self.inbound_port.setValue(inbound.get_port(conf.inbound_port))
         self.inbound_secret.setText(str(conf.inbound_secret or ''))
         self.cmdb_enabled.setChecked(conf.cmdb_enabled is True)
+        self.teams_enabled.setChecked(conf.teams_enabled is True)
+        for option in ('jira_url', 'jira_email', 'jira_token', 'jira_project', 'jira_issue_type'):
+            getattr(self, option).setText(str(getattr(conf, option) or ''))
+        self.teams_url.setText(str(conf.teams_url or ''))
         self.cmdb_url.setText(str(conf.cmdb_url or ''))
         self.cmdb_app_token.setText(str(conf.cmdb_app_token or ''))
         self.cmdb_user_token.setText(str(conf.cmdb_user_token or ''))
@@ -767,6 +773,63 @@ class IntegrationSettings:
         form.addRow('Secret for events:', row)
         form.addRow(self.inbound_state)
         return group
+
+    def create_jira(self):
+        group = QGroupBox('Jira:')
+        form = QFormLayout(group)
+        self.jira_url = QLineEdit()
+        self.jira_url.setPlaceholderText('https://yours.atlassian.net')
+        self.jira_email = QLineEdit()
+        self.jira_email.setPlaceholderText('e-mail of the Atlassian account')
+        self.jira_token = QLineEdit()
+        self.jira_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.jira_token.setPlaceholderText('API token of this account')
+        self.jira_project = QLineEdit()
+        self.jira_project.setPlaceholderText('key of the project, e.g. OPS')
+        self.jira_issue_type = QLineEdit()
+        self.jira_issue_type.setPlaceholderText('Task')
+        check = QPushButton('Check login')
+        check.clicked.connect(self.check_jira)
+        for title, field in (('Address:', self.jira_url), ('E-mail:', self.jira_email), ('API token:', self.jira_token),
+                             ('Project:', self.jira_project), ('Type of issue:', self.jira_issue_type)):
+            form.addRow(title, field)
+        form.addRow(check)
+        group.setToolTip('Issues are only created from the menu of an alert, Jira..., after a confirmation.')
+        return group
+
+    def check_jira(self):
+        from types import SimpleNamespace
+        from Nagstamon import jira_tickets
+        from Nagstamon.itsm import ItsmError
+        values = SimpleNamespace(jira_url=self.jira_url.text().strip(), jira_email=self.jira_email.text().strip(),
+                                 jira_token=self.jira_token.text(), jira_project=self.jira_project.text().strip(),
+                                 jira_issue_type=self.jira_issue_type.text().strip())
+        try:
+            text = jira_tickets.get_adapter(values).check()
+        except ItsmError as error:
+            text = f'This did not work: {error}'
+        QMessageBox.information(self.window, 'Jira', text)
+
+    def create_teams(self):
+        group = QGroupBox('Microsoft Teams:')
+        form = QFormLayout(group)
+        self.teams_enabled = QCheckBox('Post every change of an alert as a card into a channel')
+        self.teams_enabled.setToolTip('Needs a flow of Workflows in Teams, "When a Teams webhook request is received". '
+                                      'Names of hosts and services and the messages leave this computer.')
+        self.teams_url = QLineEdit()
+        self.teams_url.setEchoMode(QLineEdit.EchoMode.Password)
+        self.teams_url.setPlaceholderText('address of the flow, it contains its key')
+        self.teams_test = QPushButton('Send test card')
+        self.teams_test.clicked.connect(self.test_teams)
+        form.addRow(self.teams_enabled)
+        form.addRow('Address:', self.teams_url)
+        form.addRow(self.teams_test)
+        return group
+
+    def test_teams(self):
+        from Nagstamon import notifier, teams
+        error = teams.send_test(self.teams_url.text().strip(), notifier.get_monitor_links(conf))
+        QMessageBox.information(self.window, 'Microsoft Teams', error or 'Sent, look into the channel.')
 
     def create_cmdb(self):
         group = QGroupBox('CMDB (GLPI):')
@@ -1017,6 +1080,11 @@ class IntegrationSettings:
         conf.inbound_port = self.inbound_port.value()
         conf.inbound_secret = self.inbound_secret.text()
         conf.cmdb_enabled = self.cmdb_enabled.isChecked()
+        conf.teams_enabled = self.teams_enabled.isChecked()
+        for option in ('jira_url', 'jira_email', 'jira_project', 'jira_issue_type'):
+            setattr(conf, option, getattr(self, option).text().strip())
+        conf.jira_token = self.jira_token.text()
+        conf.teams_url = self.teams_url.text().strip()
         conf.cmdb_url = self.cmdb_url.text().strip()
         conf.cmdb_app_token = self.cmdb_app_token.text()
         conf.cmdb_user_token = self.cmdb_user_token.text()

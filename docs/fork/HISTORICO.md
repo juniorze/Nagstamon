@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-20
 
+- **Jira e Teams (6C: B-072 e B-075), autorizado pelo dono:**
+  - **Jira:** *Jira...* no menu do alerta cria uma issue com título e texto prontos, vincula uma existente e comenta, sempre com confirmação. Uma resposta perdida nunca cria uma segunda issue, e o vínculo aparece no painel de detalhes.
+  - **Teams:** cada mudança de alerta vira um cartão no canal, pelo fluxo do Workflows, com a mesma fila do webhook.
+  - **Validação:** suíte completa com 1759 aprovados e 1 pulado (sem os 3 testes de tempo da bateria), mais a janela do Jira aberta de verdade, sem configuração, sem poder escrever; desktop aberto com pasta descartável. Não executados: Jira e Teams reais.
+
 - **Dynatrace, CMDB e jobs (6A: B-012; 7C: B-092; 8B: B-114), autorizado pelo dono; fecha o 6A, o 7C e o 8B:**
   - **Dynatrace:** *Close in Dynatrace...* fecha o problema, com mensagem e segunda confirmação.
   - **CMDB:** o GLPI é lido de hora em hora, só leitura, e o painel de detalhes mostra serial, estado, local e responsáveis, com o dado velho marcado.

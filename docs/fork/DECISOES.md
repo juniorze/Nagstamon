@@ -306,6 +306,13 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D43 — Jira e Teams (2026-12-20)
+- **Decisões do dono:** Jira Cloud com e-mail e token de API; Teams por fluxo do Workflows, já que o conector Office 365 foi aposentado.
+- **Consequências:**
+  - no Jira, só criar, vincular e comentar, sempre pela mão de alguém, com confirmação, e pelas escritas confirmadas do B-142, com a marca como *label*;
+  - resolver e fechar ficam no Jira, porque os workflows variam por projeto;
+  - no Teams, o mesmo caminho do webhook, com a fila de entregas e o endereço guardado como segredo.
+
 ## D42 — CMDB e jobs externos (2026-12-20)
 - **Contexto:** o B-092 pede dados de ativos, e o B-114, delegar jobs a ferramentas corporativas.
 - **Decisões do dono:** a CMDB é o GLPI, e os jobs entram como passo de runbook.

@@ -225,6 +225,7 @@ def watch_services():
     folder = conf.configdir
     queue = deliveries.get_deliveries(folder, create=False)
     tracker.register('Webhook', 'channel', enabled=bool(conf.webhook_enabled and conf.webhook_url))
+    tracker.register('Teams', 'channel', enabled=bool(conf.teams_enabled is True and conf.teams_url))
     tracker.register('Telegram', 'channel', enabled=bool(conf.telegram_enabled and conf.telegram_bot_token))
     tracker.register('Delivery queue', 'storage', enabled=queue is not None, probe=lambda: getattr(
         deliveries.get_deliveries(folder, create=False), 'problem', ''))

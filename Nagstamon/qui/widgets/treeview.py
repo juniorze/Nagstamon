@@ -1054,6 +1054,7 @@ class TreeView(QTreeView):
                    ('comments', 'Comments', self.action_comments, self.server.HAS_COMMENTS and count == 1),
                    ('history', 'History', self.action_history, count == 1),
                    ('metrics', 'Metrics...', self.action_metrics, count == 1),
+                   ('jira', 'Jira...', self.action_jira, count == 1),
                    ('close', 'Close in Dynatrace...', self.action_close,
                     count == 1 and hasattr(self.server, 'close_problem')),
                    ('recheck', 'Recheck', self.action_recheck, 'Recheck' in offered),
@@ -1205,6 +1206,26 @@ class TreeView(QTreeView):
         server, author = self.server, self.server.username or 'Nagstamon'
         threading.Thread(target=lambda: self.worker.change_label_status.emit(
             server.close_problem(host, service, message, author), ''), daemon=True, name='close-problem').start()
+
+    def action_jira(self):
+        """
+        B-072 issues of the selected alert - nothing is written before a button is pressed and confirmed
+        """
+        from Nagstamon.diagnostics import find_alert, Unavailable
+        from Nagstamon.qui.dialogs.jira_ticket import JiraWindow
+        from Nagstamon.servers import servers
+        row = next((index.row() for index in self.selectedIndexes()), None)
+        if row is None:
+            return
+        host, service = self.model().get_alert(row)
+        try:
+            item = find_alert(servers, (self.server.name, host, service))[1]
+        except Unavailable:
+            item = None
+        window = JiraWindow(self.server, host, service, item, parent=self)
+        self.jira_windows = [*getattr(self, 'jira_windows', []), window]
+        window.window.destroyed.connect(lambda *_: self.jira_windows.remove(window))
+        window.show()
 
     def action_metrics(self):
         """

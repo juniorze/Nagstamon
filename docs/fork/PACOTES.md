@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6A, 6B, 7A, 7B, 7C, 8A, 8B, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6F (B-140, B-142 e B-157), 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6A, 6B, 7A, 7B, 7C, 8A, 8B, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6C (B-072 e B-075), 6F (B-140, B-142 e B-157), 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -291,6 +291,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** chamado duplicado; desligar a integração mantém os vínculos.
 - **Cenários de teste:** API simulada, permissão negada, 429 e resposta perdida.
 - **Resultado demonstrável:** chamado criado uma vez, com vínculo preservado.
+- **Autorização:** em 2026-12-20 o dono autorizou B-072 e B-075. Escolheu o Jira Cloud com token de API e o Teams por fluxo do Workflows. Os dois foram implementados; o restante do 6C não está autorizado.
 
 ### 6D — Autenticação corporativa
 - **Objetivo:** SSO e certificado de cliente por conector.

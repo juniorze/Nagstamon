@@ -70,7 +70,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B27 | B-058 Exportação CSV, JSON e PDF | 5C | IMPLEMENTADO |  |
 | B28 | B-059 Disponibilidade por serviço | 5C | IMPLEMENTADO |  |
 | B29 | B-062 Indicadores de automação | 8B | IMPLEMENTADO | depende do histórico de execução |
-| B30 | B-072 Jira | 6C | PROPOSTO |  |
+| B30 | B-072 Jira | 6C | IMPLEMENTADO | Jira Cloud, token de API |
 | B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
 | B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
 | B33 | B-100 Escalonamento N1, N2 e N3 | 8D | IMPLEMENTADO |  |
@@ -101,7 +101,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B58 | B-117 Base de conhecimento local (RAG) | 9A | PROPOSTO | T31 detalha a curadoria |
 | B59 | B-118 Sugestão de tratativa | 9B | PROPOSTO |  |
 | B60 | B-119 Análise preventiva | 9D | PROPOSTO |  |
-| B61 | B-075 Microsoft Teams | 6C | PROPOSTO |  |
+| B61 | B-075 Microsoft Teams | 6C | IMPLEMENTADO | fluxo do Workflows |
 | B62 | B-076 Slack | 6C | PROPOSTO |  |
 | B63 | B-077 E-mail | 6C | PROPOSTO |  |
 | B64 | B-067 Renotificação de não atendidos | 6B | IMPLEMENTADO |  |
