@@ -1,0 +1,155 @@
+# encoding: utf-8
+
+# Nagstamon - Nagios status monitor for your desktop
+# Copyright (C) 2008-2026 Henri Wahl <henri@nagstamon.de> et al.
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program; if not, write to the Free Software
+# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
+
+"""
+B-143 tickets opened by a policy, B-144 resolution only proposed - nothing of it with doubtful data
+"""
+
+from types import SimpleNamespace
+
+import pytest
+
+from Nagstamon.auto_tickets import AutoTickets
+from Nagstamon.itsm import TicketRef
+from Nagstamon.ticket_links import TicketLinks
+from Nagstamon.objects import GenericHost, GenericService
+
+
+def hosts(*problems):
+    found = {}
+    for host_name, service_name, status, *flags in problems:
+        host = found.setdefault(host_name, GenericHost())
+        host.name, host.status = host_name, host.status or 'UP'
+        service = GenericService()
+        service.host, service.name, service.status = host_name, service_name, status
+        for flag in flags:
+            setattr(service, flag, True)
+        host.services[service_name] = service
+    return found
+
+
+class Clock:
+    now = 100000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def auto(tmp_path):
+    clock = Clock()
+    conf = SimpleNamespace(configdir=str(tmp_path), auto_tickets_enabled=True, auto_tickets_simulate=False,
+                           auto_tickets_system='glpi', auto_tickets_minutes='10', auto_tickets_states='CRITICAL,DOWN',
+                           auto_tickets_hourly='2', auto_resolve_enabled=True, auto_resolve_minutes='30',
+                           incidents_enabled=False, inhibit_enabled=False)
+    opened = []
+    links = TicketLinks(tmp_path, clock=clock)
+
+    def create(conf, alert, title, text, by, platform):
+        opened.append((alert, title, by, platform))
+        ref = TicketRef(platform, 'lab', str(len(opened)))
+        links.add(alert, ref, f'https://lab/{len(opened)}', by)
+        return SimpleNamespace(ok=True, ticket=ref, state='confirmed', error=None)
+    machine = AutoTickets(tmp_path, clock=clock, create=create, links=links, run=lambda work: work())
+    return machine, conf, clock, opened, links
+
+
+def step(machine, conf, clock, minutes, problems, healthy=True):
+    clock.now += minutes * 60
+    return machine.observe('m', problems, conf, healthy)
+
+
+def test_old_alerts_are_left_and_new_ones_need_time(auto):
+    machine, conf, clock, opened, _ = auto
+    step(machine, conf, clock, 0, hosts(('web1', 'HTTP', 'CRITICAL')))
+    step(machine, conf, clock, 1, hosts(('web1', 'HTTP', 'CRITICAL'), ('db1', 'Disk', 'CRITICAL'),
+                                       ('db1', 'Load', 'WARNING')))
+    step(machine, conf, clock, 9, hosts(('web1', 'HTTP', 'CRITICAL'), ('db1', 'Disk', 'CRITICAL')))
+    assert opened == []
+    decisions = step(machine, conf, clock, 1, hosts(('web1', 'HTTP', 'CRITICAL'), ('db1', 'Disk', 'CRITICAL')))
+    assert [alert for alert, *_ in opened] == [('m', 'db1', 'Disk')]
+    assert opened[0][2] == 'automatic' and 'CRITICAL' in opened[0][1]
+    assert any('existed when' in decision['reason'] for decision in decisions)
+    # never a second one while it is linked
+    step(machine, conf, clock, 20, hosts(('web1', 'HTTP', 'CRITICAL'), ('db1', 'Disk', 'CRITICAL')))
+    assert len(opened) == 1
+
+
+@pytest.mark.parametrize('flag', ['acknowledged', 'scheduled_downtime', 'flapping'])
+def test_handled_alerts_get_none(auto, flag):
+    machine, conf, clock, opened, _ = auto
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL', flag)))
+    step(machine, conf, clock, 20, hosts(('db1', 'Disk', 'CRITICAL', flag)))
+    assert opened == []
+
+
+def test_doubtful_data_stops_everything(auto):
+    machine, conf, clock, opened, _ = auto
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    step(machine, conf, clock, 20, hosts(('db1', 'Disk', 'CRITICAL')), healthy=False)
+    assert opened == []
+
+
+def test_simulation_only_tells_and_the_hourly_limit_holds(auto):
+    machine, conf, clock, opened, _ = auto
+    conf.auto_tickets_simulate = True
+    step(machine, conf, clock, 0, {})
+    problems = hosts(*[(f'db{number}', 'Disk', 'CRITICAL') for number in range(4)])
+    step(machine, conf, clock, 1, problems)
+    step(machine, conf, clock, 11, problems)
+    assert opened == [] and len(machine.preview()) == 2
+    assert machine.limited
+    conf.auto_tickets_simulate = False
+    step(machine, conf, clock, 1, problems)
+    assert opened == []
+    step(machine, conf, clock, 60, problems)
+    assert len(opened) == 2
+    step(machine, conf, clock, 60, problems)
+    # the ones of the simulation get theirs too
+    assert sorted(alert[1] for alert, *_ in opened) == ['db0', 'db1', 'db2', 'db3']
+
+
+def test_off_does_nothing(auto):
+    machine, conf, clock, opened, _ = auto
+    conf.auto_tickets_enabled = False
+    conf.auto_resolve_enabled = False
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    assert step(machine, conf, clock, 20, hosts(('db1', 'Disk', 'CRITICAL'))) == [] and opened == []
+
+
+def test_resolution_is_only_proposed_after_valid_ok_time(auto):
+    machine, conf, clock, opened, links = auto
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'ana')
+    key = 'glpi:lab:7'
+    step(machine, conf, clock, 0, hosts(('db1', 'Disk', 'CRITICAL')))
+    step(machine, conf, clock, 1, {})
+    step(machine, conf, clock, 20, {})
+    # stale collections do not count
+    step(machine, conf, clock, 60, {}, healthy=False)
+    step(machine, conf, clock, 1, {})
+    assert machine.ready(key) == ''
+    step(machine, conf, clock, 10, {})
+    assert 'OK for 30 min' in machine.ready(key)
+    # it comes back: nothing proposed anymore
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'WARNING')))
+    assert machine.ready(key) == ''
+    assert opened == []

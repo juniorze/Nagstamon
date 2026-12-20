@@ -71,8 +71,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B28 | B-059 Disponibilidade por serviço | 5C | IMPLEMENTADO |  |
 | B29 | B-062 Indicadores de automação | 8B | IMPLEMENTADO | depende do histórico de execução |
 | B30 | B-072 Jira | 6C | IMPLEMENTADO | Jira Cloud, token de API |
-| B31 | B-073 ServiceNow | 6C | PROPOSTO |  |
-| B32 | B-074 Sincronização com ITSM | 6C | PROPOSTO |  |
+| B31 | B-073 ServiceNow | 6C | IMPLEMENTADO | sem resolver |
+| B32 | B-074 Sincronização com ITSM | 6C | PARCIAL | só leitura do estado |
 | B33 | B-100 Escalonamento N1, N2 e N3 | 8D | IMPLEMENTADO |  |
 | B34 | B-101 Plantão | 8D | IMPLEMENTADO |  |
 | B35 | B-102 Passagem de turno | 8C | IMPLEMENTADO |  |
@@ -102,8 +102,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B59 | B-118 Sugestão de tratativa | 9B | PROPOSTO |  |
 | B60 | B-119 Análise preventiva | 9D | PROPOSTO |  |
 | B61 | B-075 Microsoft Teams | 6C | IMPLEMENTADO | fluxo do Workflows |
-| B62 | B-076 Slack | 6C | PROPOSTO |  |
-| B63 | B-077 E-mail | 6C | PROPOSTO |  |
+| B62 | B-076 Slack | 6C | IMPLEMENTADO | app com token de bot |
+| B63 | B-077 E-mail | 6C | IMPLEMENTADO | SMTP ou Graph, à escolha |
 | B64 | B-067 Renotificação de não atendidos | 6B | IMPLEMENTADO |  |
 | B65 | B-068 Agrupamento de notificações | 6B | IMPLEMENTADO |  |
 | B66 | B-066 Fila persistente de notificações | 6B | IMPLEMENTADO |  |

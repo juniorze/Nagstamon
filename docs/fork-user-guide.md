@@ -331,21 +331,43 @@ A parameter can be a `text`, a `number`, or `yes/no`.
 
 A `job` step starts a job of Rundeck (`rundeck:<id>`) or a job template of AWX (`awx:<id>`). It has to be in **Allowed jobs** under **Settings → Integrations**, with the address and a token. The job gets the parameters of the runbook and `monitor`, `host`, `service` and `status`. If the answer of Rundeck or AWX is lost, the job may run: it is shown as unknown and never started again.
 
-## Create issues in Jira
+## Tickets in Jira, GLPI or ServiceNow
 
-Under **Settings → Integrations → Jira** give the address of your Jira Cloud (`https://yours.atlassian.net`), the e-mail of the account, an API token of it, the key of the project and the type of issue. **Check login** tries it.
+Under **Settings → Integrations** set up one or more systems, each with **Check login**:
 
-**Jira...** in the menu of an alert shows the issues linked to it and offers:
+- **Jira:** the address of your Jira Cloud (`https://yours.atlassian.net`), the e-mail of the account, an API token of it, the key of the project and the type of issue.
+- **GLPI (tickets):** the address of the API (`https://glpi/apirest.php`), the App-Token and the token of a user who may create tickets; entity, category and group are optional. These are not the tokens of the CMDB, which only reads.
+- **ServiceNow:** the address of the instance, a user of the integration with rights only on incidents, its password and optionally the sys_id of the assignment group.
 
-- **Create issue...** with a title and a text already filled in, which you can change. Known password and token patterns are masked. It asks before anything is created and warns if the alert has an issue already. If the answer of Jira gets lost, Nagstamon looks for the issue before it would ever create it again.
-- **Link** an issue which exists already, by its key.
-- **Add comment...** to a linked issue.
+**Tickets...** in the menu of an alert shows the tickets linked to it, with their state, and offers, in the system you choose:
 
-Linked issues stay known after the alert is over and are shown in the details as **Tickets**. Resolving and closing stay in Jira.
+- **Create ticket...** with a title and a text already filled in, which you can change. Known password and token patterns are masked. It asks before anything is created and warns if the alert has a ticket already. If the answer gets lost, Nagstamon looks for the ticket before it would ever create it again.
+- **Link** a ticket which exists already, by its key or number.
+- **Add comment...** to a linked ticket. In GLPI it is private, in ServiceNow a work note.
+- **Resolve ticket...**, only for GLPI, after you confirm it.
+
+Linked tickets stay known after the alert is over. Every 5 minutes their state is read again and shown in the details as **Tickets**; if reading fails, the last state stays and the kind of failure is shown. Nagstamon never closes an alert because of a ticket.
+
+### Automatic tickets
+
+**Settings → Integrations → Automatic tickets** is off. Switched on, it first only simulates: **Show simulation** tells what it would have opened. It opens a ticket only for the states of the list which last at least the given minutes, and at most so many per hour. Never for acknowledged alerts, alerts in downtime, flapping ones, ones waiting for a known cause, ones with a ticket already, or ones which were there when the rules saw the monitor the first time; never while the monitor fails or its data is old.
+
+**Propose to resolve** shows *Ready to resolve* in **Tickets...** once the alert was OK long enough, counting only valid collections. Nagstamon never resolves by itself: somebody has to click and confirm.
 
 ## Post alerts into Microsoft Teams
 
 In a channel of Teams, create a flow with **Workflows** that starts with *When a Teams webhook request is received* and posts into the channel. Copy its address into **Settings → Integrations → Microsoft Teams** and switch it on; **Send test card** tries it. The same changes as for the webhook are posted as cards, without acknowledgements and downtimes. The address contains its key, so it is kept like a password. Addresses of the old Office 365 connectors are refused, because Microsoft retired them.
+
+## Post alerts into Slack or by e-mail
+
+**Slack:** create a Slack app with the scope `chat:write`, install it, invite it into the channels and put its bot token (`xoxb-...`) and the ids of the channels (like `C012AB3CD`) into **Settings → Integrations → Slack**. Changes come as one message per group, which gets longer while the group lasts. **Send test message** tries it.
+
+**E-mail:** under **Settings → Integrations → E-mail** choose the way:
+
+- **SMTP with TLS:** server, port, STARTTLS or TLS from the start, user and password. Mail is never sent without TLS.
+- **Microsoft Graph:** an app in Entra ID with the application permission *Mail.Send*, its tenant, id and client secret, and the mailbox which sends as **Sender**.
+
+Only the **Recipients** of the list get mail, one per group of changes. **Send test e-mail** tries it. Passwords, tokens and secrets are kept in the keyring.
 
 ## Show the CMDB in the details
 

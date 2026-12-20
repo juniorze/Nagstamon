@@ -4,7 +4,7 @@ Este fork deriva de [HenriWahl/Nagstamon](https://github.com/HenriWahl/Nagstamon
 Vale tudo do `AGENTS.md` do projeto oficial, mais as regras abaixo, que têm prioridade quando houver conflito.
 
 ## Escopo
-- Monitores suportados: **Nagios**, **Zabbix**, **Zabbix (problem based)** e **Dynatrace** (experimental).
+- Monitores suportados: **Nagios**, **Zabbix**, **Zabbix (problem based)**, **Dynatrace** e **Nagios XI** (experimentais, o XI só leitura).
   Os outros tipos foram removidos; configurações antigas deles são ignoradas sem erro (`REMOVED_SERVER_TYPES`).
 - Plataforma principal: Windows 11, Python 3.14, PyQt6 + PyQt6-WebEngine.
 - Compatibilidade obrigatória com uma pasta de configuração existente (`~/.nagstamon`): nunca renomear chaves nem formatos.
@@ -69,7 +69,7 @@ Para toda implementação futura:
 ## Mapa do que é do fork
 | Área | Arquivos |
 |---|---|
-| Servidores | `Nagstamon/servers/__init__.py`, `Dynatrace.py` |
+| Servidores | `Nagstamon/servers/__init__.py`, `Dynatrace.py`, `NagiosXI.py` |
 | Automação por scripts | `Nagstamon/automation.py`, `automation_runs.py` (execuções e pausas), `qui/dialogs/automation_runs.py`, `resources/automation_rules.example.yaml`, hook no fim de `GenericServer.get_status()` |
 | Estado da fonte | `source_state`, `collect_status()` e `get_status()` em `Nagstamon/servers/Generic.py` |
 | Conexões e coleta | `Nagstamon/http_session.py` (tempo, tamanho, redirecionamento); `schedule_poll()` e `keep_failure()` em `Nagstamon/servers/Generic.py`. Toda conexão com monitor usa `MonitorSession` |
@@ -101,7 +101,7 @@ Para toda implementação futura:
 | Sistemas, clientes e incidentes | `Nagstamon/catalog.py` (clientes em `customers`), `incidents.py` (grupos, tempestade, espera pela causa), `incident_documents.py`, `qui/dialogs/systems.py`, `qui/dialogs/incidents.py`, `qui/widgets/edit_table.py` |
 | Relações dos monitores | `Nagstamon/monitor_relations.py`, `read_relations()` em `servers/Nagios.py`, `Zabbix.py` e `ZabbixProblemBased.py`, `inhibit_by_relations()` em `incidents.py` |
 | Demonstração | `nagstamon_demo.py`, `Nagstamon/demo.py` (todo bloqueio novo entra em `guard()`), `servers/Demo.py`, marca em `qui/widgets/toparea.py` |
-| Jira e Teams | `Nagstamon/itsm_jira.py` (adaptador do contrato `itsm.py`), `jira_tickets.py`, `ticket_links.py`, `qui/dialogs/jira_ticket.py`, `Nagstamon/teams.py` (remetente da fila de entregas) |
+| Chamados e canais | `Nagstamon/itsm_jira.py`, `itsm_glpi.py`, `itsm_servicenow.py` (adaptadores do contrato `itsm.py`), `tickets.py`, `ticket_links.py`, `ticket_sync.py`, `auto_tickets.py`, `qui/dialogs/ticket_window.py`; `teams.py`, `slack.py`, `mail.py` (remetentes da fila de entregas) |
 | CMDB e jobs externos | `Nagstamon/cmdb.py` (GLPI, só leitura), `Nagstamon/job_runners.py` (Rundeck e AWX, passo `job` em `runbooks.py`) |
 | Grafana e tarefa do Windows | `grafana_table()` e token de painel em `agent_api.py`, `docs/grafana/`, `tools/windows/headless-task.ps1` |
 | Métricas, sala de controle e eventos | `Nagstamon/metric_series.py`, `read_series()` nos conectores do Zabbix, `qui/widgets/metric_chart.py`; `control_room.py`, `qui/dialogs/control_room.py`; `event_stream.py` e `/v1/events` em `agent_api.py` |

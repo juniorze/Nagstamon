@@ -1265,7 +1265,7 @@ Fase 6C · P1 · M · IMPLEMENTADO
 - **Origem:** B61 · Estudo: RM16
 
 ### B-073 — ServiceNow
-Fase 6C · P2 · L · PROPOSTO
+Fase 6C · P2 · L · IMPLEMENTADO
 - **Problema:** incidentes corporativos ficam sem vínculo com o alerta.
 - **Comportamento esperado:** abrir ou vincular, ler andamento e comentários autorizados.
 - **Limites:** API, licença e campos dependem da instância; A VERIFICAR.
@@ -1275,13 +1275,13 @@ Fase 6C · P2 · L · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** permissão mínima; erro não cria duplicata.
 - **Testes futuros:** API simulada.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/itsm_servicenow.py` cria, comenta, procura e lê incidentes pela Table API, com usuário de integração e senha no keyring. A marca vai em `correlation_id`; comentário é sempre `work_notes`, interno. Estados 1, 2, 3, 6, 7 e 8 mapeados; os próprios da instância ficam *unknown*. Não resolve: a instância costuma exigir código e nota de fechamento. Na janela *Tickets...*. Passa na suíte de contrato. Testes em `tests/test_servicenow.py`. **Não confirmado:** a Table API não pôde ser lida na documentação oficial; campos usuais da tabela de incidentes. **Não executado:** ServiceNow real.
 - **Extensão proposta (benchmark):** NV08 e NV10: segue o contrato do B-140 e a escrita do B-142.
 - **Extensão proposta (catálogo de chamados):** CT07: Table API com marca em `correlation_id`, `work_notes` para nota interna e código de resolução ([catálogo](ITSM-CATALOGO.md#servicenow-b-073)).
 - **Origem:** B31 · Estudo: RM15
 
 ### B-074 — Sincronização com ITSM
-Fase 6C · P2 · L · PROPOSTO
+Fase 6C · P2 · L · PARCIAL
 - **Problema:** chamado e alerta divergem com o tempo.
 - **Comportamento esperado:** sincronizar vínculo, estado e comentários permitidos, com autoridade por campo.
 - **Limites:** ticket fechado não fecha alerta no monitor sem política.
@@ -1291,12 +1291,12 @@ Fase 6C · P2 · L · PROPOSTO
 - **Risco de regressão:** alto; laço de atualização.
 - **Aceite:** conflito e laço tratados; comentário interno não vira público.
 - **Testes futuros:** alterações simultâneas e eventos repetidos. ServiceNow entra quando B-073 existir.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/ticket_sync.py` relê os chamados vinculados a cada 5 minutos, numa thread própria depois da coleta: estado, estado nativo, responsável e mudanças, guardados em `ticket_links.json` e mostrados na linha *Tickets* do painel e na janela *Tickets...*. Falha guarda o último estado e diz o tipo (login, rede, permissão, inexistente). Só recusas do próprio chamado durante 24 h o marcam como inacessível; o vínculo fica e volta a ser lido. Fechados são lidos por mais um dia. Nunca fecha nem muda alerta. Testes em `tests/test_ticket_sync.py`. **Falta:** autoridade por campo e divergência entre os lados (NV18); comentários não são copiados de propósito, para nota interna nunca virar pública.
 - **Extensão proposta (benchmark):** NV18 e NV19: detectar chamado resolvido, encerrado, reatribuído ou alterado por outra equipe, sem laço de reabertura. Distinguir falha de autenticação, rede, permissão, indisponibilidade e ausência definitiva; só recusas repetidas e específicas do chamado, por um prazo mínimo, o marcam como inacessível, e o vínculo histórico é mantido. Chamado encerrado não encerra alerta. A parte do GLPI depende de B-141 e B-142, não do B-072, e é pré-requisito do 6G.
 - **Origem:** B32 · Estudo: RM04, RM14, RM15
 
 ### B-076 — Slack
-Fase 6C · P2 · M · PROPOSTO
+Fase 6C · P2 · M · IMPLEMENTADO
 - **Problema:** equipes que usam Slack não recebem alertas.
 - **Comportamento esperado:** envio a canais permitidos, com atualização da mensagem.
 - **Limites:** sem payload bruto.
@@ -1306,11 +1306,11 @@ Fase 6C · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** entrega idempotente; falha visível.
 - **Testes futuros:** API simulada.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/slack.py`: app com token de bot (escopo `chat:write`) no keyring e lista de canais permitidos por id. Pela fila de entregas: um grupo de mudanças vira uma mensagem, estendida com `chat.update` enquanto o grupo dura; mensagem apagada vira nova. 429 ou `ratelimited` esperam o `Retry-After`; outras recusas não são repetidas e dizem o que fazer. Textos mascarados. Botão de teste. Testes em `tests/test_slack_email.py`. **Não confirmado:** `chat.update` na documentação oficial. **Não executado:** Slack real.
 - **Origem:** B62 · Estudo: RM17
 
 ### B-077 — E-mail
-Fase 6C · P2 · M · PROPOSTO
+Fase 6C · P2 · M · IMPLEMENTADO
 - **Problema:** não há aviso por e-mail.
 - **Comportamento esperado:** SMTP com TLS ou serviço autorizado, modelos e destinatários permitidos.
 - **Limites:** conteúdo mínimo.
@@ -1320,7 +1320,7 @@ Fase 6C · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** credencial protegida; falha temporária não duplica.
 - **Testes futuros:** SMTP local simulado.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** `Nagstamon/mail.py`, escolha do usuário: SMTP com STARTTLS ou TLS direto (nunca texto aberto), usuário e senha no keyring; ou Microsoft Graph `sendMail` com app do Entra ID (permissão de aplicação Mail.Send), segredo no keyring e token reaproveitado até vencer. Só destinatários permitidos; um e-mail por grupo, pela fila de entregas, sem duplicar em falha temporária. Login recusado não é repetido e nunca mostra a senha. Botão de teste. Testes com SMTP e Graph simulados em `tests/test_slack_email.py`. **Não executado:** servidor real.
 - **Origem:** B63 · Estudo: RM03, RM09
 
 ### B-156 — Microsoft Graph
@@ -1449,7 +1449,7 @@ Fase 6F · P1 · L · IMPLEMENTADO
 - **Origem:** NV20, NV21 · Estudo: RM27
 
 ### B-141 — GLPI
-Fase 6F · P1 · L · PROPOSTO
+Fase 6F · P1 · L · IMPLEMENTADO
 - **Problema:** abrir e acompanhar chamado no GLPI exige copiar dados entre telas.
 - **Comportamento esperado:** primeiro ler e vincular chamados existentes; depois criar manualmente, com prévia, validação de campos e autorização. Entidade, categoria, grupo, responsável e prioridade mapeados por cliente. Mostra ID, link, estado, responsável, grupo, última sincronização e divergência.
 - **Limites:** só as versões do GLPI verificadas; criação manual apenas depois do B-142. Sem abertura, resolução nem fechamento automáticos (B-143, B-144). Conta de menor privilégio.
@@ -1459,7 +1459,7 @@ Fase 6F · P1 · L · PROPOSTO
 - **Risco de regressão:** baixo; desligado por padrão.
 - **Aceite:** nada é criado sem confirmação; texto do alerta é escapado; conta sem permissão gera mensagem clara; sessão expirada não é tratada como chamado inexistente; vínculo sobrevive ao reinício.
 - **Testes futuros:** GLPI simulado por versão, sessão expirada, entidade negada, campo ignorado pelo servidor e texto hostil.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/itsm_glpi.py` cria, comenta, procura, lê e resolve chamados pela API REST do GLPI, com *App-Token* e *user token* no keyring. Cada operação abre e fecha a própria sessão; sessão vencida é erro de login, nunca *chamado inexistente*. A marca vai no conteúdo e é achada pela busca, então uma resposta perdida nunca vira um segundo chamado. Acompanhamentos são privados. Entidade, categoria e grupo são opcionais. A janela *Jira...* virou *Tickets...* (`qui/dialogs/ticket_window.py`, lógica em `Nagstamon/tickets.py`), com a escolha do sistema entre os configurados. Passa na suíte de contrato. Testes em `tests/test_glpi_tickets.py`. **Não confirmados na documentação oficial:** nomes dos campos do chamado, números de estado, opção de busca 21 e o POST de acompanhamento. **Não executado:** GLPI real.
 - **APIs:** a antiga (`apirest.php`) usa token de usuário, token de aplicação e sessão. A v2 (`api.php`) usa OAuth2 e versão na URL. A documentação consultada não diz desde qual versão a v2 existe nem se está completa: escolha A VERIFICAR com a versão em uso.
 - **Atenção:** a documentação lista também o estado *Approval*; o adaptador precisa aceitar estados além dos que conhece.
 - **Extensão proposta (catálogo de chamados):** CT08: mesmo contrato dos demais sistemas do catálogo ([catálogo](ITSM-CATALOGO.md#glpi-b-141)).
@@ -1580,7 +1580,7 @@ Fase 6I · P2 · L · PROPOSTO
 - **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#otrs-znuny-e-otobo-b-164).
 - **Origem:** CT10 · Estudo: RM31
 ### B-143 — Abertura e atualização automática de chamados
-Fase 6G · P2 · L · PROPOSTO
+Fase 6G · P2 · L · PARCIAL
 - **Problema:** problema persistente depende de alguém lembrar de abrir e atualizar o chamado.
 - **Comportamento esperado:** política por persistência, severidade, prioridade, cliente e estado da fonte abre o chamado; depois acrescenta só o que é relevante: agravamento, resultado autorizado de runbook e fatos do histórico.
 - **Limites:** desligada por padrão, com simulação antes. Nada é criado com fonte velha ou com erro, nem para os problemas que já existiam ao ligar. Agrupa pelo incidente quando houver.
@@ -1590,11 +1590,11 @@ Fase 6G · P2 · L · PROPOSTO
 - **Risco de regressão:** alto; escreve em sistema de terceiros.
 - **Aceite:** fonte velha, downtime, reconhecido, instável e sintoma de causa conhecida não abrem chamado; a mesma evidência não é comentada duas vezes; teto de chamados por hora, com aviso ao atingir; comentário não leva segredo nem dado além do permitido.
 - **Testes futuros:** tempestade de alertas, fonte velha, reinício, política alterada e teto atingido.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** `Nagstamon/auto_tickets.py`: desligado por padrão e, ligado, começa como simulação, que só registra o que abriria (*Show simulation*). Abre só para os estados da lista que duram os minutos pedidos, com no máximo tantos por hora (o limite aparece na saúde das integrações), pelas escritas confirmadas do B-142. Nunca com coleta falha ou velha, reconhecido, em downtime, flapping, esperando causa conhecida, já vinculado ou alerta que já existia quando a política viu o monitor. A abertura roda numa thread própria. Testes em `tests/test_auto_tickets.py`. **Falta:** regras por prioridade e follow-ups automáticos (NV13).
 - **Origem:** NV11, NV13 · Estudo: RM27
 
 ### B-144 — Resolução, fechamento e reabertura controlados
-Fase 6G · P2 · L · PROPOSTO
+Fase 6G · P2 · L · PARCIAL
 - **Problema:** chamado fica aberto depois da recuperação, ou é fechado quando o problema ainda existe.
 - **Comportamento esperado:** propor ou aplicar a resolução só depois de um período mínimo em OK observado. Resolução técnica, resolução do chamado e fechamento administrativo são passos separados. Se o problema voltar dentro da janela, reabrir quando a plataforma e a política deixarem; senão, criar outro chamado relacionado ao anterior.
 - **Limites:** falha do monitor, reinício, filtro e recurso que sumiu não são recuperação. Sem fechamento automático por padrão. Reconhecimento no monitor não é alterado sem política e autorização.
@@ -1604,14 +1604,14 @@ Fase 6G · P2 · L · PROPOSTO
 - **Risco de regressão:** alto; fechar cedo esconde problema.
 - **Aceite:** o tempo em OK só conta com coleta válida e pausa quando a fonte fica velha; recurso removido pede decisão humana; fechamento recusado mantém o chamado resolvido e avisa; chamado fechado nunca é reaberto contra a regra da plataforma; histórico do chamado anterior preservado.
 - **Testes futuros:** queda da fonte durante a contagem, reinício, retorno no limite da janela, recurso removido e aprovação recusada.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** Decisão do dono: propõe e alguém confirma. Depois dos minutos de OK, contados só entre coletas válidas, a janela *Tickets...* mostra *Ready to resolve* com o motivo; **Resolve ticket...** pede confirmação e resolve pelas escritas confirmadas. O GLPI resolve (estado 5); Jira e ServiceNow não, pelos workflows e códigos de fechamento de cada instância. Alerta que volta tira a proposta. Recurso removido do monitor parece OK para o Nagstamon, que só vê problemas; por isso só é proposto. Testes em `tests/test_auto_tickets.py` e `tests/test_glpi_tickets.py`. **Falta:** fechamento, reabertura e novo chamado relacionado (NV15 a NV17).
 - **Divergência da referência:** nela, um recurso que desaparece do monitor também leva à resolução. Aqui isso não é aceito como recuperação.
 - **Origem:** NV14, NV15, NV16, NV17 · Estudo: RM27, RM28
 
 ## Fase 6H — Nagios XI
 
 ### B-147 — Nagios XI pela API REST
-Fase 6H · P2 · L · PROPOSTO
+Fase 6H · P2 · L · PARCIAL
 - **Problema:** o conector atual lê as páginas do Nagios Core; o XI tem API própria e nunca foi conferido.
 - **Comportamento esperado:** adaptador próprio, com contrato por versão, capacidades declaradas, paginação, identificadores estáveis e chave de menor privilégio.
 - **Limites:** o Nagios Core continua como está, sem migração automática. Comandos só depois da leitura validada.
@@ -1621,7 +1621,7 @@ Fase 6H · P2 · L · PROPOSTO
 - **Risco de regressão:** baixo; tipo de servidor novo.
 - **Aceite:** a chave, que a API recebe na URL, não aparece em log, erro nem exportação; lista parcial não vira ausência de problemas; falha ao ler objetos auxiliares fica visível; suíte do Core igual.
 - **Testes futuros:** respostas gravadas por versão, página incompleta, chave inválida, somente leitura e comando sem resposta.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** Tipo experimental *Nagios XI* (`servers/NagiosXI.py`), só leitura: `objects/hoststatus` e `objects/servicestatus` com a chave no parâmetro `apikey`, que nunca aparece em mensagem nem log. Lista com menos linhas que o `recordcount` é tratada como resposta incompleta, nunca como menos problemas. Contrato em CONECTORES. Testes com respostas simuladas em `tests/test_nagios_xi.py`. **Falta:** comandos e validação com um Nagios XI real; os campos vêm da documentação, não de uma instância.
 - **Relação com B-006:** B-006 confere se o conector atual funciona com o XI; este item é o adaptador dedicado.
 - **Origem:** NV34 · Estudo: RM22, RM27
 

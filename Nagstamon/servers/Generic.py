@@ -35,7 +35,8 @@ from urllib.request import getproxies
 from bs4 import BeautifulSoup
 import requests
 
-from Nagstamon import cmdb
+from Nagstamon import cmdb, ticket_sync
+from Nagstamon.auto_tickets import get_auto_tickets
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
 from Nagstamon import flapping
@@ -1173,6 +1174,11 @@ class GenericServer:
             self.refresh_authentication = False
         self.keep_last_status()
         self.update_files()
+        # B-144 the time of doubt never counts as OK
+        try:
+            get_auto_tickets(conf.configdir).observe(self.name, {}, conf, False)
+        except Exception:
+            pass
         return Result(result=self.status,
                       error=self.status_description,
                       status_code=self.status_code)
@@ -1911,6 +1917,11 @@ class GenericServer:
             cmdb.refresh(conf)
         except Exception:
             self.error(sys.exc_info())
+        # B-074 linked tickets are read again now and then, also in a thread of its own
+        try:
+            ticket_sync.refresh(conf, datetime.datetime.now().timestamp())
+        except Exception:
+            self.error(sys.exc_info())
 
         # decides which notifications wait for their cause
         try:
@@ -1921,6 +1932,12 @@ class GenericServer:
 
         try:
             notifier.observe(self.name, self.new_hosts, conf)
+        except Exception:
+            self.error(sys.exc_info())
+
+        # B-143 and B-144 only with a valid collection, opening runs in a thread of its own
+        try:
+            get_auto_tickets(conf.configdir).observe(self.name, self.new_hosts, conf, self.source_state() == 'OK')
         except Exception:
             self.error(sys.exc_info())
 

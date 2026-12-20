@@ -49,7 +49,7 @@ def make_conf(server_type='Dynatrace', authentication='basic'):
 class test_registry(unittest.TestCase):
 
     def test_only_supported_types_are_registered(self):
-        self.assertEqual(sorted(SERVER_TYPES), ['Dynatrace', 'External', 'Nagios', 'Zabbix', 'ZabbixProblemBased'])
+        self.assertEqual(sorted(SERVER_TYPES), ['Dynatrace', 'External', 'Nagios', 'Nagios XI', 'Zabbix', 'ZabbixProblemBased'])
         self.assertFalse(REMOVED_SERVER_TYPES & set(SERVER_TYPES))
 
     def test_removed_type_in_config_is_skipped(self):

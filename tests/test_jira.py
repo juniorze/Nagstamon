@@ -155,7 +155,7 @@ def test_links_are_kept_and_a_second_one_is_noticed(tmp_path):
 
 def test_window_logic_creates_once_links_and_comments(tmp_path):
     from types import SimpleNamespace
-    from Nagstamon import jira_tickets, ticket_links, itsm_writes
+    from Nagstamon import tickets as jira_tickets, ticket_links, itsm_writes
     fake = FakeJira()
     conf = SimpleNamespace(configdir=str(tmp_path), jira_url='https://example.atlassian.net', jira_email='a@example.com',
                            jira_token='TOKEN', jira_project='OPS', jira_issue_type='Task')

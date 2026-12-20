@@ -102,6 +102,15 @@ def fill_nagios_monitors(combo, selected):
     combo.setCurrentIndex(max(0, combo.findData(selected)))
 
 
+# B-143 and B-144 rules which are plain texts
+AUTO_TEXTS = ('auto_tickets_states', 'auto_tickets_minutes', 'auto_tickets_hourly', 'auto_resolve_minutes')
+# B-077 settings of e-mail which are plain texts
+MAIL_TEXTS = ('mail_from', 'mail_recipients', 'mail_smtp_host', 'mail_smtp_port', 'mail_smtp_user',
+              'mail_graph_tenant', 'mail_graph_client')
+# B-141 and B-073 settings of the ticket systems besides Jira
+TICKET_OPTIONS = ('glpi_url', 'glpi_app_token', 'glpi_user_token', 'glpi_entity', 'glpi_category', 'glpi_group',
+                  'servicenow_url', 'servicenow_user', 'servicenow_password', 'servicenow_group')
+
 class GmudSlot(QWidget):
     def __init__(self):
         super().__init__()
@@ -467,7 +476,22 @@ class IntegrationSettings:
         box.addWidget(self.create_webhook())
         box.addWidget(self.create_inbound())
         box.addWidget(self.create_teams())
+        box.addWidget(self.create_slack())
+        box.addWidget(self.create_mail())
         box.addWidget(self.create_jira())
+        box.addWidget(self.create_ticket_system('glpi', 'GLPI (tickets):', (
+            ('glpi_url', 'Address:', 'https://glpi/apirest.php', False),
+            ('glpi_app_token', 'App token:', 'optional, the App-Token of the API client', True),
+            ('glpi_user_token', 'User token:', 'API token of a user who may create tickets', True),
+            ('glpi_entity', 'Entity:', 'optional, number of the entity', False),
+            ('glpi_category', 'Category:', 'optional, number of the ITIL category', False),
+            ('glpi_group', 'Group:', 'optional, number of the group which gets them', False))))
+        box.addWidget(self.create_ticket_system('servicenow', 'ServiceNow:', (
+            ('servicenow_url', 'Address:', 'https://yours.service-now.com', False),
+            ('servicenow_user', 'User:', 'user of the integration, only rights on incidents', False),
+            ('servicenow_password', 'Password:', 'password of this user', True),
+            ('servicenow_group', 'Group:', 'optional, sys_id of the assignment group', False))))
+        box.addWidget(self.create_auto_tickets())
         box.addWidget(self.create_cmdb())
         box.addWidget(self.create_jobs())
         # in front of the empty space at the end
@@ -586,7 +610,19 @@ class IntegrationSettings:
         self.inbound_secret.setText(str(conf.inbound_secret or ''))
         self.cmdb_enabled.setChecked(conf.cmdb_enabled is True)
         self.teams_enabled.setChecked(conf.teams_enabled is True)
-        for option in ('jira_url', 'jira_email', 'jira_token', 'jira_project', 'jira_issue_type'):
+        self.slack_enabled.setChecked(conf.slack_enabled is True)
+        self.mail_enabled.setChecked(conf.mail_enabled is True)
+        for option in ('slack_token', 'slack_channels', 'mail_smtp_password', 'mail_graph_secret', *MAIL_TEXTS):
+            getattr(self, option).setText(str(getattr(conf, option) or ''))
+        for option in ('mail_method', 'mail_smtp_security'):
+            box = getattr(self, option)
+            box.setCurrentIndex(max(0, box.findData(getattr(conf, option))))
+        for option in ('auto_tickets_enabled', 'auto_tickets_simulate', 'auto_resolve_enabled'):
+            getattr(self, option).setChecked(getattr(conf, option) is True)
+        for option in AUTO_TEXTS:
+            getattr(self, option).setText(str(getattr(conf, option) or ''))
+        self.auto_tickets_system.setCurrentIndex(max(0, self.auto_tickets_system.findData(conf.auto_tickets_system)))
+        for option in ('jira_url', 'jira_email', 'jira_token', 'jira_project', 'jira_issue_type', *TICKET_OPTIONS):
             getattr(self, option).setText(str(getattr(conf, option) or ''))
         self.teams_url.setText(str(conf.teams_url or ''))
         self.cmdb_url.setText(str(conf.cmdb_url or ''))
@@ -797,18 +833,159 @@ class IntegrationSettings:
         group.setToolTip('Issues are only created from the menu of an alert, Jira..., after a confirmation.')
         return group
 
+    def create_auto_tickets(self):
+        from Nagstamon import tickets
+        group = QGroupBox('Automatic tickets:')
+        form = QFormLayout(group)
+        self.auto_tickets_enabled = QCheckBox('Open tickets by these rules')
+        self.auto_tickets_enabled.setToolTip('Never for acknowledged, in downtime, flapping, waiting for a known '
+                                             'cause, already linked, or alerts of before; never with failed or '
+                                             'stale data.')
+        self.auto_tickets_simulate = QCheckBox('Only simulate: tell what would be opened, open nothing')
+        self.auto_tickets_system = QComboBox()
+        for platform, (name, _) in tickets.SYSTEMS.items():
+            self.auto_tickets_system.addItem(name, platform)
+        self.auto_tickets_states, self.auto_tickets_minutes = QLineEdit(), QLineEdit()
+        self.auto_tickets_states.setPlaceholderText('CRITICAL,DOWN')
+        self.auto_tickets_minutes.setPlaceholderText('10')
+        self.auto_tickets_hourly = QLineEdit()
+        self.auto_tickets_hourly.setPlaceholderText('5')
+        self.auto_resolve_enabled = QCheckBox('Propose to resolve linked tickets after so many minutes of OK')
+        self.auto_resolve_enabled.setToolTip('Only proposed in the window Tickets..., resolving needs a confirmed '
+                                             'click. Minutes of failed or stale collections do not count.')
+        self.auto_resolve_minutes = QLineEdit()
+        self.auto_resolve_minutes.setPlaceholderText('30')
+        preview = QPushButton('Show simulation')
+        preview.clicked.connect(self.show_auto_preview)
+        form.addRow(self.auto_tickets_enabled)
+        form.addRow(self.auto_tickets_simulate)
+        for title, field in (('System:', self.auto_tickets_system), ('States:', self.auto_tickets_states),
+                             ('Lasting at least, min:', self.auto_tickets_minutes),
+                             ('At most per hour:', self.auto_tickets_hourly)):
+            form.addRow(title, field)
+        form.addRow(self.auto_resolve_enabled)
+        form.addRow('OK at least, min:', self.auto_resolve_minutes)
+        form.addRow(preview)
+        return group
+
+    def show_auto_preview(self):
+        from Nagstamon.auto_tickets import get_auto_tickets
+        lines = get_auto_tickets(conf.configdir).preview()
+        QMessageBox.information(self.window, 'Automatic tickets',
+                                '\n'.join(lines[-20:]) if lines else 'The simulation would not have opened any yet.')
+
+    def create_ticket_system(self, platform, title, fields):
+        group = QGroupBox(title)
+        form = QFormLayout(group)
+        for option, label, hint, secret in fields:
+            edit = QLineEdit()
+            edit.setPlaceholderText(hint)
+            if secret:
+                edit.setEchoMode(QLineEdit.EchoMode.Password)
+            setattr(self, option, edit)
+            form.addRow(label, edit)
+        check = QPushButton('Check login')
+        check.clicked.connect(lambda: self.check_tickets(platform, [field[0] for field in fields]))
+        form.addRow(check)
+        group.setToolTip('Tickets are only created from the menu of an alert, Tickets..., after a confirmation.')
+        return group
+
+    def check_tickets(self, platform, options):
+        from types import SimpleNamespace
+        from Nagstamon import tickets
+        from Nagstamon.itsm import ItsmError
+        values = SimpleNamespace(**{option: getattr(self, option).text().strip() for option in options})
+        try:
+            text = tickets.get_adapter(values, platform).check()
+        except ItsmError as error:
+            text = f'This did not work: {error}'
+        QMessageBox.information(self.window, tickets.SYSTEMS[platform][0], text)
+
     def check_jira(self):
         from types import SimpleNamespace
-        from Nagstamon import jira_tickets
+        from Nagstamon import tickets
         from Nagstamon.itsm import ItsmError
         values = SimpleNamespace(jira_url=self.jira_url.text().strip(), jira_email=self.jira_email.text().strip(),
                                  jira_token=self.jira_token.text(), jira_project=self.jira_project.text().strip(),
                                  jira_issue_type=self.jira_issue_type.text().strip())
         try:
-            text = jira_tickets.get_adapter(values).check()
+            text = tickets.get_adapter(values, 'jira').check()
         except ItsmError as error:
             text = f'This did not work: {error}'
         QMessageBox.information(self.window, 'Jira', text)
+
+    def create_slack(self):
+        group = QGroupBox('Slack:')
+        form = QFormLayout(group)
+        self.slack_enabled = QCheckBox('Post every change of an alert into channels of Slack')
+        self.slack_enabled.setToolTip('Needs a Slack app with the scope chat:write, invited into the channels. '
+                                      'Names of hosts and services and the messages leave this computer.')
+        self.slack_token = QLineEdit()
+        self.slack_token.setEchoMode(QLineEdit.EchoMode.Password)
+        self.slack_token.setPlaceholderText('bot token of the app, xoxb-...')
+        self.slack_channels = QLineEdit()
+        self.slack_channels.setPlaceholderText('ids of the allowed channels, e.g. C012AB3CD, separated by commas')
+        test = QPushButton('Send test message')
+        test.clicked.connect(lambda: self.tell_test('Slack', __import__('Nagstamon.slack', fromlist=['send_test'])
+                                                    .send_test(self.slack_token.text(), self.slack_channels.text())))
+        form.addRow(self.slack_enabled)
+        form.addRow('Bot token:', self.slack_token)
+        form.addRow('Channels:', self.slack_channels)
+        form.addRow(test)
+        return group
+
+    def create_mail(self):
+        group = QGroupBox('E-mail:')
+        form = QFormLayout(group)
+        self.mail_enabled = QCheckBox('Send every change of an alert by e-mail')
+        self.mail_method = QComboBox()
+        self.mail_method.addItem('SMTP with TLS', 'smtp')
+        self.mail_method.addItem('Microsoft Graph', 'graph')
+        self.mail_from = QLineEdit()
+        self.mail_from.setPlaceholderText('sender, for Graph the mailbox which sends')
+        self.mail_recipients = QLineEdit()
+        self.mail_recipients.setPlaceholderText('allowed recipients, separated by commas')
+        self.mail_smtp_host, self.mail_smtp_port = QLineEdit(), QLineEdit()
+        self.mail_smtp_host.setPlaceholderText('smtp.example.com')
+        self.mail_smtp_port.setPlaceholderText('587')
+        self.mail_smtp_security = QComboBox()
+        self.mail_smtp_security.addItem('STARTTLS', 'starttls')
+        self.mail_smtp_security.addItem('TLS from the start', 'tls')
+        self.mail_smtp_user, self.mail_smtp_password = QLineEdit(), QLineEdit()
+        self.mail_smtp_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.mail_graph_tenant, self.mail_graph_client, self.mail_graph_secret = QLineEdit(), QLineEdit(), QLineEdit()
+        self.mail_graph_tenant.setPlaceholderText('id of the tenant')
+        self.mail_graph_client.setPlaceholderText('id of the app, with the application permission Mail.Send')
+        self.mail_graph_secret.setEchoMode(QLineEdit.EchoMode.Password)
+        self.mail_graph_secret.setPlaceholderText('client secret of the app')
+        test = QPushButton('Send test e-mail')
+        test.clicked.connect(self.test_mail)
+        form.addRow(self.mail_enabled)
+        for title, field in (('Way:', self.mail_method), ('Sender:', self.mail_from),
+                             ('Recipients:', self.mail_recipients), ('SMTP server:', self.mail_smtp_host),
+                             ('SMTP port:', self.mail_smtp_port), ('Security:', self.mail_smtp_security),
+                             ('SMTP user:', self.mail_smtp_user), ('SMTP password:', self.mail_smtp_password),
+                             ('Graph tenant:', self.mail_graph_tenant), ('Graph app:', self.mail_graph_client),
+                             ('Graph secret:', self.mail_graph_secret)):
+            form.addRow(title, field)
+        form.addRow(test)
+        return group
+
+    def read_mail(self):
+        from types import SimpleNamespace
+        values = {option: getattr(self, option).text().strip() for option in MAIL_TEXTS}
+        values.update(mail_method=self.mail_method.currentData(),
+                      mail_smtp_security=self.mail_smtp_security.currentData(),
+                      mail_smtp_password=self.mail_smtp_password.text(),
+                      mail_graph_secret=self.mail_graph_secret.text())
+        return SimpleNamespace(**values)
+
+    def test_mail(self):
+        from Nagstamon import mail
+        self.tell_test('E-mail', mail.send_test(self.read_mail()))
+
+    def tell_test(self, title, error):
+        QMessageBox.information(self.window, title, error or 'Sent, look whether it arrived.')
 
     def create_teams(self):
         group = QGroupBox('Microsoft Teams:')
@@ -1081,9 +1258,20 @@ class IntegrationSettings:
         conf.inbound_secret = self.inbound_secret.text()
         conf.cmdb_enabled = self.cmdb_enabled.isChecked()
         conf.teams_enabled = self.teams_enabled.isChecked()
+        conf.slack_enabled, conf.mail_enabled = self.slack_enabled.isChecked(), self.mail_enabled.isChecked()
+        conf.slack_token, conf.slack_channels = self.slack_token.text().strip(), self.slack_channels.text().strip()
+        for option, value in vars(self.read_mail()).items():
+            setattr(conf, option, value)
         for option in ('jira_url', 'jira_email', 'jira_project', 'jira_issue_type'):
             setattr(conf, option, getattr(self, option).text().strip())
         conf.jira_token = self.jira_token.text()
+        for option in TICKET_OPTIONS:
+            setattr(conf, option, getattr(self, option).text().strip())
+        for option in ('auto_tickets_enabled', 'auto_tickets_simulate', 'auto_resolve_enabled'):
+            setattr(conf, option, getattr(self, option).isChecked())
+        for option in AUTO_TEXTS:
+            setattr(conf, option, getattr(self, option).text().strip())
+        conf.auto_tickets_system = self.auto_tickets_system.currentData()
         conf.teams_url = self.teams_url.text().strip()
         conf.cmdb_url = self.cmdb_url.text().strip()
         conf.cmdb_app_token = self.cmdb_app_token.text()

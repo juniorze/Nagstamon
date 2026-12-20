@@ -140,10 +140,10 @@ metrics.show_answer({'source': 'fake', 'hours': 6, 'note': '', 'series': [
 assert metrics.charts.count() == 2 and 'load (%)' in metrics.text.text()
 metrics.window.close()
 
-# B-072 the Jira window opens without a setup and can not write anything then
-table.action_jira()
-jira = table.jira_windows[-1]
-assert 'not set up' in jira.result.text() and not jira.create_button.isEnabled()
+# B-072 the ticket window opens without a setup and can not write anything then
+table.action_tickets()
+jira = table.ticket_windows[-1]
+assert 'No ticket system is set up' in jira.result.text() and not jira.create_button.isEnabled()
 assert 'Linked: nothing yet' == jira.linked.text() and jira.title.text().endswith('disk on a')
 jira.window.close()
 ''', tmp_path)

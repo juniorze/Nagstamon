@@ -94,6 +94,18 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Volume:** 500 alertas e 256 KB por mensagem, 2 mil alertas abertos por origem, 120 mensagens por minuto.
 - **Limites:** só programas do mesmo computador. Downtime, recheck e reconhecimento pelo Nagstamon não existem. Enquanto o Nagstamon está fechado, nada é recebido: a origem precisa reenviar ou mandar a lista completa.
 
+## Nagios XI
+- **Estado:** experimental, testado só com respostas simuladas da documentação da API.
+- **Ações:** Monitor.
+- **Leitura:** `GET /api/v1/objects/hoststatus` e `GET /api/v1/objects/servicestatus`, com a chave no parâmetro `apikey`.
+- **Escrita:** nenhuma; comandos só depois de validar a leitura com um Nagios XI real.
+- **Dados coletados:** host, serviço, estado, saída, última checagem, mudança de estado, tentativa, tipo do estado, reconhecimento, downtime, flapping, notificações e checagem ativa.
+- **Autenticação:** chave de API no campo de senha, de um usuário que só lê; nunca aparece em mensagem, log ou exportação.
+- **Permissões:** leitura dos objetos.
+- **Versões conferidas:** nenhuma.
+- **Volume:** todos os hosts e serviços numa leitura cada.
+- **Limites:** lista com menos linhas que o `recordcount` é tratada como resposta incompleta, nunca como menos problemas. Recheck, downtime e reconhecimento não existem.
+
 ## GLPI (CMDB, só leitura)
 - **Estado:** testado só com respostas simuladas.
 - **Leitura:** `GET apirest.php/initSession/`, `GET apirest.php/Computer/?range=...&expand_dropdowns=true&is_deleted=0` página a página e `GET apirest.php/killSession/`.
@@ -116,6 +128,32 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Escrita:** `POST /rest/api/3/issue` e `POST /rest/api/3/issue/{key}/comment`, só depois de confirmar, pelas escritas confirmadas.
 - **Autenticação:** Basic com o e-mail da conta e um token de API, no keyring.
 - **Limites:** sem transições; o atraso do índice de busca pode deixar uma escrita *unknown* até a próxima verificação.
+
+## GLPI (chamados)
+- **Estado:** testado só com respostas simuladas; passa na suíte de contrato de ITSM.
+- **Leitura:** `initSession`, `GET /Ticket/{id}`, acompanhamentos do chamado, `search/Ticket` pela marca no conteúdo e `getMyProfiles` no botão de teste; `killSession` sempre ao fim.
+- **Escrita:** `POST /Ticket/`, `POST /ITILFollowup/` (privado) e `PUT /Ticket/{id}` com estado 5 para resolver, só depois de confirmar, pelas escritas confirmadas.
+- **Autenticação:** *App-Token* e *user token*, no keyring, separados dos da CMDB.
+- **Limites:** campos, estados e a opção de busca 21 não confirmados na documentação oficial.
+
+## ServiceNow (incidentes)
+- **Estado:** testado só com respostas simuladas; passa na suíte de contrato de ITSM.
+- **Leitura:** `GET /api/now/table/incident` por `number` e por `correlation_id`.
+- **Escrita:** `POST` do incidente e `PATCH` de `work_notes`, só depois de confirmar.
+- **Autenticação:** Basic de um usuário de integração, senha no keyring.
+- **Limites:** não resolve; a Table API não foi conferida na documentação oficial.
+
+## Slack (canal)
+- **Estado:** testado só com respostas simuladas.
+- **Escrita:** `chat.postMessage` e `chat.update` nos canais permitidos.
+- **Autenticação:** token de bot de um app com `chat:write`, no keyring.
+- **Limites:** `chat.update` não conferido na documentação oficial.
+
+## E-mail (canal)
+- **Estado:** testado com SMTP e Graph simulados.
+- **Escrita:** SMTP com STARTTLS ou TLS; ou `POST /users/{caixa}/sendMail` do Microsoft Graph, com token de *client credentials*.
+- **Autenticação:** senha do SMTP ou segredo do app no keyring; o app precisa da permissão de aplicação Mail.Send.
+- **Limites:** só destinatários da lista; sem texto aberto.
 
 ## Microsoft Teams (canal)
 - **Estado:** testado só com receptor simulado.

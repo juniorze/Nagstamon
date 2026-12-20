@@ -4,6 +4,13 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-20
 
+- **Chamados, canais, ciclo automático e Nagios XI (6F: B-141; 6C: B-073, B-074, B-076, B-077; 6G: B-143, B-144; 6H: B-147), autorizado pelo dono; fecha o 6F:**
+  - **Chamados:** *Jira...* virou *Tickets...*, para Jira, GLPI e ServiceNow, sempre com confirmação e sem chamado duplicado. Os estados dos chamados vinculados são relidos e aparecem nos detalhes.
+  - **Canais:** Slack por app com token de bot; e-mail por SMTP com TLS ou Microsoft Graph, com destinatários permitidos.
+  - **Ciclo automático:** abertura por regras, desligada e em simulação até alguém ligar, com teto por hora; resolução só proposta, com clique confirmado.
+  - **Nagios XI:** tipo experimental, só leitura.
+  - **Validação:** suíte completa com 1809 aprovados e 1 pulado (sem os 3 testes de tempo da bateria); desktop aberto com pasta descartável. Não executados: GLPI, ServiceNow, Slack, servidor de e-mail, Graph e Nagios XI reais.
+
 - **Jira e Teams (6C: B-072 e B-075), autorizado pelo dono:**
   - **Jira:** *Jira...* no menu do alerta cria uma issue com título e texto prontos, vincula uma existente e comenta, sempre com confirmação. Uma resposta perdida nunca cria uma segunda issue, e o vínculo aparece no painel de detalhes.
   - **Teams:** cada mudança de alerta vira um cartão no canal, pelo fluxo do Workflows, com a mesma fila do webhook.

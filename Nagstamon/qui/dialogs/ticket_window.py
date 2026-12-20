@@ -18,7 +18,8 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 """
-Jira window of one alert: tickets linked to it, create one, link an existing one, comment
+Ticket window of one alert: tickets linked to it, create one, link an existing one, comment - in Jira, GLPI or
+ServiceNow, whichever are set up
 
 Nothing is written before a button is pressed and confirmed, the work runs in a thread of its own.
 """
@@ -26,7 +27,8 @@ Nothing is written before a button is pressed and confirmed, the work runs in a 
 from getpass import getuser
 import threading
 
-from Nagstamon import jira_tickets
+from Nagstamon import tickets
+from Nagstamon.auto_tickets import get_auto_tickets
 from Nagstamon.config import conf
 from Nagstamon.itsm import ItsmError, TicketRef
 from Nagstamon.itsm_writes import WriteError
@@ -46,18 +48,18 @@ from Nagstamon.qui.qt import (QComboBox,
                               Slot)
 from Nagstamon.ticket_links import get_links
 
-STATES = {'confirmed': 'done', 'unknown': 'not known - look in Jira, nothing is sent again',
+STATES = {'confirmed': 'done', 'unknown': 'not known - look in the ticket system, nothing is sent again',
           'failed': 'refused', 'sending': 'being sent'}
 
 
-class JiraWindow(QObject):
+class TicketWindow(QObject):
     answered = Signal(str)
 
     def __init__(self, server, host, service, item=None, parent=None):
         QObject.__init__(self)
         self.alert = (server.name, host, service)
         self.window = QDialog(parent)
-        self.window.setWindowTitle(f'Jira - {host}' + (f' / {service}' if service else ''))
+        self.window.setWindowTitle(f'Tickets - {host}' + (f' / {service}' if service else ''))
         self.window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(self.window)
         self.linked = QLabel()
@@ -66,32 +68,44 @@ class JiraWindow(QObject):
         self.linked.setWordWrap(True)
         layout.addWidget(self.linked)
         form = QFormLayout()
-        title, text = jira_tickets.make_draft(server.name, host, service, getattr(item, 'status', ''),
+        self.system = QComboBox()
+        for platform in tickets.available(conf):
+            self.system.addItem(tickets.SYSTEMS[platform][0], platform)
+        form.addRow('System:', self.system)
+        title, text = tickets.make_draft(server.name, host, service, getattr(item, 'status', ''),
                                               getattr(item, 'status_information', ''), getattr(item, 'duration', ''))
         self.title = QLineEdit(title)
         self.text = QPlainTextEdit(text)
-        self.create_button = QPushButton('Create issue...')
+        self.create_button = QPushButton('Create ticket...')
         self.create_button.clicked.connect(self.create)
         form.addRow('Title:', self.title)
         form.addRow('Text:', self.text)
         form.addRow('', self.create_button)
         self.issue = QLineEdit()
-        self.issue.setPlaceholderText('key of an issue, e.g. OPS-123')
+        self.issue.setPlaceholderText('key or number of a ticket, e.g. OPS-123, 4711 or INC0010001')
         link_button = QPushButton('Link')
         link_button.clicked.connect(self.link)
         row = QHBoxLayout()
         row.addWidget(self.issue, 1)
         row.addWidget(link_button)
-        form.addRow('Existing issue:', row)
+        form.addRow('Existing ticket:', row)
         self.tickets = QComboBox()
         self.note = QPlainTextEdit()
-        self.note.setPlaceholderText('comment for the chosen linked issue')
+        self.note.setPlaceholderText('comment for the chosen linked ticket, internal where the system knows that')
         self.note.setMaximumHeight(80)
         self.comment_button = QPushButton('Add comment...')
         self.comment_button.clicked.connect(self.comment)
-        form.addRow('Linked issue:', self.tickets)
+        form.addRow('Linked ticket:', self.tickets)
         form.addRow('Comment:', self.note)
         form.addRow('', self.comment_button)
+        # B-144 only proposed by the policy, resolving is a confirmed click
+        self.ready = QLabel()
+        self.ready.setWordWrap(True)
+        self.resolve_button = QPushButton('Resolve ticket...')
+        self.resolve_button.clicked.connect(self.resolve)
+        form.addRow('Resolution:', self.ready)
+        form.addRow('', self.resolve_button)
+        self.tickets.currentIndexChanged.connect(self.show_ready)
         layout.addLayout(form)
         self.result = QLabel()
         self.result.setTextFormat(Qt.TextFormat.PlainText)
@@ -100,8 +114,8 @@ class JiraWindow(QObject):
         self.answered.connect(self.show_answer)
         self.window.resize(620, 560)
         self.show_links()
-        if not jira_tickets.is_set_up(conf):
-            self.result.setText('Jira is not set up: Settings, Integrations, Jira.')
+        if not tickets.available(conf):
+            self.result.setText('No ticket system is set up: Settings, Integrations.')
             for button in (self.create_button, link_button, self.comment_button):
                 button.setEnabled(False)
 
@@ -110,11 +124,33 @@ class JiraWindow(QObject):
 
     def show_links(self):
         links = get_links(conf.configdir).get(self.alert)
-        self.linked.setText('Linked: ' + (', '.join(f'{TicketRef.from_key(link["ticket"]).id} {link["url"]}'
-                                                    for link in links) if links else 'nothing yet'))
+        self.linked.setText('Linked:\n' + get_links(conf.configdir).describe(self.alert) if links else
+                            'Linked: nothing yet')
         self.tickets.clear()
         for link in links:
             self.tickets.addItem(TicketRef.from_key(link['ticket']).id, link['ticket'])
+        self.show_ready()
+
+    @Slot()
+    def show_ready(self):
+        ticket = self.tickets.currentData()
+        reason = get_auto_tickets(conf.configdir).ready(ticket) if ticket else ''
+        self.ready.setText(f'Ready to resolve: {reason}' if reason else 'Not proposed.')
+        self.resolve_button.setEnabled(bool(ticket) and tickets.can_resolve(conf, ticket))
+
+    @Slot()
+    def resolve(self):
+        ticket = self.tickets.currentData()
+        if not ticket:
+            return
+        reason = get_auto_tickets(conf.configdir).ready(ticket)
+        question = f'Resolve {self.tickets.currentText()} in the ticket system?'
+        if not reason:
+            question += '\n\nNagstamon has not proposed it: the alert is not known to be OK long enough.'
+        if QMessageBox.question(self.window, 'Tickets', question) != QMessageBox.StandardButton.Yes:
+            return
+        text = f'Resolved from Nagstamon by {getuser()}.' + (f' {reason}.' if reason else '')
+        self.run(lambda: self.describe(tickets.resolve(conf, ticket, text, getuser()), 'Resolution'))
 
     def run(self, work):
         self.result.setText('Working...')
@@ -139,22 +175,25 @@ class JiraWindow(QObject):
     def create(self):
         title, text = self.title.text().strip(), self.text.toPlainText()
         if not title:
-            self.result.setText('The issue needs a title.')
+            self.result.setText('The ticket needs a title.')
             return
         linked = get_links(conf.configdir).get(self.alert)
-        question = f'Create an issue in Jira, project {conf.jira_project}?\n\n{title}'
+        platform = self.system.currentData()
+        question = f'Create a ticket in {self.system.currentText()}?\n\n{title}'
         if linked:
             question += f'\n\nThis alert has {len(linked)} linked already. Another one will be created.'
-        if QMessageBox.question(self.window, 'Jira', question) != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self.window, 'Tickets', question) != QMessageBox.StandardButton.Yes:
             return
-        self.run(lambda: self.describe(jira_tickets.create(conf, self.alert, title, text, getuser()), 'Issue'))
+        self.run(lambda: self.describe(tickets.create(conf, self.alert, title, text, getuser(), platform),
+                                       'Ticket'))
 
     @Slot()
     def link(self):
         issue = self.issue.text().strip()
-        if issue:
+        platform = self.system.currentData()
+        if issue and platform:
             def work():
-                ticket, added = jira_tickets.link(conf, self.alert, issue, getuser())
+                ticket, added = tickets.link(conf, self.alert, issue, getuser(), platform)
                 return f'{ticket.ref.id} ({ticket.native_state}) ' + ('linked.' if added else 'was linked already.')
             self.run(work)
 
@@ -162,9 +201,9 @@ class JiraWindow(QObject):
     def comment(self):
         ticket, text = self.tickets.currentData(), self.note.toPlainText().strip()
         if not ticket or not text:
-            self.result.setText('Choose a linked issue and write the comment.')
+            self.result.setText('Choose a linked ticket and write the comment.')
             return
-        if QMessageBox.question(self.window, 'Jira', f'Add this comment to {self.tickets.currentText()}?') != \
+        if QMessageBox.question(self.window, 'Tickets', f'Add this comment to {self.tickets.currentText()}?') != \
                 QMessageBox.StandardButton.Yes:
             return
-        self.run(lambda: self.describe(jira_tickets.comment(conf, ticket, text, getuser()), 'Comment'))
+        self.run(lambda: self.describe(tickets.comment(conf, ticket, text, getuser()), 'Comment'))

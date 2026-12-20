@@ -98,11 +98,39 @@ CONFIG_STRINGS = ['custom_browser',
                   'webhook_url',
                   'webhook_secret',
                   'teams_url',
+                  'slack_token',
+                  'auto_tickets_system',
+                  'auto_tickets_minutes',
+                  'auto_tickets_states',
+                  'auto_tickets_hourly',
+                  'auto_resolve_minutes',
+                  'slack_channels',
+                  'mail_method',
+                  'mail_from',
+                  'mail_recipients',
+                  'mail_smtp_host',
+                  'mail_smtp_port',
+                  'mail_smtp_security',
+                  'mail_smtp_user',
+                  'mail_smtp_password',
+                  'mail_graph_tenant',
+                  'mail_graph_client',
+                  'mail_graph_secret',
                   'jira_url',
                   'jira_email',
                   'jira_token',
                   'jira_project',
                   'jira_issue_type',
+                  'glpi_url',
+                  'glpi_app_token',
+                  'glpi_user_token',
+                  'glpi_entity',
+                  'glpi_category',
+                  'glpi_group',
+                  'servicenow_url',
+                  'servicenow_user',
+                  'servicenow_password',
+                  'servicenow_group',
                   'inbound_secret',
                   'dashboard_token',
                   'cmdb_url',
@@ -410,12 +438,50 @@ class Config:
         # B-075 cards in a channel of Teams by a flow of Workflows, the address contains its key
         self.teams_enabled = False
         self.teams_url = ''
+        # B-143 tickets opened by a policy, first only simulated; B-144 resolution only proposed
+        self.auto_tickets_enabled = False
+        self.auto_tickets_simulate = True
+        self.auto_tickets_system = 'jira'
+        self.auto_tickets_minutes = '10'
+        self.auto_tickets_states = 'CRITICAL,DOWN'
+        self.auto_tickets_hourly = '5'
+        self.auto_resolve_enabled = False
+        self.auto_resolve_minutes = '30'
+        # B-076 a Slack app with a bot token, ids of the allowed channels
+        self.slack_enabled = False
+        self.slack_token = ''
+        self.slack_channels = ''
+        # B-077 e-mail by SMTP with TLS or by Microsoft Graph
+        self.mail_enabled = False
+        self.mail_method = 'smtp'
+        self.mail_from = ''
+        self.mail_recipients = ''
+        self.mail_smtp_host = ''
+        self.mail_smtp_port = '587'
+        self.mail_smtp_security = 'starttls'
+        self.mail_smtp_user = ''
+        self.mail_smtp_password = ''
+        self.mail_graph_tenant = ''
+        self.mail_graph_client = ''
+        self.mail_graph_secret = ''
         # B-072 issues of Jira Cloud, created by hand from an alert
         self.jira_url = ''
         self.jira_email = ''
         self.jira_token = ''
         self.jira_project = ''
         self.jira_issue_type = 'Task'
+        # B-141 tickets of GLPI, an account which may create them - not the one of the CMDB
+        self.glpi_url = ''
+        self.glpi_app_token = ''
+        self.glpi_user_token = ''
+        self.glpi_entity = ''
+        self.glpi_category = ''
+        self.glpi_group = ''
+        # B-073 incidents of ServiceNow
+        self.servicenow_url = ''
+        self.servicenow_user = ''
+        self.servicenow_password = ''
+        self.servicenow_group = ''
         # also acknowledgements and downtimes
         self.webhook_details = True
         # messages of the bot and the webhook: how long they are worth to be sent, seconds in which they are grouped
@@ -945,7 +1011,9 @@ class Config:
 
     # single options which are kept like passwords, their names are the accounts in the keyring
     SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'teams_url', 'inbound_secret', 'dashboard_token',
-               'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token', 'jira_token')
+               'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token', 'jira_token',
+               'glpi_app_token', 'glpi_user_token', 'servicenow_password', 'slack_token', 'mail_smtp_password',
+               'mail_graph_secret')
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)

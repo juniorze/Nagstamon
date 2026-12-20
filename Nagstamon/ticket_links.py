@@ -69,11 +69,37 @@ class TicketLinks:
             while len(self.links) > MAX_ALERTS:
                 oldest = min(self.links, key=lambda key: max(link['time'] for link in self.links[key]))
                 del self.links[oldest]
-            write_file(self.path, {'schema': 1, 'links': [link for links in self.links.values() for link in links]})
+            self.store()
         return True
 
+    def all(self):
+        with self.lock:
+            return [(alert, dict(link)) for alert, links in self.links.items() for link in links]
+
+    def update(self, alert, ticket_key, **fields):
+        """
+        what was read about a ticket, see ticket_sync.py
+        """
+        with self.lock:
+            for link in self.links.get(tuple(alert), []):
+                if link['ticket'] == ticket_key:
+                    link.update(fields)
+            self.store()
+
+    def update_all(self, ticket_key, **fields):
+        with self.lock:
+            for links in self.links.values():
+                for link in links:
+                    if link['ticket'] == ticket_key:
+                        link.update(fields)
+            self.store()
+
+    def store(self):
+        write_file(self.path, {'schema': 1, 'links': [link for links in self.links.values() for link in links]})
+
     def describe(self, alert):
-        return '\n'.join(f'{TicketRef.from_key(link["ticket"]).id} {link["url"]}' for link in self.get(alert))
+        from Nagstamon.ticket_sync import describe_link
+        return '\n'.join(describe_link(link, self.clock()) for link in self.get(alert))
 
 
 _links = {}

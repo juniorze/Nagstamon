@@ -306,6 +306,18 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D44 — Resto do ITSM, canais, ciclo automático e Nagios XI (2026-12-20)
+- **Decisões do dono:**
+  - Slack por app com token de bot;
+  - e-mail por SMTP ou Microsoft Graph, à escolha do usuário;
+  - resolução por política só proposta, alguém confirma;
+  - Nagios XI só leitura primeiro.
+- **Consequências:**
+  - uma só janela *Tickets...* para Jira, GLPI e ServiceNow; nomes `tickets.py` e `ticket_window.py` no lugar dos do Jira;
+  - abertura automática desligada por padrão, começa como simulação, com teto por hora, e nunca com dado duvidoso;
+  - nenhum fechamento automático; o GLPI resolve com clique confirmado, Jira e ServiceNow não resolvem daqui;
+  - a sincronização só lê, nunca muda alerta e não copia comentários.
+
 ## D43 — Jira e Teams (2026-12-20)
 - **Decisões do dono:** Jira Cloud com e-mail e token de API; Teams por fluxo do Workflows, já que o conector Office 365 foi aposentado.
 - **Consequências:**

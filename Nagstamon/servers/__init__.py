@@ -27,6 +27,7 @@ from collections import OrderedDict
 
 # load only the server types supported by this build
 # (Nagios-focused fork: Nagios, Zabbix, Dynatrace and alerts sent by other programs)
+from Nagstamon.servers.NagiosXI import NagiosXIServer
 from Nagstamon.servers.Nagios import NagiosServer
 from Nagstamon.servers.Zabbix import ZabbixServer
 from Nagstamon.servers.ZabbixProblemBased import ZabbixProblemBasedServer
@@ -197,6 +198,7 @@ def create_server(server=None):
 servers_list = [DynatraceServer,
                 ExternalServer,
                 NagiosServer,
+                NagiosXIServer,
                 ZabbixProblemBasedServer,
                 ZabbixServer]
 
