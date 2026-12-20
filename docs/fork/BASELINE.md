@@ -48,7 +48,7 @@ Resultado do B-006 em 2026-12-15, com as correções B-134 a B-138. No commit `3
 | Zabbix (problem based), 7.4.16 | sim (B-136) | não se aplica | não se aplica | não se aplica |
 
 - **Downtime no Zabbix:** suprime só o problema escolhido, a partir do 6.2 (conferido no 7.0 e no 7.4). Funciona com o papel *User*. O do host inteiro, possível só por agentes, cria uma manutenção e exige permissão para isso.
-- **Suíte completa:** 748 aprovados e 1 pulado, em uma execução em 2026-12-15.
+- **Suíte completa:** 748 aprovados e 1 pulado, em uma execução em 2026-12-15. Referência mais recente: 1698 aprovados e 1 pulado em 2026-12-19 (commit 833248e0), sem os 3 testes de tempo que falham na bateria; o CI passou nos pushes até esse commit.
 - **Papéis no Zabbix:** coleta e reconhecimento funcionam com os papéis *User* e *Admin*. O papel *User* não pode criar manutenção, por regra do Zabbix.
 - **Monitor fora do ar ao abrir:** Nagios e os dois conectores Zabbix mostram erro, e o aplicativo continua aberto.
 - **Não testados:** Nagios XI, Dynatrace, Zabbix anterior ao 7.0 e a janela clicada à mão; as ações foram chamadas pelos mesmos métodos que ela usa.

@@ -22,7 +22,7 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - A dark NOC theme that highlights critical problems, with a Classic theme option.
 - A rolling count of alert occurrences with a configurable time window. The count is included when copying alert details.
 - A local history of alerts with a timeline in the details, a search, and a mark for changed messages. It stays on your computer and can be switched off.
-- Reports out of this history: shift summary, recurrence, response times and availability, exported as CSV, JSON or PDF.
+- Reports out of this history: shift summary, recurrence, response times and availability, exported as CSV, JSON or PDF, or copied as a table and as text.
 - A dashboard beside the other windows: active alerts by priority, status and monitor, and when alerts came by weekday and hour.
 - Optional columns for a priority P1 to P5 by your own rules and for the time left to acknowledge and resolve.
 - Fixed downtime that follows the selected duration when Nagstamon recognizes the monitor's date format.
@@ -39,9 +39,15 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - Optional catalog of systems with owners, contacts, dependencies, tags and changes, and incidents which put alerts of several monitors together.
 - Checklists, reviews and approved messages for incidents, kept on this computer.
 - A map of systems and what they depend on, and new versions of services in the timeline.
+- Customers, a stage for every alert and incident, and global triage rules which hide, silence or keep scripts and tickets away.
+- Host relations read from the monitors, accepted by hand before they hold alerts back, and possible causes of an incident.
+- Maps imported from NagVis, with their elements linked to hosts and services.
+- A tree of the alerts by customer, environment, system and host, with how much is fine as the monitors tell it.
+- Metric series of a Zabbix alert, asked only when wanted.
+- A full-screen control room for a wall, which only reads.
 - On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.
-- A mode without a window, and a documented local API with a token which can only read.
+- A mode without a window, and a documented local API with a token which can only read, also as a stream of numbered events.
 - A local MCP integration for querying problems and requesting acknowledgements, downtime, and rechecks.
 
 Nagstamon is released under the [GNU General Public License, version 2](LICENSE).

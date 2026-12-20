@@ -23,7 +23,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F12 | B-124 Grafana | 10B | PROPOSTO |  |
 | F13 | B-033 Promoção entre branches | 3A | PARCIAL |  |
 | F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
-| F15 | B-035 Visão de itens saudáveis | 4C | PROPOSTO |  |
+| F15 | B-035 Visão de itens saudáveis | 4C | IMPLEMENTADO |  |
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
 | F17 | B-069 Atualização orientada a evento | 6B | IMPLEMENTADO |  |
 | F18 | B-064 Semântica do Zabbix: severidade, nomes e IDs | 6A | IMPLEMENTADO | falta decidir sobre "não classificado" |
@@ -43,7 +43,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 |---|---|---|---|---|
 | B01 | B-083 Motor de incidentes e correlação | 7B | IMPLEMENTADO | T26 detalha o motor |
 | B02 | B-084 Deduplicação por ciclo de vida | 7B | IMPLEMENTADO |  |
-| B03 | B-085 Hipóteses de causa raiz | 7D | PROPOSTO |  |
+| B03 | B-085 Hipóteses de causa raiz | 7D | IMPLEMENTADO |  |
 | B04 | B-086 Detecção de tempestade de alertas | 7B | IMPLEMENTADO |  |
 | B05 | B-087 Inibição por dependência | 7C | IMPLEMENTADO |  |
 | B06 | B-088 Detecção própria de flapping | 7A | IMPLEMENTADO |  |
@@ -57,8 +57,8 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B14 | B-052 Prioridade operacional P1–P5 | 5C | IMPLEMENTADO |  |
 | B15 | B-053 Contagem regressiva de SLA | 5C | IMPLEMENTADO |  |
 | B16 | B-042 Painel de detalhes do alerta | 4B | IMPLEMENTADO |  |
-| B17 | B-090 Árvore de serviços | 4C | PROPOSTO | nível de sistema depende de B-091 |
-| B18 | B-061 Comparação de métricas sob demanda | 4C | PROPOSTO |  |
+| B17 | B-090 Árvore de serviços | 4C | IMPLEMENTADO | nível de sistema depende de B-091 |
+| B18 | B-061 Comparação de métricas sob demanda | 4C | IMPLEMENTADO |  |
 | B19 | B-045 Atalhos configuráveis | 4B | IMPLEMENTADO |  |
 | B20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO | T20 detalha o armazenamento |
 | B21 | B-051 Timeline do incidente | 5A | PARCIAL |  |
