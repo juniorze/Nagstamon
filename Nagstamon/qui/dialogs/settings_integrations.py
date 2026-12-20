@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 import secrets
 import sqlite3
 
+from Nagstamon import desk_options
 from Nagstamon import agent_api, flapping, inbound, integration_health, notifier, telegram_bot, webhook
 from Nagstamon.alert_occurrences import MAX_WINDOW_HOURS, window_hours
 from Nagstamon.alert_text import MAX_LINES, message_lines
@@ -109,7 +110,8 @@ MAIL_TEXTS = ('mail_from', 'mail_recipients', 'mail_smtp_host', 'mail_smtp_port'
               'mail_graph_tenant', 'mail_graph_client')
 # B-141 and B-073 settings of the ticket systems besides Jira
 TICKET_OPTIONS = ('glpi_url', 'glpi_app_token', 'glpi_user_token', 'glpi_entity', 'glpi_category', 'glpi_group',
-                  'servicenow_url', 'servicenow_user', 'servicenow_password', 'servicenow_group')
+                  'servicenow_url', 'servicenow_user', 'servicenow_password', 'servicenow_group',
+                  *desk_options.OPTIONS)
 
 class GmudSlot(QWidget):
     def __init__(self):
@@ -491,6 +493,10 @@ class IntegrationSettings:
             ('servicenow_user', 'User:', 'user of the integration, only rights on incidents', False),
             ('servicenow_password', 'Password:', 'password of this user', True),
             ('servicenow_group', 'Group:', 'optional, sys_id of the assignment group', False))))
+        # B-158 to B-164, experimental
+        for platform, (name, fields) in desk_options.DESKS.items():
+            box.addWidget(self.create_ticket_system(platform, f'{name} (experimental):',
+                                                    tuple(field[:4] for field in fields)))
         box.addWidget(self.create_auto_tickets())
         box.addWidget(self.create_cmdb())
         box.addWidget(self.create_jobs())
@@ -612,6 +618,8 @@ class IntegrationSettings:
         self.teams_enabled.setChecked(conf.teams_enabled is True)
         self.slack_enabled.setChecked(conf.slack_enabled is True)
         self.mail_enabled.setChecked(conf.mail_enabled is True)
+        self.graph_names_enabled.setChecked(conf.graph_names_enabled is True)
+        self.graph_names_domain.setText(str(conf.graph_names_domain or ''))
         for option in ('slack_token', 'slack_channels', 'mail_smtp_password', 'mail_graph_secret', *MAIL_TEXTS):
             getattr(self, option).setText(str(getattr(conf, option) or ''))
         for option in ('mail_method', 'mail_smtp_security'):
@@ -958,6 +966,11 @@ class IntegrationSettings:
         self.mail_graph_client.setPlaceholderText('id of the app, with the application permission Mail.Send')
         self.mail_graph_secret.setEchoMode(QLineEdit.EchoMode.Password)
         self.mail_graph_secret.setPlaceholderText('client secret of the app')
+        self.graph_names_enabled = QCheckBox('Show names of operators from Microsoft Graph')
+        self.graph_names_enabled.setToolTip('Uses the app of Graph above, which then also needs the application '
+                                            'permission User.Read.All. Login@domain is asked, only the name is kept.')
+        self.graph_names_domain = QLineEdit()
+        self.graph_names_domain.setPlaceholderText('domain of the logins, e.g. example.com')
         test = QPushButton('Send test e-mail')
         test.clicked.connect(self.test_mail)
         form.addRow(self.mail_enabled)
@@ -969,6 +982,8 @@ class IntegrationSettings:
                              ('Graph secret:', self.mail_graph_secret)):
             form.addRow(title, field)
         form.addRow(test)
+        form.addRow(self.graph_names_enabled)
+        form.addRow('Domain of logins:', self.graph_names_domain)
         return group
 
     def read_mail(self):
@@ -1259,6 +1274,8 @@ class IntegrationSettings:
         conf.cmdb_enabled = self.cmdb_enabled.isChecked()
         conf.teams_enabled = self.teams_enabled.isChecked()
         conf.slack_enabled, conf.mail_enabled = self.slack_enabled.isChecked(), self.mail_enabled.isChecked()
+        conf.graph_names_enabled = self.graph_names_enabled.isChecked()
+        conf.graph_names_domain = self.graph_names_domain.text().strip()
         conf.slack_token, conf.slack_channels = self.slack_token.text().strip(), self.slack_channels.text().strip()
         for option, value in vars(self.read_mail()).items():
             setattr(conf, option, value)

@@ -45,6 +45,9 @@ from Nagstamon.health import write_file
 from Nagstamon.integration_health import tracker
 
 STATE_FILE = 'auto_tickets.json'
+# how bad a state is, for telling that an alert got worse
+RANK = {'INFORMATION': 1, 'WARNING': 2, 'AVERAGE': 3, 'UNKNOWN': 3, 'HIGH': 4, 'CRITICAL': 5, 'UNREACHABLE': 5,
+        'DISASTER': 6, 'DOWN': 6}
 MAX_PREVIEW = 50
 BY = 'automatic'
 
@@ -54,6 +57,21 @@ def number(value, default):
         return max(0, int(str(value).strip()))
     except ValueError:
         return default
+
+
+def priority_of(conf, alert, status):
+    """
+    the priority as Nagstamon shows it: set by hand, else by the rules
+    """
+    from Nagstamon.alert_marks import get_marks
+    from Nagstamon.priority import decide, load_rules
+    adjusted = get_marks(conf.configdir).get_priority(*alert)
+    return adjusted['priority'] if adjusted else decide(load_rules(conf.priority_rules), *alert, status)[0]
+
+
+def get_stage_marks(conf):
+    from Nagstamon.alert_marks import get_marks
+    return get_marks(conf.configdir)
 
 
 def collect(monitor, hosts):
@@ -69,16 +87,17 @@ def collect(monitor, hosts):
 
 
 class AutoTickets:
-    def __init__(self, config_dir, clock=time.time, create=None, links=None, run=None):
+    def __init__(self, config_dir, clock=time.time, create=None, links=None, run=None, comment=None):
         self.path = Path(config_dir) / STATE_FILE
         self.clock = clock
         self.lock = threading.Lock()
         self.create = create
+        self.comment = comment
         self.links = links
         self.run = run or (lambda work: threading.Thread(target=work, name='auto-tickets', daemon=True).start())
         self.limited = False
         self.state = {'known': {}, 'seen': {}, 'opened': [], 'preview': [], 'previewed': [], 'ok': {}, 'checked': {},
-                      'ready': {}}
+                      'ready': {}, 'proposals': {}, 'worst': {}}
         try:
             stored = json.loads(self.path.read_text(encoding='utf-8'))
             for name in self.state:
@@ -109,6 +128,8 @@ class AutoTickets:
         """
         opening = getattr(conf, 'auto_tickets_enabled', False) is True
         resolving = getattr(conf, 'auto_resolve_enabled', False) is True
+        if healthy:
+            self.requeue(monitor, collect(monitor, hosts), conf)
         if not opening and not resolving:
             with self.lock:
                 # switched on again later, the alerts of then are old ones
@@ -118,8 +139,7 @@ class AutoTickets:
         problems = collect(monitor, hosts) if healthy else {}
         decisions = []
         with self.lock:
-            if resolving:
-                self.follow(monitor, problems, conf, healthy, now)
+            self.follow(monitor, problems, conf, healthy, now, opening, resolving)
             if opening and healthy:
                 decisions = self.decide(monitor, problems, conf, now)
             self.store()
@@ -181,6 +201,12 @@ class AutoTickets:
             return f'{item.status} is not in the list of states'
         if item.is_acknowledged() or item.is_in_scheduled_downtime() or item.is_flapping():
             return 'acknowledged, in downtime or flapping'
+        priorities = {part.strip().upper() for part in str(getattr(conf, 'auto_tickets_priorities', '') or '')
+                      .split(',') if part.strip()}
+        if priorities:
+            priority = f'P{priority_of(conf, alert, item.status)}'
+            if priority not in priorities:
+                return f'{priority} is not in the list of priorities'
         if lasting < 0:
             return 'a ticket was already asked for'
         if lasting < minutes * 60:
@@ -205,12 +231,30 @@ class AutoTickets:
         except Exception as error:
             tracker.failure('Automatic tickets', 'itsm', f'{type(error).__name__}: {error}'[:200])
 
-    def follow(self, monitor, problems, conf, healthy, now):
+    def follow(self, monitor, problems, conf, healthy, now, opening, resolving):
         minutes = number(conf.auto_resolve_minutes, 30)
         for alert, link in self.get_links(conf).all():
-            if alert[0] != monitor or link.get('state') in ('resolved', 'closed'):
+            if alert[0] != monitor:
                 continue
             key = link['ticket']
+            item = problems.get(tuple(alert))
+            if link.get('state') in ('resolved', 'closed'):
+                # B-074 the ticket says done, the monitor does not: reopen or a new one, never by itself
+                if not healthy:
+                    continue
+                if item is not None and resolving:
+                    finished = link['state']
+                    self.state['proposals'][key] = (
+                        'reopen' if finished == 'resolved' else 'new',
+                        f'the ticket is {finished} but the alert is {item.status} again, seen at '
+                        f'{time.strftime("%Y-%m-%d %H:%M", time.localtime(now))}')
+                else:
+                    self.state['proposals'].pop(key, None)
+                continue
+            if opening and item is not None and link.get('by') == BY:
+                self.tell_worse(conf, alert, key, item)
+            if not resolving:
+                continue
             if not healthy:
                 # the time of doubt does not count, also not the one up to the next valid collection
                 self.state['checked'].pop(key, None)
@@ -230,13 +274,62 @@ class AutoTickets:
                 self.state['ready'][key] = f'OK for {lasting} min with valid collections, ' \
                                            f'seen at {time.strftime("%Y-%m-%d %H:%M", time.localtime(now))}'
 
+    def requeue(self, monitor, problems, conf):
+        """
+        B-145 a ticket which ends while the alert does not: the alert goes back into the queue, once per ending
+        """
+        links = self.get_links(conf)
+        for alert, link in links.all():
+            item = problems.get(tuple(alert))
+            state = link.get('state')
+            if alert[0] != monitor or item is None or state not in ('resolved', 'closed') or \
+                    link.get('requeued') == state:
+                continue
+            links.update(alert, link['ticket'], requeued=state)
+            marks = get_stage_marks(conf)
+            if marks.get_stage(*alert) != 'new':
+                from Nagstamon.itsm import TicketRef
+                marks.set_stage([tuple(alert)], 'new', BY, f'{TicketRef.from_key(link["ticket"]).id} is {state} but '
+                                                           f'the alert is still {item.status}')
+
+    def tell_worse(self, conf, alert, key, item):
+        """
+        B-143 an automatic ticket gets one comment for every new worst state, never the same twice
+        """
+        worst = self.state['worst'].get(key)
+        rank = RANK.get(item.status, 0)
+        if worst is not None and rank <= RANK.get(worst, 0):
+            return
+        self.state['worst'][key] = item.status
+        if worst is None:
+            return
+        text = f'Nagstamon: {alert[1]}{" / " + alert[2] if alert[2] else ""} got worse: {worst} -> {item.status}. ' \
+               f'{item.status_information}'[:2000]
+
+        def work():
+            from Nagstamon import tickets
+            try:
+                (self.comment or tickets.comment)(conf, key, text, BY)
+            except Exception as error:
+                tracker.failure('Automatic tickets', 'itsm', f'{type(error).__name__}: {error}'[:200])
+        self.run(work)
+
+    def proposal(self, ticket_key):
+        """
+        (what, why) - resolve, reopen or new, or nothing
+        """
+        with self.lock:
+            if ticket_key in self.state['ready']:
+                return 'resolve', self.state['ready'][ticket_key]
+            return tuple(self.state['proposals'].get(ticket_key, ('', '')))
+
     def ready(self, ticket_key):
         with self.lock:
             return self.state['ready'].get(ticket_key, '')
 
     def done(self, ticket_key):
         with self.lock:
-            for name in ('ok', 'checked', 'ready'):
+            for name in ('ok', 'checked', 'ready', 'proposals', 'worst'):
                 self.state[name].pop(ticket_key, None)
             self.store()
 

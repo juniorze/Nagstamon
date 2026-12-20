@@ -4,6 +4,15 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-20
 
+- **Ciclo de chamados, mTLS e catálogo de chamados (6C: B-074, B-156; 6G: B-143, B-144; 8E: B-145; 6D: B-079; 6I: B-158 a B-164), autorizado pelo dono; fecha o 6C e o 6I:**
+  - **Chamados:** *Tickets...* propõe e faz com confirmação: resolver, fechar, reabrir e abrir chamado novo ligado ao anterior. Chamado fechado nunca é reaberto. Alerta que volta com o chamado encerrado volta para a fila.
+  - **Abertura automática:** regra por prioridade e um comentário quando o alerta piora.
+  - **Graph:** nome do operador no lugar do login, opcional.
+  - **mTLS:** certificado de cliente PEM por monitor, conferido antes de usar.
+  - **Catálogo:** Zendesk, Freshdesk, Freshservice, HubSpot, Zoho Desk, Movidesk e OTRS/Znuny/OTOBO, experimentais.
+  - **Adiado pelo dono:** B-078 (OIDC).
+  - **Validação:** suíte completa com 1846 aprovados e 1 pulado (sem os 3 testes de tempo da bateria); desktop aberto com pasta descartável. Não executados: Graph e os sete sistemas reais.
+
 - **Chamados, canais, ciclo automático e Nagios XI (6F: B-141; 6C: B-073, B-074, B-076, B-077; 6G: B-143, B-144; 6H: B-147), autorizado pelo dono; fecha o 6F:**
   - **Chamados:** *Jira...* virou *Tickets...*, para Jira, GLPI e ServiceNow, sempre com confirmação e sem chamado duplicado. Os estados dos chamados vinculados são relidos e aparecem nos detalhes.
   - **Canais:** Slack por app com token de bot; e-mail por SMTP com TLS ou Microsoft Graph, com destinatários permitidos.

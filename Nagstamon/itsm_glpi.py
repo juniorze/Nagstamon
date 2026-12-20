@@ -39,7 +39,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
-from Nagstamon.itsm import Adapter, COMMENT, CREATE, FIND, ItsmError, READ, RESOLVE, Ticket, find_markers, normalize
+from Nagstamon.itsm import Adapter, COMMENT, CREATE, FIND, ItsmError, READ, RESOLVE, CLOSE, REOPEN, Ticket, find_markers, normalize
 
 TIMEOUT = 20
 CONTENT_OPTION = 21
@@ -62,7 +62,9 @@ def send_request(method, url, headers, body=None):
 
 class GlpiAdapter(Adapter):
     platform = 'glpi'
-    capabilities = frozenset({READ, FIND, CREATE, COMMENT, RESOLVE})
+    capabilities = frozenset({READ, FIND, CREATE, COMMENT, RESOLVE, CLOSE, REOPEN})
+    # solved, closed and in progress (assigned)
+    targets = {RESOLVE: 5, CLOSE: 6, REOPEN: 2}
     states = {'1': 'new', '2': 'open', '3': 'open', '4': 'pending', '5': 'resolved', '6': 'closed'}
 
     def __init__(self, url, app_token, user_token, send=None, entity='', category='', group=''):
@@ -145,11 +147,11 @@ class GlpiAdapter(Adapter):
 
     def transition(self, ref, operation, text=''):
         """
-        only resolving, status 5 - B-144, always confirmed by somebody before
+        B-144 resolve, close or reopen - always confirmed by somebody before
         """
         self.require(operation)
         self.own(ref)
-        self.call('PUT', f'/Ticket/{int(ref.id)}', {'input': {'id': int(ref.id), 'status': 5}})
+        self.call('PUT', f'/Ticket/{int(ref.id)}', {'input': {'id': int(ref.id), 'status': self.targets[operation]}})
 
     def comment(self, ref, text, marker):
         self.require(COMMENT)

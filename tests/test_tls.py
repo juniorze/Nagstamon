@@ -254,6 +254,9 @@ option.setChecked(True)
 assert 'insecure' in option.text() and option.text().startswith(plain)
 option.setChecked(False)
 assert option.text() == plain and 'insecure' not in plain
+# B-079 the fields of the client certificate are there and named like the settings
+assert dialogs.server.window.input_lineedit_client_cert_file.placeholderText().startswith('PEM')
+assert dialogs.server.window.input_lineedit_client_key_file is not None
 if os.environ.get('SHOT'):
     option.setChecked(True)
     dialogs.server.window.input_checkbox_show_options.setChecked(True)

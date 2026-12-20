@@ -22,7 +22,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | F11 | B-032 Política de dependências | 3A | IMPLEMENTADO |  |
 | F12 | B-124 Grafana | 10B | IMPLEMENTADO |  |
 | F13 | B-033 Promoção entre branches | 3A | PARCIAL |  |
-| F14 | B-079 Certificado de cliente (mTLS) | 6D | PROPOSTO | T25 acrescenta o contrato de autenticação |
+| F14 | B-079 Certificado de cliente (mTLS) | 6D | IMPLEMENTADO | T25 acrescenta o contrato de autenticação |
 | F15 | B-035 Visão de itens saudáveis | 4C | IMPLEMENTADO |  |
 | F16 | B-036 Filtros por duração, tentativas e grupos | 4A | IMPLEMENTADO |  |
 | F17 | B-069 Atualização orientada a evento | 6B | IMPLEMENTADO |  |
@@ -72,7 +72,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B29 | B-062 Indicadores de automação | 8B | IMPLEMENTADO | depende do histórico de execução |
 | B30 | B-072 Jira | 6C | IMPLEMENTADO | Jira Cloud, token de API |
 | B31 | B-073 ServiceNow | 6C | IMPLEMENTADO | sem resolver |
-| B32 | B-074 Sincronização com ITSM | 6C | PARCIAL | só leitura do estado |
+| B32 | B-074 Sincronização com ITSM | 6C | IMPLEMENTADO | o sistema de chamados manda no estado |
 | B33 | B-100 Escalonamento N1, N2 e N3 | 8D | IMPLEMENTADO |  |
 | B34 | B-101 Plantão | 8D | IMPLEMENTADO |  |
 | B35 | B-102 Passagem de turno | 8C | IMPLEMENTADO |  |
@@ -139,7 +139,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | T22 | B-009 Arquivos `status.json` e `events.jsonl` | 6B | IMPLEMENTADO |  |
 | T23 | B-010 Webhook de transições | 6B | IMPLEMENTADO |  |
 | T24 | B-082 Viabilidade: outros conectores | 6E | A VERIFICAR |  |
-| T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, PROPOSTO | sem item próprio: dividido entre OIDC e mTLS |
+| T25 | B-078 SSO, OIDC e auxiliar de autenticação<br>B-079 Certificado de cliente (mTLS) | 6D | PARCIAL, IMPLEMENTADO | sem item próprio: dividido entre OIDC e mTLS |
 | T26 | B-083 Motor de incidentes e correlação | 7B | IMPLEMENTADO |  |
 | T27 | B-011 `dry_run` nas regras de automação | 8A | IMPLEMENTADO |  |
 | T28 | B-115 Diagnóstico somente leitura | 8A | IMPLEMENTADO |  |

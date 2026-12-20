@@ -36,6 +36,7 @@ from bs4 import BeautifulSoup
 import requests
 
 from Nagstamon import cmdb, ticket_sync
+from Nagstamon.client_cert import session_cert
 from Nagstamon.auto_tickets import get_auto_tickets
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
@@ -430,6 +431,8 @@ class GenericServer:
             session.cookies = cookie_data_to_jar(self.name, cookies)
 
         session.verify = self.tls_verify()
+        # B-079 only a certificate which can be used, else the monitor tells why it refuses
+        session.cert = session_cert(getattr(self, 'client_cert_file', ''), getattr(self, 'client_key_file', ''))
 
         # add proxy information
         self.proxify(session)

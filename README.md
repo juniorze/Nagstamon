@@ -10,6 +10,7 @@ The [original Nagstamon project](https://github.com/HenriWahl/Nagstamon) was cre
 - Zabbix, including the `ZabbixProblemBased` connector
 - Dynatrace Problems API v2 (experimental)
 - Nagios XI REST API, read only (experimental)
+- Client certificates (mutual TLS) per monitor
 - Other programs on the same computer, which send their alerts as signed JSON
 
 Existing profiles can be reused. Entries for connectors that are unavailable in this fork are skipped.
@@ -49,7 +50,7 @@ This fork has no installer yet: run it from source with Python, then add a monit
 - A demonstration with made-up monitors, which never leaves the computer.
 - Issues in Jira from the menu of an alert, and cards in Microsoft Teams.
 - Asset data of GLPI in the details, jobs of Rundeck and AWX in runbooks, and closing problems in Dynatrace.
-- Tickets in Jira, GLPI and ServiceNow, always confirmed, with their state in the details; automatic tickets by rules, off and simulated first; alerts into Slack and by e-mail (SMTP or Microsoft Graph).
+- Tickets in Jira, GLPI, ServiceNow and, experimental, Zendesk, Freshdesk, Freshservice, HubSpot, Zoho Desk, Movidesk and OTRS, always confirmed, with their state in the details; automatic tickets by rules, off and simulated first; alerts into Slack and by e-mail (SMTP or Microsoft Graph).
 - A table for Grafana and other dashboards, and a task of Windows to run without anybody logged on.
 - On-call schedules with a calendar, and optional escalation by Telegram with a simulation mode.
 - Telegram notifications and commands, including confirmation for actions that change monitor state.

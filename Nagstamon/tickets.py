@@ -29,7 +29,9 @@ No GUI imports here.
 
 import hashlib
 
-from Nagstamon.itsm import COMMENT, CREATE, Draft, ItsmError, MAX_TITLE, Policy, READ, RESOLVE, TicketRef
+from Nagstamon.desk_options import DESKS, make_adapter, needed
+from Nagstamon.itsm import (COMMENT, CREATE, Draft, ItsmError, MAX_TITLE, Policy, READ, REOPEN, RESOLVE, TicketRef,
+                            TRANSITIONS)
 from Nagstamon.itsm_writes import get_writes
 from Nagstamon.log_sanitizer import sanitize
 from Nagstamon.ticket_links import get_links
@@ -38,7 +40,9 @@ MAX_MESSAGE = 4000
 # platform: (name, options which are needed)
 SYSTEMS = {'jira': ('Jira', ('jira_url', 'jira_email', 'jira_token', 'jira_project')),
            'glpi': ('GLPI', ('glpi_url', 'glpi_user_token')),
-           'servicenow': ('ServiceNow', ('servicenow_url', 'servicenow_user', 'servicenow_password'))}
+           'servicenow': ('ServiceNow', ('servicenow_url', 'servicenow_user', 'servicenow_password')),
+           # B-158 to B-164
+           **{platform: (name, needed(platform)) for platform, (name, _) in DESKS.items()}}
 POLICY = Policy(frozenset({CREATE, COMMENT}))
 
 
@@ -61,6 +65,8 @@ def get_adapter(conf, platform='jira', send=None):
         from Nagstamon.itsm_glpi import GlpiAdapter
         return GlpiAdapter(conf.glpi_url, conf.glpi_app_token, conf.glpi_user_token, send=send,
                            entity=conf.glpi_entity, category=conf.glpi_category, group=conf.glpi_group)
+    if platform in DESKS:
+        return make_adapter(conf, platform, send)
     from Nagstamon.itsm_servicenow import ServiceNowAdapter
     return ServiceNowAdapter(conf.servicenow_url, conf.servicenow_user, conf.servicenow_password, send=send,
                              group=conf.servicenow_group)
@@ -112,27 +118,54 @@ def comment(conf, ticket_key, text, by, send=None):
                                             target=ref, payload=text, actor=by, origin='window')
 
 
-def can_resolve(conf, ticket_key):
+def can(conf, ticket_key, operation):
     try:
         ref = TicketRef.from_key(ticket_key)
-        return ref.platform in available(conf) and RESOLVE in get_adapter(conf, ref.platform).capabilities
+        return ref.platform in available(conf) and operation in get_adapter(conf, ref.platform).capabilities
     except (ItsmError, ValueError):
         return False
 
 
-def resolve(conf, ticket_key, text, by, send=None):
+def can_resolve(conf, ticket_key):
+    return can(conf, ticket_key, RESOLVE)
+
+
+def transition(conf, ticket_key, operation, text, by, send=None):
     """
-    B-144 only after somebody confirmed it - never called by the policy itself
+    B-144 resolve, close or reopen, only after somebody confirmed it - never called by the policy itself
     """
     ref = TicketRef.from_key(ticket_key)
     adapter = get_adapter(conf, ref.platform, send)
-    result = get_writes(conf.configdir).write(adapter, Policy(frozenset({RESOLVE})), RESOLVE,
-                                              f'{ref.platform}-resolve:{ticket_key}', target=ref, payload=text,
-                                              actor=by, origin='window')
+    if operation == REOPEN and adapter.read(ref).state == 'closed':
+        raise ItsmError('forbidden', f'{ref.id} is closed and is never opened again: create a new ticket.')
+    # every transition is a write of its own, the same one twice is found as done
+    links = get_links(conf.configdir)
+    done = max((link.get('transitions', 0) for _, link in links.all() if link['ticket'] == ticket_key), default=0)
+    key = f'{ref.platform}-{operation}:{ticket_key}:{done}'
+    result = get_writes(conf.configdir).write(adapter, Policy(frozenset({operation})), operation, key, target=ref,
+                                              payload=text, actor=by, origin='window')
     if result.ok:
         from Nagstamon.auto_tickets import get_auto_tickets
         get_auto_tickets(conf.configdir).done(ticket_key)
-        get_links(conf.configdir).update_all(ticket_key, state='resolved')
+        links.update_all(ticket_key, state=TRANSITIONS[operation][0], transitions=done + 1)
+    return result
+
+
+def resolve(conf, ticket_key, text, by, send=None):
+    return transition(conf, ticket_key, RESOLVE, text, by, send)
+
+
+def create_related(conf, alert, previous_key, title, text, by, send=None):
+    """
+    B-144 the problem is back and the ticket is closed: a new one which names the old one
+    """
+    previous = TicketRef.from_key(previous_key)
+    result = create(conf, alert, title, f'{text}\n\nRelated to the earlier ticket {previous.id}.', by,
+                    previous.platform, send)
+    if result.ok:
+        from Nagstamon.auto_tickets import get_auto_tickets
+        get_auto_tickets(conf.configdir).done(previous_key)
+        get_links(conf.configdir).update(alert, result.ticket.key, related=previous_key)
     return result
 
 

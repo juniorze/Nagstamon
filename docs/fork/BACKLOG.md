@@ -1281,7 +1281,7 @@ Fase 6C · P2 · L · IMPLEMENTADO
 - **Origem:** B31 · Estudo: RM15
 
 ### B-074 — Sincronização com ITSM
-Fase 6C · P2 · L · PARCIAL
+Fase 6C · P2 · L · IMPLEMENTADO
 - **Problema:** chamado e alerta divergem com o tempo.
 - **Comportamento esperado:** sincronizar vínculo, estado e comentários permitidos, com autoridade por campo.
 - **Limites:** ticket fechado não fecha alerta no monitor sem política.
@@ -1291,7 +1291,7 @@ Fase 6C · P2 · L · PARCIAL
 - **Risco de regressão:** alto; laço de atualização.
 - **Aceite:** conflito e laço tratados; comentário interno não vira público.
 - **Testes futuros:** alterações simultâneas e eventos repetidos. ServiceNow entra quando B-073 existir.
-- **Evidência:** `Nagstamon/ticket_sync.py` relê os chamados vinculados a cada 5 minutos, numa thread própria depois da coleta: estado, estado nativo, responsável e mudanças, guardados em `ticket_links.json` e mostrados na linha *Tickets* do painel e na janela *Tickets...*. Falha guarda o último estado e diz o tipo (login, rede, permissão, inexistente). Só recusas do próprio chamado durante 24 h o marcam como inacessível; o vínculo fica e volta a ser lido. Fechados são lidos por mais um dia. Nunca fecha nem muda alerta. Testes em `tests/test_ticket_sync.py`. **Falta:** autoridade por campo e divergência entre os lados (NV18); comentários não são copiados de propósito, para nota interna nunca virar pública.
+- **Evidência:** `Nagstamon/ticket_sync.py` relê os chamados vinculados a cada 5 minutos, numa thread própria depois da coleta: estado, estado nativo, responsável e mudanças, guardados em `ticket_links.json` e mostrados na linha *Tickets* do painel e na janela *Tickets...*. Falha guarda o último estado e diz o tipo (login, rede, permissão, inexistente). Só recusas do próprio chamado durante 24 h o marcam como inacessível; o vínculo fica e volta a ser lido. Fechados são lidos por mais um dia. Nunca fecha nem muda alerta. Testes em `tests/test_ticket_sync.py`. comentários não são copiados de propósito, para nota interna nunca virar pública. Autoridade por campo: o sistema de chamados manda no estado, no responsável e no título; o Nagstamon manda no vínculo e nos fatos do alerta. Nada volta escrito ao chamado pela sincronização, então não há laço. Divergência: chamado resolvido ou fechado com o alerta ainda em problema vira proposta de reabrir ou de abrir chamado novo (B-144) e devolve o alerta à fila (B-145).
 - **Extensão proposta (benchmark):** NV18 e NV19: detectar chamado resolvido, encerrado, reatribuído ou alterado por outra equipe, sem laço de reabertura. Distinguir falha de autenticação, rede, permissão, indisponibilidade e ausência definitiva; só recusas repetidas e específicas do chamado, por um prazo mínimo, o marcam como inacessível, e o vínculo histórico é mantido. Chamado encerrado não encerra alerta. A parte do GLPI depende de B-141 e B-142, não do B-072, e é pré-requisito do 6G.
 - **Origem:** B32 · Estudo: RM04, RM14, RM15
 
@@ -1324,7 +1324,7 @@ Fase 6C · P2 · M · IMPLEMENTADO
 - **Origem:** B63 · Estudo: RM03, RM09
 
 ### B-156 — Microsoft Graph
-Fase 6C · P3 · M · PROPOSTO
+Fase 6C · P3 · M · IMPLEMENTADO
 - **Problema:** e-mail corporativo sem SMTP e nomes de operadores dependem de serviços da Microsoft.
 - **Comportamento esperado:** envio de e-mail e leitura do nome do operador pelo Graph, com consentimento da organização.
 - **Limites:** opcional; SMTP e outros provedores continuam possíveis. Uma permissão por função, negadas em separado. Cache só do nome, com prazo.
@@ -1334,7 +1334,7 @@ Fase 6C · P3 · M · PROPOSTO
 - **Risco de regressão:** baixo; desligado por padrão.
 - **Aceite:** envio restrito à caixa autorizada; sem permissão de nomes, o resto funciona; token fora de logs; revogação tratada.
 - **Testes futuros:** Graph simulado, consentimento negado, token revogado, 429 e cache vencido.
-- **Evidência:** nenhuma implementação localizada na busca por texto de 2026-12-17.
+- **Evidência:** Envio de e-mail pelo Graph no B-077. Nome do operador: `Nagstamon/graph_names.py`, desligado por padrão, usa o mesmo app (que então precisa da permissão de aplicação User.Read.All) e pergunta `login@domínio` só pelo `displayName`. Guarda só o nome, por um dia, em `graph_names.json`; recusa fica guardada por uma hora. A pergunta roda em segundo plano, e quem precisa do nome recebe o guardado ou o login. Usado como autor na janela *Tickets...*. Testes em `tests/test_graph_names.py`. **Não executado:** Graph real.
 - **Relação:** complementa B-075, B-077 e B-078, sem substituí-los.
 - **Origem:** NV35 · Estudo: RM16, RM27
 
@@ -1351,13 +1351,13 @@ Fase 6D · P2 · L · PARCIAL
 - **Risco de regressão:** alto.
 - **Aceite:** login, renovação, cancelamento e falha tratados; página de login nunca é lida como resposta do monitor.
 - **Testes futuros:** provedor de identidade simulado.
-- **Evidência:** já existem `basic`, `digest`, `bearer`, `kerberos`, `ecp` e `web` em `servers/Generic.py`.
+- **Evidência:** já existem `basic`, `digest`, `bearer`, `kerberos`, `ecp` e `web` em `servers/Generic.py`. Em 2026-12-20 o dono adiou o OIDC: não há provedor de identidade nem monitor por trás dele para testar.
 - **Auditoria de cobertura:** avaliar OAuth2, OIDC e Entra, com escopo de sessão.
 - **Extensão proposta (benchmark):** NV33: este item autentica o aplicativo nos monitores. A entrada do usuário na plataforma é o B-155.
 - **Origem:** F10, T25 · Estudo: RF04, RF32
 
 ### B-079 — Certificado de cliente (mTLS)
-Fase 6D · P2 · M · PROPOSTO
+Fase 6D · P2 · M · IMPLEMENTADO
 - **Problema:** monitores que exigem certificado de cliente não são atendidos.
 - **Comportamento esperado:** certificado e CA por conector, com validade e rotação.
 - **Limites:** formatos e biblioteca definidos após auditoria.
@@ -1367,7 +1367,7 @@ Fase 6D · P2 · M · PROPOSTO
 - **Risco de regressão:** médio.
 - **Aceite:** válido, inválido, expirado e ausente têm mensagens próprias; chave nunca exposta.
 - **Testes futuros:** servidor TLS local.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** Decisão do dono: PEM, chave sem senha. Campos *Client certificate* e *Client key* no diálogo do servidor; `Nagstamon/client_cert.py` confere antes de usar: arquivo ausente, sem certificado ou chave PEM, chave com senha ou certificado vencido não são enviados, e o diálogo avisa; vencimento em menos de 30 dias é aviso. A sessão do conector recebe o par em `cert`. Testes em `tests/test_client_cert.py`, com handshake TLS real em 127.0.0.1 recusado sem o certificado e aceito com ele, e o diálogo em `tests/test_tls.py`. **Limites:** sem PFX/P12 e sem chave com senha, para não trazer dependência nova; a rotação é trocar os arquivos.
 - **Auditoria de cobertura:** avaliar PFX, P12 e PEM; senha do certificado em armazenamento seguro.
 - **Origem:** F14, T25 · Estudo: RF05
 
@@ -1483,7 +1483,7 @@ Fase 6F · P1 · M · IMPLEMENTADO
 
 
 ### B-158 — Zendesk
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa Zendesk abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token de API ou OAuth). Marca de correlação: `external_id` filtrado diretamente. `closed` é definitivo e não reabre; reabrir só até `solved`. Sem abertura automática (6G) nem anexos.
@@ -1493,11 +1493,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#zendesk-b-158).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT01 · Estudo: RM31
 
 ### B-159 — Freshdesk
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa Freshdesk abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (chave de API do agente). Marca de correlação: campo personalizado, se a busca aceitar o tipo. Estados numéricos e personalizados; busca com atraso. Sem abertura automática (6G) nem anexos.
@@ -1507,11 +1507,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#freshdesk-b-159).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT02 · Estudo: RM31
 
 ### B-160 — Freshservice
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa Freshservice abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (chave de API do agente). Marca de correlação: campo personalizado, pelo filtro de tickets. *workspaces* entram na identidade da instância. Sem abertura automática (6G) nem anexos.
@@ -1521,11 +1521,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#freshservice-b-160).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT03 · Estudo: RM31
 
 ### B-161 — HubSpot Service Hub
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa HubSpot Service Hub abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token de *private app* ou OAuth com PKCE). Marca de correlação: propriedade de valor único, que recusa a segunda criação. Estado é a etapa de um *pipeline* configurável; mapeamento por *pipeline*. Sem abertura automática (6G) nem anexos.
@@ -1535,11 +1535,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#hubspot-service-hub-b-161).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT04 · Estudo: RM31
 
 ### B-162 — Zoho Desk
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa Zoho Desk abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (OAuth 2.0 da Zoho, por região). Marca de correlação: campo personalizado, se procurável. Região define API e login; créditos diários. Sem abertura automática (6G) nem anexos.
@@ -1549,11 +1549,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#zoho-desk-b-162).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT05 · Estudo: RM31
 
 ### B-163 — Movidesk
-Fase 6I · P2 · M · PROPOSTO
+Fase 6I · P2 · M · IMPLEMENTADO
 - **Problema:** quem usa Movidesk abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (token na URL, mascarado antes da primeira requisição). Marca de correlação: campo adicional, por filtro OData. Limite baixo por minuto; endereço completo nunca em log. Sem abertura automática (6G) nem anexos.
@@ -1563,11 +1563,11 @@ Fase 6I · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#movidesk-b-163).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT09 · Estudo: RM31
 
 ### B-164 — OTRS, Znuny e OTOBO
-Fase 6I · P2 · L · PROPOSTO
+Fase 6I · P2 · L · IMPLEMENTADO
 - **Problema:** quem usa OTRS, Znuny e OTOBO abre e acompanha chamados copiando dados do alerta.
 - **Comportamento esperado:** adaptador do contrato B-140: ler e vincular primeiro; depois criar e comentar manualmente, com prévia e confirmação, pela escrita do B-142. Mapeamento de estados por instância, com o estado nativo sempre visível.
 - **Limites:** desligado por padrão; nada permitido até a política liberar. Conta dedicada de menor privilégio (usuário dedicado com sessão). Marca de correlação: campo dinâmico, por `TicketSearch`. Exige *web service* REST criado pelo administrador; versão conferida por produto. Sem abertura automática (6G) nem anexos.
@@ -1577,7 +1577,7 @@ Fase 6I · P2 · L · PROPOSTO
 - **Risco de regressão:** baixo; módulo novo e desligado.
 - **Aceite:** passa a suíte de contrato de `tests/itsm_fake.py`; resposta perdida não duplica; 401, 403 e 429 tratados como no contrato; nenhuma credencial em log, diagnóstico ou mensagem.
 - **Testes futuros:** servidor simulado com as respostas documentadas e, depois, instância de teste real.
-- **Evidência:** nenhuma implementação; funcionamento em [ITSM-CATALOGO.md](ITSM-CATALOGO.md#otrs-znuny-e-otobo-b-164).
+- **Evidência:** Adaptador experimental em `Nagstamon/itsm_desks.py` (configurações em `desk_options.py`): lê, procura a marca, cria e comenta, sempre pela janela *Tickets...*, com confirmação e pelas escritas confirmadas; comentários internos. Desligado até ser configurado em *Settings → Integrations*. Testado contra uma simulação da API em `tests/test_itsm_desks.py`: suíte de contrato, resposta perdida sem segundo chamado, 401 e falha de rede sem segredo na mensagem. **Não confirmados:** os campos, a busca da marca e o formato das respostas, tirados da documentação do fabricante. **Não executado:** instância real. Sem resolver, fechar ou reabrir.
 - **Origem:** CT10 · Estudo: RM31
 ### B-143 — Abertura e atualização automática de chamados
 Fase 6G · P2 · L · PARCIAL
@@ -1590,11 +1590,11 @@ Fase 6G · P2 · L · PARCIAL
 - **Risco de regressão:** alto; escreve em sistema de terceiros.
 - **Aceite:** fonte velha, downtime, reconhecido, instável e sintoma de causa conhecida não abrem chamado; a mesma evidência não é comentada duas vezes; teto de chamados por hora, com aviso ao atingir; comentário não leva segredo nem dado além do permitido.
 - **Testes futuros:** tempestade de alertas, fonte velha, reinício, política alterada e teto atingido.
-- **Evidência:** `Nagstamon/auto_tickets.py`: desligado por padrão e, ligado, começa como simulação, que só registra o que abriria (*Show simulation*). Abre só para os estados da lista que duram os minutos pedidos, com no máximo tantos por hora (o limite aparece na saúde das integrações), pelas escritas confirmadas do B-142. Nunca com coleta falha ou velha, reconhecido, em downtime, flapping, esperando causa conhecida, já vinculado ou alerta que já existia quando a política viu o monitor. A abertura roda numa thread própria. Testes em `tests/test_auto_tickets.py`. **Falta:** regras por prioridade e follow-ups automáticos (NV13).
+- **Evidência:** `Nagstamon/auto_tickets.py`: desligado por padrão e, ligado, começa como simulação, que só registra o que abriria (*Show simulation*). Abre só para os estados da lista que duram os minutos pedidos, com no máximo tantos por hora (o limite aparece na saúde das integrações), pelas escritas confirmadas do B-142. Nunca com coleta falha ou velha, reconhecido, em downtime, flapping, esperando causa conhecida, já vinculado ou alerta que já existia quando a política viu o monitor. A abertura roda numa thread própria. Testes em `tests/test_auto_tickets.py`. Depois: regra de prioridade (lista como P1,P2, prioridade ajustada à mão ou pelas regras) e um comentário automático só quando o alerta piora (WARNING para CRITICAL), nunca repetido, em chamado aberto pela política. **Falta:** resultado de runbook e fatos do histórico nos comentários, filtro por cliente e agrupamento pelo incidente.
 - **Origem:** NV11, NV13 · Estudo: RM27
 
 ### B-144 — Resolução, fechamento e reabertura controlados
-Fase 6G · P2 · L · PARCIAL
+Fase 6G · P2 · L · IMPLEMENTADO
 - **Problema:** chamado fica aberto depois da recuperação, ou é fechado quando o problema ainda existe.
 - **Comportamento esperado:** propor ou aplicar a resolução só depois de um período mínimo em OK observado. Resolução técnica, resolução do chamado e fechamento administrativo são passos separados. Se o problema voltar dentro da janela, reabrir quando a plataforma e a política deixarem; senão, criar outro chamado relacionado ao anterior.
 - **Limites:** falha do monitor, reinício, filtro e recurso que sumiu não são recuperação. Sem fechamento automático por padrão. Reconhecimento no monitor não é alterado sem política e autorização.
@@ -1604,7 +1604,7 @@ Fase 6G · P2 · L · PARCIAL
 - **Risco de regressão:** alto; fechar cedo esconde problema.
 - **Aceite:** o tempo em OK só conta com coleta válida e pausa quando a fonte fica velha; recurso removido pede decisão humana; fechamento recusado mantém o chamado resolvido e avisa; chamado fechado nunca é reaberto contra a regra da plataforma; histórico do chamado anterior preservado.
 - **Testes futuros:** queda da fonte durante a contagem, reinício, retorno no limite da janela, recurso removido e aprovação recusada.
-- **Evidência:** Decisão do dono: propõe e alguém confirma. Depois dos minutos de OK, contados só entre coletas válidas, a janela *Tickets...* mostra *Ready to resolve* com o motivo; **Resolve ticket...** pede confirmação e resolve pelas escritas confirmadas. O GLPI resolve (estado 5); Jira e ServiceNow não, pelos workflows e códigos de fechamento de cada instância. Alerta que volta tira a proposta. Recurso removido do monitor parece OK para o Nagstamon, que só vê problemas; por isso só é proposto. Testes em `tests/test_auto_tickets.py` e `tests/test_glpi_tickets.py`. **Falta:** fechamento, reabertura e novo chamado relacionado (NV15 a NV17).
+- **Evidência:** Decisão do dono: propõe e alguém confirma. Depois dos minutos de OK, contados só entre coletas válidas, a janela *Tickets...* mostra *Ready to resolve* com o motivo; **Resolve ticket...** pede confirmação e resolve pelas escritas confirmadas. O GLPI resolve (estado 5); Jira e ServiceNow não, pelos workflows e códigos de fechamento de cada instância. Alerta que volta tira a proposta. Recurso removido do monitor parece OK para o Nagstamon, que só vê problemas; por isso só é proposto. Testes em `tests/test_auto_tickets.py` e `tests/test_glpi_tickets.py`. Depois, também com decisão do dono (propõe e alguém confirma): **Close...**, **Reopen...** e **New related ticket...** na janela *Tickets...*. Alerta que volta com o chamado resolvido propõe reabrir; com o chamado fechado, propõe um chamado novo que cita o anterior, guardado como `related`. Chamado fechado nunca é reaberto: o pedido é recusado antes de escrever. Transições pelas escritas confirmadas, uma chave por vez. O GLPI fecha (6) e reabre (2); Jira, ServiceNow e os sistemas do catálogo não.
 - **Divergência da referência:** nela, um recurso que desaparece do monitor também leva à resolução. Aqui isso não é aceito como recuperação.
 - **Origem:** NV14, NV15, NV16, NV17 · Estudo: RM27, RM28
 
@@ -2190,7 +2190,7 @@ Fase 8E · P1 · M · IMPLEMENTADO
 - **Origem:** NV28 · Estudo: RM27
 
 ### B-145 — Fluxo operacional de atendimento
-Fase 8E · P1 · L · PARCIAL
+Fase 8E · P1 · L · IMPLEMENTADO
 - **Problema:** não se vê o que é novo, o que alguém já viu e o que está em tratamento.
 - **Comportamento esperado:** etapa do atendimento por alerta ou incidente: novo, visualizado, em atendimento, aguardando, em validação e concluído. *Visualizado* guarda operador e horário. O item volta à fila, com motivo, quando é abandonado, transferido ou tem o chamado encerrado sem recuperação técnica. Contadores por etapa, monitor, cliente e prioridade.
 - **Limites:** estado técnico, atendimento e chamado são dimensões independentes. Visualizar não reconhece, não atribui e não muda o monitor. O reconhecimento nunca é removido automaticamente sem política e autorização. Local até o B-126, com aviso.
@@ -2200,7 +2200,7 @@ Fase 8E · P1 · L · PARCIAL
 - **Risco de regressão:** médio; amplia a janela e as marcas locais.
 - **Aceite:** nenhuma mudança de etapa gera chamada ao monitor; concluído não encerra problema ativo; a passagem de tempo sozinha não marca como visualizado; nova ocorrência volta como nova; cada mudança registra operador, origem, horário, alvo e resultado; contadores conferem com a lista.
 - **Testes futuros:** transições inválidas, reinício, nova ocorrência, chamado fechado com problema ativo e fonte velha.
-- **Evidência:** etapas em `alert_marks.py` (`set_stage()`, chave `stages` em `alert_marks.json`), janela *Stage...* no menu e no painel, coluna *Stage* (oculta por padrão), registro em `agent_actions.log` e na timeline, contagem por etapa no dashboard, alertas sem atendimento (etapa nova, sem reconhecimento nem downtime) por prioridade com o tempo do mais antigo (`count_alerts()` e `describe_team()` em `dashboard.py`), contagem de cada etapa por monitor quando há mais de um. Testes em `tests/test_customers_stages.py`. etapa por incidente ao lado do estado, sem mudar as etapas dos alertas (`set_stage()` em `incidents.py`, coluna e seletor na janela *Incidents*). **Falta:** volta automática à fila quando o chamado é encerrado sem recuperação (depende do B-074). O tempo sem atendimento usa a duração do alerta no monitor, não o histórico local.
+- **Evidência:** etapas em `alert_marks.py` (`set_stage()`, chave `stages` em `alert_marks.json`), janela *Stage...* no menu e no painel, coluna *Stage* (oculta por padrão), registro em `agent_actions.log` e na timeline, contagem por etapa no dashboard, alertas sem atendimento (etapa nova, sem reconhecimento nem downtime) por prioridade com o tempo do mais antigo (`count_alerts()` e `describe_team()` em `dashboard.py`), contagem de cada etapa por monitor quando há mais de um. Testes em `tests/test_customers_stages.py`. etapa por incidente ao lado do estado, sem mudar as etapas dos alertas (`set_stage()` em `incidents.py`, coluna e seletor na janela *Incidents*). Volta automática à fila feita: chamado resolvido ou fechado com o alerta ainda em problema, numa coleta válida, põe o alerta de novo em *New*, com motivo, uma vez por fechamento (`auto_tickets.py`, `requeue()`). **Limite:** o tempo sem atendimento usa a duração do alerta no monitor.
 - **Divergências da referência:** nela o sistema marca como visto após dois minutos e remove o reconhecimento quando o chamado é fechado à mão. Nenhum dos dois é adotado por padrão.
 - **Origem:** NV01, NV02, NV04, NV06 · Estudo: RM06, RM10, RM27
 

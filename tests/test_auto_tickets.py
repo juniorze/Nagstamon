@@ -57,6 +57,7 @@ def auto(tmp_path):
     conf = SimpleNamespace(configdir=str(tmp_path), auto_tickets_enabled=True, auto_tickets_simulate=False,
                            auto_tickets_system='glpi', auto_tickets_minutes='10', auto_tickets_states='CRITICAL,DOWN',
                            auto_tickets_hourly='2', auto_resolve_enabled=True, auto_resolve_minutes='30',
+                           auto_tickets_priorities='',
                            incidents_enabled=False, inhibit_enabled=False)
     opened = []
     links = TicketLinks(tmp_path, clock=clock)
@@ -153,3 +154,69 @@ def test_resolution_is_only_proposed_after_valid_ok_time(auto):
     step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'WARNING')))
     assert machine.ready(key) == ''
     assert opened == []
+
+
+def test_priority_rule(auto, monkeypatch):
+    machine, conf, clock, opened, _ = auto
+    conf.auto_tickets_priorities = 'P1'
+    monkeypatch.setattr('Nagstamon.auto_tickets.priority_of', lambda conf, alert, status: 1 if alert[1] == 'db1' else 3)
+    step(machine, conf, clock, 0, {})
+    problems = hosts(('db1', 'Disk', 'CRITICAL'), ('db2', 'Disk', 'CRITICAL'))
+    step(machine, conf, clock, 1, problems)
+    step(machine, conf, clock, 11, problems)
+    assert [alert[1] for alert, *_ in opened] == ['db1']
+
+
+def test_worse_state_is_commented_once(auto):
+    machine, conf, clock, opened, links = auto
+    comments = []
+    machine.comment = lambda conf, ticket, text, by: comments.append((ticket, text, by))
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'automatic')
+    step(machine, conf, clock, 0, hosts(('db1', 'Disk', 'WARNING')))
+    for _ in range(3):
+        step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'WARNING')))
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    assert [(ticket, by) for ticket, _, by in comments] == [('glpi:lab:7', 'automatic')]
+    assert 'WARNING -> CRITICAL' in comments[0][1]
+
+
+@pytest.mark.parametrize('state, proposal', [('resolved', 'reopen'), ('closed', 'new')])
+def test_problem_back_on_a_finished_ticket_is_only_proposed(auto, state, proposal):
+    machine, conf, clock, opened, links = auto
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'ana')
+    links.update(('m', 'db1', 'Disk'), 'glpi:lab:7', state=state)
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    action, reason = machine.proposal('glpi:lab:7')
+    assert action == proposal and f'ticket is {state}' in reason
+    assert opened == []
+    step(machine, conf, clock, 1, {})
+    assert machine.proposal('glpi:lab:7') == ('', '')
+
+
+def test_ticket_closed_without_recovery_puts_the_alert_back_into_the_queue(auto, monkeypatch):
+    machine, conf, clock, opened, links = auto
+    conf.auto_tickets_enabled = conf.auto_resolve_enabled = False
+    moved = []
+
+    class Marks:
+        stage = 'working'
+
+        def get_stage(self, *alert):
+            return self.stage
+
+        def set_stage(self, keys, stage, operator, reason=''):
+            moved.append((keys, stage, operator, reason))
+            self.stage = stage
+    marks = Marks()
+    monkeypatch.setattr('Nagstamon.auto_tickets.get_stage_marks', lambda conf: marks)
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'ana')
+    step(machine, conf, clock, 0, hosts(('db1', 'Disk', 'CRITICAL')))
+    assert moved == []
+    links.update(('m', 'db1', 'Disk'), 'glpi:lab:7', state='closed')
+    for _ in range(2):
+        step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL')))
+    # doubtful data moves nothing
+    step(machine, conf, clock, 1, {}, healthy=False)
+    assert moved == [([('m', 'db1', 'Disk')], 'new', 'automatic', '7 is closed but the alert is still CRITICAL')]

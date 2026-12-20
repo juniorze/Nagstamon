@@ -8,6 +8,7 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Onde roda:** só no computador do usuário. Não há central nem serviço de terceiros no caminho da coleta, e não há telemetria. Canais opcionais, como Telegram, webhook e agentes de IA, têm contrato próprio e vêm desligados ou restritos à máquina local.
 - **Conexão:** `MonitorSession`, com tempo limite por monitor, limite de tamanho da resposta e sem seguir redirecionamento para outro endereço. A política de TLS sai de `tls_verify()`.
 - **Credenciais:** no keyring do sistema, quando disponível. Nunca vão para logs, scripts, arquivos exportados nem agentes.
+- **Certificado de cliente (mTLS):** opcional por monitor, em PEM com chave sem senha; um certificado ausente, vencido ou errado não é enviado, e o diálogo do servidor avisa antes. Vencimento em menos de 30 dias é aviso.
 - **Falha de coleta:** mantém o último estado válido, marcado como desatualizado. Nunca resolve alertas.
 - **Escrita:** só por ação do usuário ou por regra que ele configurou. Comando sem resposta não é reenviado; a próxima coleta confere.
 - **Dados guardados localmente:**
@@ -154,6 +155,12 @@ Este texto descreve o comportamento do programa. Não é alegação de conformid
 - **Escrita:** SMTP com STARTTLS ou TLS; ou `POST /users/{caixa}/sendMail` do Microsoft Graph, com token de *client credentials*.
 - **Autenticação:** senha do SMTP ou segredo do app no keyring; o app precisa da permissão de aplicação Mail.Send.
 - **Limites:** só destinatários da lista; sem texto aberto.
+
+## Zendesk, Freshdesk, Freshservice, HubSpot, Zoho Desk, Movidesk e OTRS/Znuny/OTOBO (chamados)
+- **Estado:** experimentais, testados só contra simulações da API; passam na suíte de contrato de ITSM.
+- **Leitura e escrita:** ler, procurar a marca, criar e comentar, conforme o [catálogo](ITSM-CATALOGO.md); comentários internos. Sem resolver, fechar ou reabrir.
+- **Autenticação:** tokens, chaves e senhas no keyring; o Zoho renova o token pelo *refresh token*; o OTRS abre uma sessão por operação.
+- **Limites:** campos, busca da marca e formato das respostas não confirmados numa instância real. No Movidesk o token vai no endereço, que nunca aparece em mensagem nem log.
 
 ## Microsoft Teams (canal)
 - **Estado:** testado só com receptor simulado.

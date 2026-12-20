@@ -306,6 +306,17 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D45 — Fechamento do ciclo de chamados, mTLS e catálogo (2026-12-20)
+- **Decisões do dono:**
+  - fechar, reabrir e abrir chamado relacionado só por proposta e clique confirmado;
+  - certificado de cliente em PEM, com chave sem senha;
+  - OIDC adiado, sem provedor de identidade para testar;
+  - o Graph também dá o nome do operador.
+- **Consequências:**
+  - chamado fechado nunca é reaberto; o problema que volta pede um chamado novo, que cita o anterior;
+  - o sistema de chamados manda no estado do chamado e o Nagstamon no vínculo; a sincronização não escreve, então não há laço;
+  - os sete sistemas do catálogo entram juntos, experimentais, só com ler, procurar, criar e comentar.
+
 ## D44 — Resto do ITSM, canais, ciclo automático e Nagios XI (2026-12-20)
 - **Decisões do dono:**
   - Slack por app com token de bot;

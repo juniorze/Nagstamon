@@ -34,7 +34,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 6D — Autenticação corporativa | SSO e certificado de cliente por conector. | 1B; 1C; demanda confirmada | — | B-078, B-079 |
 | 6E — Conectores experimentais | Decidir por evidência se vale adotar. | contrato por conector (B-132); demanda | — | B-080, B-081, B-082 |
 | 6F — Contrato ITSM e GLPI | Ligar alerta e chamado com segurança, começando pela leitura. | 2D; 6B; versão e instância de teste do GLPI | B-140, B-141, B-142, B-157 | — |
-| 6G — Ciclo automático do chamado | Abrir, atualizar, resolver e reabrir por política. | 6F com o gate do B-142; B-074 (parte do GLPI); B-146 | — | B-143 e B-144 (em parte) |
+| 6G — Ciclo automático do chamado | Abrir, atualizar, resolver e reabrir por política. | 6F com o gate do B-142; B-074 (parte do GLPI); B-146 | — | B-143 (em parte) e B-144 |
 | 6H — Nagios XI | Ler o Nagios XI pela API dele. | 2B; instância de teste do XI | — | B-147 (só leitura) |
 | 6I — Catálogo de sistemas de chamados | Um adaptador por sistema, cada um no seu tempo. | B-140, B-142 e B-157; conta e instância de teste por sistema | — | B-158, B-159, B-160, B-161, B-162, B-163, B-164 |
 | 7A — Normalização, catálogo e tags | Dar nome comum aos mesmos sistemas. | 5A | B-091, B-093 | B-088 |

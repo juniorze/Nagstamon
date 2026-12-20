@@ -1,6 +1,6 @@
 # Pacotes de entrega
 
-Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6A, 6B, 7A, 7B, 7C, 8A, 8B, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6C (todos menos B-156), 6F, 6G e 6H, 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
+Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 2026-12-20:** 0A, 1A a 1D, 2A a 2D, 4A, 4B, 4C, 5A a 5E, 6A, 6B, 7A, 7B, 7C, 8A, 8B, 8C, 8D, 10A e 10B, concluídos ou implementados; 2E, 3A, 6C, 6D (B-079; B-078 adiado), 6F, 6G, 6H, 6I, 7E e 8E, 7D (B-085 feito), 7E (B-148 e B-150 em parte; B-149 adiado), 8E (B-151, B-146 e parte do B-145) em parte. **Nenhum outro foi autorizado.** A ordem e os gates ficam no [ROADMAP.md](ROADMAP.md); os requisitos e critérios de aceite, no [BACKLOG.md](BACKLOG.md). Aqui ficam só o recorte, os riscos e a prova esperada.
 
 ## Regras de todo pacote
 **Entrada**
@@ -291,7 +291,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** chamado duplicado; desligar a integração mantém os vínculos.
 - **Cenários de teste:** API simulada, permissão negada, 429 e resposta perdida.
 - **Resultado demonstrável:** chamado criado uma vez, com vínculo preservado.
-- **Autorização:** em 2026-12-20 o dono autorizou B-072 e B-075. Escolheu o Jira Cloud com token de API e o Teams por fluxo do Workflows. Os dois foram implementados. Depois autorizou B-073, B-074, B-076 e B-077: Slack por app com token de bot, e-mail por SMTP ou Microsoft Graph à escolha do usuário. Implementados; o B-074 em parte. O B-156 não foi autorizado.
+- **Autorização:** em 2026-12-20 o dono autorizou B-072 e B-075. Escolheu o Jira Cloud com token de API e o Teams por fluxo do Workflows. Os dois foram implementados. Depois autorizou B-073, B-074, B-076 e B-077: Slack por app com token de bot, e-mail por SMTP ou Microsoft Graph à escolha do usuário. Implementados. Em seguida autorizou o resto do 6C: B-074 completo e B-156, com o nome do operador lido do Graph.
 
 ### 6D — Autenticação corporativa
 - **Objetivo:** SSO e certificado de cliente por conector.
@@ -302,6 +302,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** perda de acesso; método anterior preservado.
 - **Cenários de teste:** provedor simulado, expiração, cancelamento e certificados.
 - **Resultado demonstrável:** login e renovação com falhas legíveis.
+- **Autorização:** 6D autorizado em 2026-12-20. B-079 implementado em PEM com chave sem senha, por decisão do dono. O B-078 (OIDC) foi adiado pelo dono, sem provedor de identidade para testar.
 
 ### 6E — Conectores experimentais
 - **Objetivo:** Decidir por evidência se vale adotar.
@@ -333,7 +334,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** chamados em massa ou fechamento falso; simulação, teto e desligamento geral.
 - **Cenários de teste:** tempestade, fonte velha, reinício, reabertura recusada e alteração externa.
 - **Resultado demonstrável:** ciclo completo em laboratório, sem duplicata nem fechamento indevido.
-- **Autorização:** B-143 e B-144 autorizados em 2026-12-20; para o B-144, o dono escolheu *propõe e alguém confirma*. Implementados em parte: abertura com simulação e teto, resolução só proposta e confirmada; faltam follow-ups, fechamento e reabertura.
+- **Autorização:** B-143 e B-144 autorizados em 2026-12-20; para o B-144, o dono escolheu *propõe e alguém confirma*. Implementados: abertura com simulação, teto e prioridade; comentário quando piora; resolver, fechar, reabrir e chamado novo só propostos e confirmados. Do B-143 faltam runbook e histórico nos comentários, filtro por cliente e agrupamento pelo incidente.
 
 ### 6H — Nagios XI
 - **Objetivo:** Ler o Nagios XI pela API dele.
@@ -357,6 +358,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** chamado duplicado ou credencial exposta; desligar mantém os vínculos e o registro de escritas.
 - **Cenários de teste:** suíte de contrato, resposta perdida, 401, 403, 429, estado não mapeado e texto hostil.
 - **Resultado demonstrável:** chamado lido, vinculado e, depois, criado uma só vez na instância de teste.
+- **Autorização:** o dono autorizou os sete juntos em 2026-12-20. Implementados como experimentais, testados só contra simulações; cada um ainda precisa de uma instância de teste.
 
 ### 7A — Normalização, catálogo e tags
 - **Objetivo:** Dar nome comum aos mesmos sistemas.

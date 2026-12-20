@@ -52,6 +52,14 @@ STATES = {'confirmed': 'done', 'unknown': 'not known - look in the ticket system
           'failed': 'refused', 'sending': 'being sent'}
 
 
+def operator():
+    """
+    B-156 the name from Graph if it is known, else the login
+    """
+    from Nagstamon.graph_names import operator_name
+    return operator_name(conf, getuser())
+
+
 class TicketWindow(QObject):
     answered = Signal(str)
 
@@ -101,10 +109,16 @@ class TicketWindow(QObject):
         # B-144 only proposed by the policy, resolving is a confirmed click
         self.ready = QLabel()
         self.ready.setWordWrap(True)
-        self.resolve_button = QPushButton('Resolve ticket...')
-        self.resolve_button.clicked.connect(self.resolve)
-        form.addRow('Resolution:', self.ready)
-        form.addRow('', self.resolve_button)
+        self.actions = {}
+        buttons = QHBoxLayout()
+        for operation, title in (('resolve', 'Resolve...'), ('close', 'Close...'), ('reopen', 'Reopen...'),
+                                 ('new', 'New related ticket...')):
+            button = QPushButton(title)
+            button.clicked.connect(lambda checked=False, operation=operation: self.act(operation))
+            buttons.addWidget(button)
+            self.actions[operation] = button
+        form.addRow('Proposal:', self.ready)
+        form.addRow('', buttons)
         self.tickets.currentIndexChanged.connect(self.show_ready)
         layout.addLayout(form)
         self.result = QLabel()
@@ -134,23 +148,44 @@ class TicketWindow(QObject):
     @Slot()
     def show_ready(self):
         ticket = self.tickets.currentData()
-        reason = get_auto_tickets(conf.configdir).ready(ticket) if ticket else ''
-        self.ready.setText(f'Ready to resolve: {reason}' if reason else 'Not proposed.')
-        self.resolve_button.setEnabled(bool(ticket) and tickets.can_resolve(conf, ticket))
+        proposed, reason = get_auto_tickets(conf.configdir).proposal(ticket) if ticket else ('', '')
+        self.ready.setText({'resolve': 'Ready to resolve', 'reopen': 'Reopen proposed',
+                            'new': 'New related ticket proposed'}.get(proposed, 'Nothing proposed') +
+                           (f': {reason}' if reason else '.'))
+        state = next((link.get('state', '') for link in get_links(conf.configdir).get(self.alert)
+                      if link['ticket'] == ticket), '')
+        for operation, button in self.actions.items():
+            if operation == 'new':
+                button.setEnabled(bool(ticket) and state == 'closed')
+            else:
+                # a closed ticket is never opened again, only a new one
+                allowed = {'resolve': state not in ('resolved', 'closed'), 'close': state != 'closed',
+                           'reopen': state == 'resolved'}[operation]
+                button.setEnabled(bool(ticket) and allowed and tickets.can(conf, ticket, operation))
 
     @Slot()
-    def resolve(self):
+    def act(self, operation):
         ticket = self.tickets.currentData()
         if not ticket:
             return
-        reason = get_auto_tickets(conf.configdir).ready(ticket)
-        question = f'Resolve {self.tickets.currentText()} in the ticket system?'
-        if not reason:
-            question += '\n\nNagstamon has not proposed it: the alert is not known to be OK long enough.'
+        proposed, reason = get_auto_tickets(conf.configdir).proposal(ticket)
+        name = self.tickets.currentText()
+        question = {'resolve': f'Resolve {name}?', 'close': f'Close {name}? It can not be opened again.',
+                    'reopen': f'Reopen {name}?',
+                    'new': f'Create a new ticket in {self.system.currentText()}, related to {name}?'}[operation]
+        if proposed != operation:
+            question += '\n\nNagstamon has not proposed this.'
         if QMessageBox.question(self.window, 'Tickets', question) != QMessageBox.StandardButton.Yes:
             return
-        text = f'Resolved from Nagstamon by {getuser()}.' + (f' {reason}.' if reason else '')
-        self.run(lambda: self.describe(tickets.resolve(conf, ticket, text, getuser()), 'Resolution'))
+        user = operator()
+        if operation == 'new':
+            title, text = self.title.text().strip(), self.text.toPlainText()
+            self.run(lambda: self.describe(tickets.create_related(conf, self.alert, ticket, title, text, user),
+                                           'Ticket'))
+            return
+        text = f'{operation.capitalize()} from Nagstamon by {user}.' + (f' {reason}.' if reason else '')
+        self.run(lambda: self.describe(tickets.transition(conf, ticket, operation, text, user),
+                                       operation.capitalize()))
 
     def run(self, work):
         self.result.setText('Working...')
@@ -184,7 +219,7 @@ class TicketWindow(QObject):
             question += f'\n\nThis alert has {len(linked)} linked already. Another one will be created.'
         if QMessageBox.question(self.window, 'Tickets', question) != QMessageBox.StandardButton.Yes:
             return
-        self.run(lambda: self.describe(tickets.create(conf, self.alert, title, text, getuser(), platform),
+        self.run(lambda: self.describe(tickets.create(conf, self.alert, title, text, operator(), platform),
                                        'Ticket'))
 
     @Slot()
@@ -193,7 +228,7 @@ class TicketWindow(QObject):
         platform = self.system.currentData()
         if issue and platform:
             def work():
-                ticket, added = tickets.link(conf, self.alert, issue, getuser(), platform)
+                ticket, added = tickets.link(conf, self.alert, issue, operator(), platform)
                 return f'{ticket.ref.id} ({ticket.native_state}) ' + ('linked.' if added else 'was linked already.')
             self.run(work)
 
@@ -206,4 +241,4 @@ class TicketWindow(QObject):
         if QMessageBox.question(self.window, 'Tickets', f'Add this comment to {self.tickets.currentText()}?') != \
                 QMessageBox.StandardButton.Yes:
             return
-        self.run(lambda: self.describe(tickets.comment(conf, ticket, text, getuser()), 'Comment'))
+        self.run(lambda: self.describe(tickets.comment(conf, ticket, text, operator()), 'Comment'))

@@ -30,6 +30,12 @@ If one Zabbix trigger has several open problems, `Zabbix` shows one line for the
 
 For the experimental Dynatrace connector, enter the environment URL as **Monitor URL** and an access token as **Password**. The token needs `problems.read` to list problems. Acknowledging a Dynatrace problem posts a comment and requires `problems.write`. Select bearer authentication for a bearer token. The other authentication choices send the token as `Api-Token`. Downtime and recheck are unavailable for this connector.
 
+For the experimental `Nagios XI` connector, enter the address of Nagios XI (`https://xi.example.com/nagiosxi`) as **Monitor URL** and the API key of a user who may only read as **Password**. It only reads: actions come later.
+
+### Client certificate (mutual TLS)
+
+If a monitor wants a certificate of the client, give **Client certificate** and **Client key** under **Show more options**, both as PEM files; the key has to be without password. A missing, ended or wrong certificate is not sent, and the dialog tells why when you save. From 30 days before it ends, the dialog warns, so it can be renewed in time.
+
 ### If a monitor does not answer
 
 The other monitors keep updating, and the last known alerts stay visible and marked as stale. Nagstamon asks a failing monitor less and less often, at most five minutes apart unless your update interval is longer, and returns to the normal interval after the first success. Use **Refresh** to ask at once. If a monitor is overloaded and asks to wait, Nagstamon waits for up to 15 minutes, even if you refresh.
@@ -344,13 +350,17 @@ Under **Settings → Integrations** set up one or more systems, each with **Chec
 - **Create ticket...** with a title and a text already filled in, which you can change. Known password and token patterns are masked. It asks before anything is created and warns if the alert has a ticket already. If the answer gets lost, Nagstamon looks for the ticket before it would ever create it again.
 - **Link** a ticket which exists already, by its key or number.
 - **Add comment...** to a linked ticket. In GLPI it is private, in ServiceNow a work note.
-- **Resolve ticket...**, only for GLPI, after you confirm it.
+- **Resolve...**, **Close...** and **Reopen...**, only for GLPI, and **New related ticket...**, always after you confirm it. A closed ticket is never opened again; if the problem is back, Nagstamon proposes a new ticket which names the old one.
 
-Linked tickets stay known after the alert is over. Every 5 minutes their state is read again and shown in the details as **Tickets**; if reading fails, the last state stays and the kind of failure is shown. Nagstamon never closes an alert because of a ticket.
+Zendesk, Freshdesk, Freshservice, HubSpot, Zoho Desk, Movidesk and OTRS/Znuny/OTOBO can be set up there too. They are experimental: they read, link, create and comment, with internal comments, and were only tested against simulations.
+
+Linked tickets stay known after the alert is over. Every 5 minutes their state is read again and shown in the details as **Tickets**; if reading fails, the last state stays and the kind of failure is shown. Nagstamon never closes an alert because of a ticket. If a ticket is resolved or closed while the alert is still a problem, the alert goes back to the stage **New**, with the reason.
 
 ### Automatic tickets
 
 **Settings → Integrations → Automatic tickets** is off. Switched on, it first only simulates: **Show simulation** tells what it would have opened. It opens a ticket only for the states of the list which last at least the given minutes, and at most so many per hour. Never for acknowledged alerts, alerts in downtime, flapping ones, ones waiting for a known cause, ones with a ticket already, or ones which were there when the rules saw the monitor the first time; never while the monitor fails or its data is old.
+
+With a list of priorities, like `P1,P2`, only alerts of these priorities get tickets. An automatic ticket gets one comment when its alert gets worse, never the same twice.
 
 **Propose to resolve** shows *Ready to resolve* in **Tickets...** once the alert was OK long enough, counting only valid collections. Nagstamon never resolves by itself: somebody has to click and confirm.
 
@@ -366,6 +376,8 @@ In a channel of Teams, create a flow with **Workflows** that starts with *When a
 
 - **SMTP with TLS:** server, port, STARTTLS or TLS from the start, user and password. Mail is never sent without TLS.
 - **Microsoft Graph:** an app in Entra ID with the application permission *Mail.Send*, its tenant, id and client secret, and the mailbox which sends as **Sender**.
+
+**Show names of operators from Microsoft Graph** puts the name instead of the login where Nagstamon writes who did something, like in tickets. It uses the same app, which then also needs the permission *User.Read.All*, and asks `login@domain`.
 
 Only the **Recipients** of the list get mail, one per group of changes. **Send test e-mail** tries it. Passwords, tokens and secrets are kept in the keyring.
 

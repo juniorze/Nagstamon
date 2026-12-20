@@ -160,3 +160,23 @@ def test_resolving_is_a_confirmed_write(glpi, tmp_path):
     result = writes.write(adapter, Policy(frozenset({RESOLVE})), RESOLVE, 'r', target=ref, payload='OK again')
     assert result.ok and adapter.read(ref).state == 'resolved'
     writes.close()
+
+
+def test_close_and_reopen_by_the_window_logic(glpi, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from Nagstamon import tickets
+    from Nagstamon.itsm import CLOSE, REOPEN, RESOLVE
+    from Nagstamon.ticket_links import get_links
+    adapter, fake = glpi
+    monkeypatch.setattr(tickets, 'get_adapter', lambda conf, platform, send=None: adapter)
+    conf = SimpleNamespace(configdir=str(tmp_path))
+    ref = adapter.ref(fake.add('Disk', 'x'))
+    get_links(tmp_path).add(('m', 'h', 's'), ref, 'u', 'ana')
+    assert tickets.transition(conf, ref.key, RESOLVE, 'OK', 'ana').ok
+    assert tickets.transition(conf, ref.key, REOPEN, 'back', 'ana').ok
+    assert adapter.read(ref).state == 'open'
+    assert tickets.transition(conf, ref.key, CLOSE, 'done', 'ana').ok
+    with pytest.raises(ItsmError) as error:
+        tickets.transition(conf, ref.key, REOPEN, 'back', 'ana')
+    assert error.value.kind == 'forbidden'
+    assert get_links(tmp_path).get(('m', 'h', 's'))[0]['state'] == 'closed'

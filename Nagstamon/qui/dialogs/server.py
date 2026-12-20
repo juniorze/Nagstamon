@@ -20,12 +20,18 @@ from functools import wraps
 import os
 from urllib.parse import quote
 
+from Nagstamon.client_cert import check as check_client_cert
 from Nagstamon.config import conf, CONFIG_STRINGS, BOOLPOOL, Server
 from Nagstamon.cookies import delete_cookie
 from Nagstamon.qui.globals import (ecp_available,
                                    kerberos_available)
 from Nagstamon.qui.qt import (QFileDialog,
+                              QGridLayout,
+                              QHBoxLayout,
+                              QLabel,
+                              QLineEdit,
                               QMessageBox,
+                              QPushButton,
                               QStyle,
                               QWidget,
                               Signal,
@@ -182,6 +188,7 @@ class DialogServer(Dialog):
 
         # connect choose custom cert CA file button with file dialog
         self.window.button_choose_custom_cert_ca_file.clicked.connect(self.choose_custom_cert_ca_file)
+        self.add_client_cert()
 
         # fill authentication combobox
         combobox_authentication_items = ['Basic', 'Bearer', 'Digest']
@@ -412,6 +419,11 @@ class DialogServer(Dialog):
                         setting = widget.split('input_spinbox_')[1]
                         self.server_conf.__dict__[setting] = self.window.__dict__[widget].value()
 
+            # B-079 told now, not only when the monitor refuses
+            problem, warning = check_client_cert(self.server_conf.client_cert_file, self.server_conf.client_key_file)
+            if problem or warning:
+                QMessageBox.warning(self.window, 'Nagstamon', problem + (' It is not used.' if problem else warning))
+
             # URLs should not end with / - clean it
             self.server_conf.monitor_url = self.server_conf.monitor_url.rstrip('/')
             self.server_conf.monitor_cgi_url = self.server_conf.monitor_cgi_url.rstrip('/')
@@ -486,6 +498,35 @@ class DialogServer(Dialog):
         """
         self.window.input_checkbox_ignore_cert.setText(
             self.ignore_cert_text + (' - insecure, password may be intercepted' if ignored else ''))
+
+    def add_client_cert(self):
+        """
+        B-079 client certificate and key, PEM - filled and saved like the widgets of the .ui by their names
+        """
+        grid = self.window.label_custom_ca_file.parentWidget().layout()
+        for setting, title, hint in (('client_cert_file', 'Client certificate:', 'PEM file, only for mutual TLS'),
+                                     ('client_key_file', 'Client key:', 'PEM file of the key, without password')):
+            field = QLineEdit()
+            field.setPlaceholderText(hint)
+            choose = QPushButton('Choose file...')
+            choose.clicked.connect(lambda checked=False, field=field: self.choose_pem(field))
+            row = QHBoxLayout()
+            row.addWidget(field, 1)
+            row.addWidget(choose)
+            setattr(self.window, f'input_lineedit_{setting}', field)
+            if isinstance(grid, QGridLayout):
+                line = grid.rowCount()
+                grid.addWidget(QLabel(title), line, 1)
+                grid.addLayout(row, line, 2, 1, 3)
+            else:
+                grid.addWidget(QLabel(title))
+                grid.addLayout(row)
+
+    def choose_pem(self, field):
+        file = self.file_chooser.getOpenFileName(self.window, directory=os.path.expanduser('~'),
+                                                 filter='PEM files (*.pem *.crt *.cer *.key);;All files (*)')[0]
+        if file:
+            field.setText(file)
 
     @Slot()
     def choose_custom_cert_ca_file(self):

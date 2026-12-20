@@ -168,6 +168,8 @@ def create_server(server=None):
     new_server.ignore_cert = server.ignore_cert
     new_server.custom_cert_use = server.custom_cert_use
     new_server.custom_cert_ca_file = server.custom_cert_ca_file
+    new_server.client_cert_file = server.client_cert_file
+    new_server.client_key_file = server.client_key_file
 
     # ECP authentication
     new_server.idp_ecp_endpoint = server.idp_ecp_endpoint

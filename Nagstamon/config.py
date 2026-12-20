@@ -28,6 +28,7 @@ from urllib.parse import quote
 from collections import OrderedDict
 from pathlib import Path
 from Nagstamon.alert_occurrences import DEFAULT_WINDOW_HOURS
+from Nagstamon import desk_options
 from Nagstamon.log_sanitizer import SanitizedQueue, print_exc
 
 # older Kubuntu has trouble with keyring
@@ -99,6 +100,7 @@ CONFIG_STRINGS = ['custom_browser',
                   'webhook_secret',
                   'teams_url',
                   'slack_token',
+                  'graph_names_domain',
                   'auto_tickets_system',
                   'auto_tickets_minutes',
                   'auto_tickets_states',
@@ -131,6 +133,7 @@ CONFIG_STRINGS = ['custom_browser',
                   'servicenow_user',
                   'servicenow_password',
                   'servicenow_group',
+                  *desk_options.OPTIONS,
                   'inbound_secret',
                   'dashboard_token',
                   'cmdb_url',
@@ -173,6 +176,8 @@ CONFIG_STRINGS = ['custom_browser',
                   'proxy_password',
                   'autologin_key',
                   'custom_cert_ca_file',
+                  'client_cert_file',
+                  'client_key_file',
                   'idp_ecp_endpoint',
                   'monitor_site'
                   ]
@@ -464,6 +469,9 @@ class Config:
         self.mail_graph_tenant = ''
         self.mail_graph_client = ''
         self.mail_graph_secret = ''
+        # B-156 names of operators from Graph, with the same app
+        self.graph_names_enabled = False
+        self.graph_names_domain = ''
         # B-072 issues of Jira Cloud, created by hand from an alert
         self.jira_url = ''
         self.jira_email = ''
@@ -482,6 +490,9 @@ class Config:
         self.servicenow_user = ''
         self.servicenow_password = ''
         self.servicenow_group = ''
+        # B-158 to B-164 the ticket systems of the catalog, all empty and so off
+        for option in desk_options.OPTIONS:
+            setattr(self, option, '')
         # also acknowledgements and downtimes
         self.webhook_details = True
         # messages of the bot and the webhook: how long they are worth to be sent, seconds in which they are grouped
@@ -1013,7 +1024,7 @@ class Config:
     SECRETS = ('telegram_bot_token', 'webhook_url', 'webhook_secret', 'teams_url', 'inbound_secret', 'dashboard_token',
                'cmdb_app_token', 'cmdb_user_token', 'rundeck_token', 'awx_token', 'jira_token',
                'glpi_app_token', 'glpi_user_token', 'servicenow_password', 'slack_token', 'mail_smtp_password',
-               'mail_graph_secret')
+               'mail_graph_secret', *desk_options.SECRETS)
 
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)
@@ -1404,6 +1415,9 @@ class Server:
         self.ignore_cert = False
         self.custom_cert_use = False
         self.custom_cert_ca_file = ''
+        # B-079 mutual TLS, PEM files, the key without password
+        self.client_cert_file = ''
+        self.client_key_file = ''
 
         self.idp_ecp_endpoint = 'https://idp/idp/profile/SAML2/SOAP/ECP'
 
