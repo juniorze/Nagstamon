@@ -334,7 +334,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Risco e rollback:** chamados em massa ou fechamento falso; simulação, teto e desligamento geral.
 - **Cenários de teste:** tempestade, fonte velha, reinício, reabertura recusada e alteração externa.
 - **Resultado demonstrável:** ciclo completo em laboratório, sem duplicata nem fechamento indevido.
-- **Autorização:** B-143 e B-144 autorizados em 2026-12-20; para o B-144, o dono escolheu *propõe e alguém confirma*. Implementados: abertura com simulação, teto e prioridade; comentário quando piora; resolver, fechar, reabrir e chamado novo só propostos e confirmados. Do B-143 faltam runbook e histórico nos comentários, filtro por cliente e agrupamento pelo incidente.
+- **Autorização:** B-143 e B-144 autorizados em 2026-12-20; para o B-144, o dono escolheu *propõe e alguém confirma*. Implementados: abertura com simulação, teto e prioridade; comentário quando piora; resolver, fechar, reabrir e chamado novo só propostos e confirmados. O B-143 foi completado depois, com cliente, incidente e fatos nos comentários.
 
 ### 6H — Nagios XI
 - **Objetivo:** Ler o Nagios XI pela API dele.

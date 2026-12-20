@@ -220,3 +220,43 @@ def test_ticket_closed_without_recovery_puts_the_alert_back_into_the_queue(auto,
     # doubtful data moves nothing
     step(machine, conf, clock, 1, {}, healthy=False)
     assert moved == [([('m', 'db1', 'Disk')], 'new', 'automatic', '7 is closed but the alert is still CRITICAL')]
+
+
+def test_customer_rule(auto, monkeypatch):
+    machine, conf, clock, opened, _ = auto
+    conf.auto_tickets_customers = 'ACME'
+    monkeypatch.setattr('Nagstamon.auto_tickets.customer_of', lambda conf, alert: 'acme' if alert[1] == 'db1' else '')
+    step(machine, conf, clock, 0, {})
+    problems = hosts(('db1', 'Disk', 'CRITICAL'), ('db2', 'Disk', 'CRITICAL'))
+    step(machine, conf, clock, 1, problems)
+    step(machine, conf, clock, 11, problems)
+    assert [alert[1] for alert, *_ in opened] == ['db1']
+
+
+def test_alert_of_an_incident_with_a_ticket_joins_it(auto, monkeypatch):
+    machine, conf, clock, opened, links = auto
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'automatic')
+    monkeypatch.setattr('Nagstamon.auto_tickets.incident_members',
+                        lambda conf, alert: [('m', 'db1', 'Disk'), ('m', 'db2', 'Disk')])
+    step(machine, conf, clock, 0, {})
+    problems = hosts(('db2', 'Disk', 'CRITICAL'))
+    step(machine, conf, clock, 1, problems)
+    decisions = step(machine, conf, clock, 11, problems)
+    assert opened == [] and [link['ticket'] for link in links.get(('m', 'db2', 'Disk'))] == ['glpi:lab:7']
+    assert decisions[0]['action'] == 'join'
+
+
+def test_facts_are_commented_once(auto, monkeypatch):
+    machine, conf, clock, opened, links = auto
+    comments = []
+    machine.comment = lambda conf, ticket, text, by: comments.append(text)
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'automatic')
+    runs = [{'id': 'r1', 'rule': 'clean disk', 'host': 'db1', 'service': 'Disk', 'state': 'succeeded',
+             'result': 'not_recovered', 'ended': 1}]
+    monkeypatch.setattr('Nagstamon.auto_tickets.finished_runs', lambda conf, monitor: runs)
+    step(machine, conf, clock, 0, hosts(('db1', 'Disk', 'CRITICAL')))
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL', 'acknowledged')))
+    step(machine, conf, clock, 1, hosts(('db1', 'Disk', 'CRITICAL', 'acknowledged')))
+    assert len(comments) == 2
+    assert 'clean disk' in comments[0] and 'alert still exists' in comments[0]
+    assert 'acknowledged' in comments[1]

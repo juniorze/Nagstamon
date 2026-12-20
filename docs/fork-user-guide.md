@@ -360,7 +360,7 @@ Linked tickets stay known after the alert is over. Every 5 minutes their state i
 
 **Settings → Integrations → Automatic tickets** is off. Switched on, it first only simulates: **Show simulation** tells what it would have opened. It opens a ticket only for the states of the list which last at least the given minutes, and at most so many per hour. Never for acknowledged alerts, alerts in downtime, flapping ones, ones waiting for a known cause, ones with a ticket already, or ones which were there when the rules saw the monitor the first time; never while the monitor fails or its data is old.
 
-With a list of priorities, like `P1,P2`, only alerts of these priorities get tickets. An automatic ticket gets one comment when its alert gets worse, never the same twice.
+With a list of priorities, like `P1,P2`, or of customers of the catalog, only these alerts get tickets. An alert of an incident which has a ticket already joins that ticket. An automatic ticket gets one comment each when its alert gets worse, when an automation or runbook for it ends, and when it is acknowledged or in downtime.
 
 **Propose to resolve** shows *Ready to resolve* in **Tickets...** once the alert was OK long enough, counting only valid collections. Nagstamon never resolves by itself: somebody has to click and confirm.
 

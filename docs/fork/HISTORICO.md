@@ -4,6 +4,11 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-20
 
+- **CI e abertura automática (6G: B-143, já autorizado); fecha o 6G:**
+  - **CI:** os dois últimos pushes falharam no mesmo teste de tempo (2,03 s contra 2 s num runner lento). O teste agora prende os scripts durante a coleta e aceita até 15 s; uma coleta que esperasse por eles levaria uns 120 s.
+  - **Chamados automáticos:** filtro por cliente, alerta de incidente entra no chamado já aberto, e comentários com resultado de automação, reconhecimento e downtime.
+  - **Validação:** suíte completa com 1850 aprovados e 1 pulado, já com o teste de tempo corrigido.
+
 - **Ciclo de chamados, mTLS e catálogo de chamados (6C: B-074, B-156; 6G: B-143, B-144; 8E: B-145; 6D: B-079; 6I: B-158 a B-164), autorizado pelo dono; fecha o 6C e o 6I:**
   - **Chamados:** *Tickets...* propõe e faz com confirmação: resolver, fechar, reabrir e abrir chamado novo ligado ao anterior. Chamado fechado nunca é reaberto. Alerta que volta com o chamado encerrado volta para a fila.
   - **Abertura automática:** regra por prioridade e um comentário quando o alerta piora.

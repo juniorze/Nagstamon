@@ -104,7 +104,8 @@ def fill_nagios_monitors(combo, selected):
 
 
 # B-143 and B-144 rules which are plain texts
-AUTO_TEXTS = ('auto_tickets_states', 'auto_tickets_minutes', 'auto_tickets_hourly', 'auto_resolve_minutes')
+AUTO_TEXTS = ('auto_tickets_states', 'auto_tickets_priorities', 'auto_tickets_customers', 'auto_tickets_minutes',
+              'auto_tickets_hourly', 'auto_resolve_minutes')
 # B-077 settings of e-mail which are plain texts
 MAIL_TEXTS = ('mail_from', 'mail_recipients', 'mail_smtp_host', 'mail_smtp_port', 'mail_smtp_user',
               'mail_graph_tenant', 'mail_graph_client')
@@ -856,6 +857,9 @@ class IntegrationSettings:
         self.auto_tickets_states, self.auto_tickets_minutes = QLineEdit(), QLineEdit()
         self.auto_tickets_states.setPlaceholderText('CRITICAL,DOWN')
         self.auto_tickets_minutes.setPlaceholderText('10')
+        self.auto_tickets_priorities, self.auto_tickets_customers = QLineEdit(), QLineEdit()
+        self.auto_tickets_priorities.setPlaceholderText('all, or e.g. P1,P2')
+        self.auto_tickets_customers.setPlaceholderText('all, or names of customers of the catalog')
         self.auto_tickets_hourly = QLineEdit()
         self.auto_tickets_hourly.setPlaceholderText('5')
         self.auto_resolve_enabled = QCheckBox('Propose to resolve linked tickets after so many minutes of OK')
@@ -868,6 +872,7 @@ class IntegrationSettings:
         form.addRow(self.auto_tickets_enabled)
         form.addRow(self.auto_tickets_simulate)
         for title, field in (('System:', self.auto_tickets_system), ('States:', self.auto_tickets_states),
+                             ('Priorities:', self.auto_tickets_priorities), ('Customers:', self.auto_tickets_customers),
                              ('Lasting at least, min:', self.auto_tickets_minutes),
                              ('At most per hour:', self.auto_tickets_hourly)):
             form.addRow(title, field)

@@ -104,6 +104,8 @@ CONFIG_STRINGS = ['custom_browser',
                   'auto_tickets_system',
                   'auto_tickets_minutes',
                   'auto_tickets_states',
+                  'auto_tickets_priorities',
+                  'auto_tickets_customers',
                   'auto_tickets_hourly',
                   'auto_resolve_minutes',
                   'slack_channels',
@@ -449,6 +451,9 @@ class Config:
         self.auto_tickets_system = 'jira'
         self.auto_tickets_minutes = '10'
         self.auto_tickets_states = 'CRITICAL,DOWN'
+        # empty is every priority and every customer
+        self.auto_tickets_priorities = ''
+        self.auto_tickets_customers = ''
         self.auto_tickets_hourly = '5'
         self.auto_resolve_enabled = False
         self.auto_resolve_minutes = '30'

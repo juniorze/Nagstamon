@@ -418,13 +418,16 @@ def test_summary_counts_every_result(tmp_path):
 
 def test_many_waiting_runs_do_not_slow_down_the_collection(tmp_path, monkeypatch):
     engine = AutomationEngine(tmp_path)
-    Scripts(engine, monkeypatch).release.set()
+    scripts = Scripts(engine, monkeypatch)
     write_rules(tmp_path, TWO_RULES.format(top='max_workers: 1'))
     engine.process('a', make_hosts())
     many = make_hosts(*((f'web{number}', 'HTTP', 'CRITICAL', 'x') for number in range(400)))
     started = time.monotonic()
     engine.process('a', many)
-    assert time.monotonic() - started < 2
+    # 800 runs one after the other take at least 120 s while the scripts are slow: a collection which waited for
+    # them would take that long, so a loose bound tells it apart also on a slow runner of the CI
+    assert time.monotonic() - started < 15
+    scripts.release.set()
     engine.stop(time.monotonic() + 5)
     with sqlite3.connect(tmp_path / automation_runs.DATABASE) as db:
         assert db.execute("SELECT COUNT(*) FROM runs WHERE state IN ('waiting', 'running')").fetchone() == (0,)

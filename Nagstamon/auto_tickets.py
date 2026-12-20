@@ -69,6 +69,45 @@ def priority_of(conf, alert, status):
     return adjusted['priority'] if adjusted else decide(load_rules(conf.priority_rules), *alert, status)[0]
 
 
+def customer_of(conf, alert):
+    """
+    name of the customer by the catalog, empty if none or not clear
+    """
+    from Nagstamon import catalog
+    found = catalog.load(conf.configdir).customer(*alert)[0]
+    return found['name'] if found else ''
+
+
+def incident_members(conf, alert):
+    """
+    the open alerts of the incident of an alert, empty without incidents
+    """
+    if getattr(conf, 'incidents_enabled', False) is not True:
+        return []
+    from Nagstamon.incidents import get_incidents
+    for incident in get_incidents(conf.configdir).all():
+        members = [(member['monitor'], member['host'], member['service']) for member in incident['members']
+                   if member.get('ended') is None]
+        if tuple(alert) in members:
+            return members
+    return []
+
+
+def finished_runs(conf, monitor):
+    """
+    runs of automations and runbooks of a monitor which have a result
+    """
+    from Nagstamon import automation
+    # only an engine which runs already: creating one here would start automations as a side effect
+    engine = automation._engine
+    if engine is None:
+        return []
+    try:
+        return [run for run in engine.runs.latest(200, monitor) if run.get('ended')]
+    except Exception:
+        return []
+
+
 def get_stage_marks(conf):
     from Nagstamon.alert_marks import get_marks
     return get_marks(conf.configdir)
@@ -97,7 +136,7 @@ class AutoTickets:
         self.run = run or (lambda work: threading.Thread(target=work, name='auto-tickets', daemon=True).start())
         self.limited = False
         self.state = {'known': {}, 'seen': {}, 'opened': [], 'preview': [], 'previewed': [], 'ok': {}, 'checked': {},
-                      'ready': {}, 'proposals': {}, 'worst': {}}
+                      'ready': {}, 'proposals': {}, 'worst': {}, 'told': []}
         try:
             stored = json.loads(self.path.read_text(encoding='utf-8'))
             for name in self.state:
@@ -179,6 +218,18 @@ class AutoTickets:
                 reason = f'the limit of {hourly} tickets per hour is reached'
                 self.limited = True
                 tracker.failure('Automatic tickets', 'itsm', reason)
+            joined = self.joinable(conf, alert) if not reason else None
+            if joined:
+                # B-143 one ticket for the incident: the alert joins the ticket of another alert of it
+                decisions.append({'alert': alert, 'status': item.status, 'message': item.status_information,
+                                  'action': 'join', 'reason': f'its incident has {joined["ticket"]}'})
+                seen[name] = float('inf')
+                if simulate:
+                    self.state['previewed'].append(name)
+                else:
+                    from Nagstamon.itsm import TicketRef
+                    self.get_links(conf).add(alert, TicketRef.from_key(joined['ticket']), joined['url'], BY)
+                continue
             action = 'skip' if reason else 'preview' if simulate else 'open'
             if action != 'skip':
                 self.state['opened'].append(now)
@@ -194,6 +245,15 @@ class AutoTickets:
                               'action': action, 'reason': reason})
         return decisions
 
+    def joinable(self, conf, alert):
+        links = self.get_links(conf)
+        for other in incident_members(conf, alert):
+            if other != tuple(alert):
+                found = [link for link in links.get(other) if link.get('state') not in ('resolved', 'closed')]
+                if found:
+                    return found[0]
+        return None
+
     def why_not(self, conf, alert, item, old, states, minutes, lasting):
         if old:
             return 'it existed when the policy started'
@@ -201,6 +261,10 @@ class AutoTickets:
             return f'{item.status} is not in the list of states'
         if item.is_acknowledged() or item.is_in_scheduled_downtime() or item.is_flapping():
             return 'acknowledged, in downtime or flapping'
+        customers = {part.strip().lower() for part in str(getattr(conf, 'auto_tickets_customers', '') or '')
+                     .split(',') if part.strip()}
+        if customers and customer_of(conf, alert).lower() not in customers:
+            return 'its customer is not in the list'
         priorities = {part.strip().upper() for part in str(getattr(conf, 'auto_tickets_priorities', '') or '')
                       .split(',') if part.strip()}
         if priorities:
@@ -253,6 +317,7 @@ class AutoTickets:
                 continue
             if opening and item is not None and link.get('by') == BY:
                 self.tell_worse(conf, alert, key, item)
+                self.tell_facts(conf, alert, key, item)
             if not resolving:
                 continue
             if not healthy:
@@ -292,6 +357,35 @@ class AutoTickets:
                 marks.set_stage([tuple(alert)], 'new', BY, f'{TicketRef.from_key(link["ticket"]).id} is {state} but '
                                                            f'the alert is still {item.status}')
 
+    def say(self, conf, key, text):
+        def work():
+            from Nagstamon import tickets
+            try:
+                (self.comment or tickets.comment)(conf, key, text[:2000], BY)
+            except Exception as error:
+                tracker.failure('Automatic tickets', 'itsm', f'{type(error).__name__}: {error}'[:200])
+        self.run(work)
+
+    def tell_facts(self, conf, alert, key, item):
+        """
+        B-143 results of automations and runbooks, acknowledgement and downtime - each once for a ticket
+        """
+        from Nagstamon.automation_runs import RESULT_TEXTS
+        told = self.state['told']
+        facts = []
+        for run in finished_runs(conf, alert[0]):
+            if (run.get('host'), run.get('service')) == tuple(alert[1:]) and f'{key}|run|{run["id"]}' not in told:
+                facts.append((f'{key}|run|{run["id"]}',
+                              f'Nagstamon: automation {run.get("rule", "")} {run.get("state", "")}, '
+                              f'{RESULT_TEXTS.get(run.get("result", ""), run.get("result", ""))}.'))
+        for name, flag in (('acknowledged', item.is_acknowledged()), ('in downtime', item.is_in_scheduled_downtime())):
+            if flag and f'{key}|{name}' not in told:
+                facts.append((f'{key}|{name}', f'Nagstamon: the alert is {name} in the monitor.'))
+        for mark, text in facts:
+            told.append(mark)
+            self.say(conf, key, text)
+        del told[:-2000]
+
     def tell_worse(self, conf, alert, key, item):
         """
         B-143 an automatic ticket gets one comment for every new worst state, never the same twice
@@ -303,16 +397,8 @@ class AutoTickets:
         self.state['worst'][key] = item.status
         if worst is None:
             return
-        text = f'Nagstamon: {alert[1]}{" / " + alert[2] if alert[2] else ""} got worse: {worst} -> {item.status}. ' \
-               f'{item.status_information}'[:2000]
-
-        def work():
-            from Nagstamon import tickets
-            try:
-                (self.comment or tickets.comment)(conf, key, text, BY)
-            except Exception as error:
-                tracker.failure('Automatic tickets', 'itsm', f'{type(error).__name__}: {error}'[:200])
-        self.run(work)
+        self.say(conf, key, f'Nagstamon: {alert[1]}{" / " + alert[2] if alert[2] else ""} got worse: {worst} -> '
+                            f'{item.status}. {item.status_information}')
 
     def proposal(self, ticket_key):
         """
