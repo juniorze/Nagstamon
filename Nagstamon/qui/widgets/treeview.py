@@ -569,6 +569,7 @@ class TreeView(QTreeView):
         self.parent_statuswindow.injected_dialogs.priority.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.responsible.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.stage.changed.connect(self.worker.update_ranking)
+        self.parent_statuswindow.injected_dialogs.shift_panel.changed.connect(self.worker.update_ranking)
         self.parent_statuswindow.injected_dialogs.systems.changed.connect(self.worker.update_ranking)
         # connect signals for showing comments
         self.get_comments.connect(self.worker.get_comments)

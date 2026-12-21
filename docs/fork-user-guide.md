@@ -193,6 +193,14 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 **Metrics...** in the menu of an alert asks Zabbix, only then and in the background, for the values of the items behind the trigger, for the last 1 to 72 hours. The window tells the monitor, the unit, the time zone and the gaps; only series of the same unit share a chart, and gaps stay empty. Nothing is stored. Nagios and Dynatrace say that they have no series which Nagstamon can read.
 
+### Shift panel
+
+**Shift panel...** in the menu shows the open alerts as a queue: the most important first, by priority, then not yet handled ones, then the least time left for the SLA. Alerts of the same incident are one group, which can be folded; choosing it means all of its alerts. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it tells which monitors do not answer.
+
+The buttons at the top count the alerts and filter them. Several stages add up; **Mine**, **Nobody**, **SLA at risk** (missed or less than 15 minutes left, needs targets) and **With ticket** narrow it down.
+
+**Take** makes you responsible and moves new or seen alerts to *Working on it*; it asks first if somebody else is responsible. **Responsible...**, **Stage...**, **Tickets...** and **History...** open the known windows; a double click opens the history. Nothing here is sent to a monitor: acknowledge, downtime and recheck stay in the table.
+
 ### Control room
 
 **Control room...** in the menu fills a screen (you choose which one when there are several) with a summary, the customers, the open critical incidents, the integrations and the last valid collection of every monitor. Nothing can be done from it; **Esc** closes it. A monitor without current data is always told, so the wall never looks fine with old data. Under **Integrations** in the settings you choose how long each view stays (or no turning at all) and whether a new critical alert stops it on the first view for 5 minutes.

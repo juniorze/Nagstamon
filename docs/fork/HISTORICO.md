@@ -4,6 +4,8 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-21
 
+- **Painel de turno (8E: B-165), interface escolhida pelo dono:** *Shift panel...* mostra os alertas abertos como fila, por etapa, incidente, prioridade, SLA, responsável e chamado, com assumir, responsável, etapa, chamados e histórico.
+  - **Validação:** suíte completa com 1859 aprovados e 1 pulado (sem os 2 casos de tempo da bateria); tela conferida em imagem com dados fictícios; desktop aberto com pasta descartável.
 - **Chamados na Timeline (5A: B-051), que fecha o 5A:** vínculos, mudanças feitas no Nagstamon e mudanças de estado ou responsável lidas do sistema de chamados aparecem na linha do tempo do alerta. O que o sistema de chamados informa não conta como ação da equipe.
   - **Validação:** suíte completa com 1852 aprovados e 1 pulado (sem os 2 casos de tempo da bateria); desktop aberto com pasta descartável.
 

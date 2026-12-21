@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 164 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 165 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 (interface pedida pelo dono, 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -2217,6 +2217,20 @@ Fase 8E · P2 · L · IMPLEMENTADO
 - **Testes futuros:** conflito, regra vencida, campo ausente na fonte e simulação contra o histórico.
 - **Evidência:** `Nagstamon/triage.py` (regras em `triage_rules.json`, ordem, exceção *allow*, prazo, autor e motivo, simulação); efeitos em `is_triaged_out()` de `servers/Generic.py`, `update()` de `notifier.py`, `new_alerts()` de `telegram_bot.py` e `triaged_out()` de `automation.py`; janela *Triage rules...* com prévia, motivo no painel de detalhes e total oculto na barra superior e no dashboard. Testes em `tests/test_triage.py`. O efeito *ticket* fica guardado até existir abertura automática (6G). A simulação contra o histórico não foi feita: a prévia usa os alertas atuais.
 - **Origem:** NV07 · Estudo: RM03, RM27
+
+### B-165 — Painel de turno
+Fase 8E · P2 · M · IMPLEMENTADO
+- **Problema:** etapa, responsável, incidente, SLA e chamado existem, mas em lugares diferentes; quem assume o turno não vê uma fila só.
+- **Comportamento esperado:** uma janela com os alertas abertos como fila de trabalho, agrupados por incidente e ordenados por prioridade e urgência, com contadores por etapa e ações de atendimento.
+- **Limites:** não substitui a tabela nem a barra; não envia nada ao monitor. Reconhecimento, downtime e recheck continuam na tabela. Etapa e responsável só existem neste Nagstamon.
+- **UX mínima:** *Shift panel...* no menu principal, sem bloquear as outras janelas.
+- **Valor:** saber o que fazer agora e o que ainda não tem dono.
+- **Dependências:** B-054, B-060, B-074, B-145.
+- **Risco de regressão:** baixo; a janela é separada e parada enquanto fechada.
+- **Aceite:** mostra os mesmos alertas da tabela; seleção e grupos recolhidos ficam como estão quando chegam dados; alerta de outra pessoa só é assumido depois de uma pergunta; monitor sem resposta é avisado.
+- **Testes futuros:** uso em turno real com muitos alertas.
+- **Evidência:** `Nagstamon/shift_panel.py` (filtros, contagem, ordem e grupos) e `qui/dialogs/shift_panel.py`; `tests/test_shift_panel.py`. Tela conferida em imagem com dados fictícios, não num turno real.
+- **Origem:** pedido do dono (interface B)
 
 ## Fase 9A — Governança, modelo e conhecimento locais
 

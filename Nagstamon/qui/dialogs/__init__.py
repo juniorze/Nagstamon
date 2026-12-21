@@ -35,6 +35,7 @@ from Nagstamon.qui.dialogs.handover import DialogHandover
 from Nagstamon.qui.dialogs.incidents import DialogIncidents
 from Nagstamon.qui.dialogs.responsible import DialogResponsible
 from Nagstamon.qui.dialogs.stage import DialogStage
+from Nagstamon.qui.dialogs.shift_panel import DialogShiftPanel
 from Nagstamon.qui.dialogs.triage import DialogTriage
 from Nagstamon.qui.dialogs.maps import DialogMaps
 from Nagstamon.qui.dialogs.control_room import ControlRoom
@@ -83,6 +84,7 @@ class Dialogs(QObject):
     maps = None
     tree = None
     control_room = None
+    shift_panel = None
     incidents = None
     systems = None
     runbooks = None
@@ -183,6 +185,20 @@ class Dialogs(QObject):
     def initialize_control_room(self, room):
         self.control_room = room
         self.windows.append(self.control_room.window)
+
+    def initialize_dialog_shift_panel(self, dialog):
+        # blocks nothing, so it is not one of the windows which keep the popup from being shown
+        self.shift_panel = dialog
+        self.shift_panel.responsible, self.shift_panel.stage = self.responsible, self.stage
+        self.shift_panel.alert_wanted.connect(self.show_shift_alert)
+        for signal in (self.priority.changed, self.responsible.changed, self.stage.changed, self.settings.changed):
+            signal.connect(self.shift_panel.expect_news)
+
+    @Slot(str, str, str)
+    def show_shift_alert(self, monitor, host, service):
+        self.history.opener = self.shift_panel.window
+        self.show_alert_history(monitor, host, service)
+        self.history.opener = None
 
     def initialize_dialog_maps(self, dialog):
         self.maps = dialog
@@ -344,6 +360,7 @@ dialogs.initialize_dialog_triage(DialogTriage())
 dialogs.initialize_dialog_maps(DialogMaps())
 dialogs.initialize_dialog_tree(DialogTree())
 dialogs.initialize_control_room(ControlRoom())
+dialogs.initialize_dialog_shift_panel(DialogShiftPanel())
 dialogs.initialize_dialog_handover(DialogHandover())
 dialogs.initialize_dialog_incidents(DialogIncidents())
 dialogs.initialize_dialog_systems(DialogSystems())

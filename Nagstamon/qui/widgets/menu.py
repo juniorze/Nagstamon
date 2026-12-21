@@ -114,6 +114,11 @@ class MenuContext(MenuAtCursor):
         self.action_dashboard.triggered.connect(self.parent_statuswindow.injected_dialogs.dashboard.show_all)
         self.addAction(self.action_dashboard)
 
+        self.action_shift_panel = QAction('Shift panel...', self)
+        self.action_shift_panel.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_shift_panel.triggered.connect(self.parent_statuswindow.injected_dialogs.shift_panel.show_all)
+        self.addAction(self.action_shift_panel)
+
         self.action_incidents = QAction('Incidents...', self)
         self.action_incidents.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_incidents.triggered.connect(self.parent_statuswindow.injected_dialogs.incidents.show_all)

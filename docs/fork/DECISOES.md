@@ -306,6 +306,13 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D46 — Painel de turno como interface nova (2026-12-21)
+- **Decisão do dono:** entre barra compacta, painel de turno e sala de controle, seguir com o painel de turno.
+- **Escolhas de implementação** (revisáveis pelo dono):
+  - janela própria ao lado da tabela, que continua sendo a tela principal;
+  - *Take* define o responsável e passa *New* ou *Seen* para *Working on it*; etapas mais adiantadas não voltam;
+  - nenhum comando ao monitor sai do painel; chamados abrem a janela que já existe, com a confirmação dela.
+
 ## D45 — Fechamento do ciclo de chamados, mTLS e catálogo (2026-12-20)
 - **Decisões do dono:**
   - fechar, reabrir e abrir chamado relacionado só por proposta e clique confirmado;

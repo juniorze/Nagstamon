@@ -462,7 +462,7 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 8E — Triagem operacional e clientes
 - **Objetivo:** Mostrar em que etapa está cada problema, por cliente.
-- **Itens:** B-151, B-145, B-146; extensões de B-054, B-060 e B-099
+- **Itens:** B-151, B-145, B-146, B-165; extensões de B-054, B-060 e B-099
 - **Complexidade:** L
 - **Exclusões:** mudar o monitor por mudança de etapa; prometer uso compartilhado.
 - **Pré-requisitos:** 5D; 7A; 8C.
