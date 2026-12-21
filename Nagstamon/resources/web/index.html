@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DashManage</title>
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<nav aria-label="Views">
+  <h1>DashManage</h1>
+  <a href="#alerts">Alerts <span class="number" id="nav-alerts"></span></a>
+  <a href="#dashboard">Dashboard</a>
+  <a href="#shift">Shift panel <span class="number" id="nav-shift" title="Nobody is responsible"></span></a>
+  <p class="muted">Only for reading. Actions and settings are in the menu of Nagstamon.</p>
+</nav>
+<main>
+  <p id="message" role="status" hidden></p>
+  <div id="content" hidden>
+    <div id="sources"></div>
+
+    <section id="alerts" aria-labelledby="title-alerts">
+      <h2 id="title-alerts">Alerts</h2>
+      <div class="bar">
+        <input type="search" id="search" placeholder="Search host, service, text..." aria-label="Search alerts">
+        <select id="monitor" aria-label="Monitor"></select>
+        <label><input type="checkbox" id="unhandled"> Only not handled</label>
+      </div>
+      <div class="bar" id="states" role="group" aria-label="States"></div>
+      <p class="muted" id="alerts-note"></p>
+      <div class="scroll"><table id="alerts-table">
+        <thead><tr><th>Status</th><th>Priority</th><th>Host</th><th>Service</th><th>Duration</th><th>Information</th><th>Monitor</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section id="dashboard" aria-labelledby="title-dashboard">
+      <h2 id="title-dashboard">Dashboard</h2>
+      <div class="tiles" id="tiles"></div>
+      <h3>Monitors</h3>
+      <div class="scroll"><table id="monitors-table">
+        <thead><tr><th>Monitor</th><th>Alerts</th><th>Not handled</th><th>Source</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <h3>History</h3>
+      <div class="bar">
+        <select id="period" aria-label="Period">
+          <option value="86400">Last 24 hours</option>
+          <option value="604800" selected>Last 7 days</option>
+          <option value="2419200">Last 4 weeks</option>
+          <option value="7257600">Last 12 weeks</option>
+        </select>
+        <select id="history-monitor" aria-label="Monitor of the history"></select>
+      </div>
+      <p class="muted" id="history-note" role="status"></p>
+      <div id="history">
+        <div class="tiles" id="numbers"></div>
+        <h3>When it happens</h3>
+        <div class="bar">
+          <select id="metric" aria-label="What is counted">
+            <option value="new">New alerts</option>
+            <option value="acknowledged">Acknowledgements</option>
+          </select>
+          <select id="zone" aria-label="Time zone">
+            <option value="local">Local time</option>
+            <option value="utc">UTC</option>
+          </select>
+        </div>
+        <div class="scroll"><table id="heatmap"><thead></thead><tbody></tbody></table></div>
+        <p class="muted" id="heatmap-note"></p>
+        <h3>Response times</h3>
+        <div class="scroll"><table id="response"><thead></thead><tbody></tbody></table></div>
+        <h3>Most frequent alerts</h3>
+        <div class="scroll"><table id="ranking"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="shift" aria-labelledby="title-shift">
+      <h2 id="title-shift">Shift panel</h2>
+      <div class="bar" id="stages" role="group" aria-label="Stages"></div>
+      <div class="bar" id="filters" role="group" aria-label="Filters"></div>
+      <p class="muted" id="shift-note"></p>
+      <div class="scroll"><table id="shift-table">
+        <thead><tr><th>Priority</th><th>Alert</th><th>Status</th><th>For</th><th>SLA</th><th>Responsible</th><th>Stage</th><th>Tickets</th><th>Monitor</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+<dialog id="details" aria-labelledby="details-title">
+  <h2 id="details-title"></h2>
+  <dl></dl>
+  <button type="button" id="details-close">Close</button>
+</dialog>
+</body>
+</html>

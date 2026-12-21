@@ -31,6 +31,7 @@ Python 3.14 e PyQt6 6.12 no Windows 11, que é a plataforma principal. Roda pelo
 | Deploys e mapa de sistemas | IMPLEMENTADO | `deploys.py`, `system_map.py`, `test_inbound.py`, `test_system_map.py` | Só o que está no catálogo |
 | Sistemas e incidentes | IMPLEMENTADO | `catalog.py`, `incidents.py`, `incident_documents.py`, `test_catalog.py`, `test_incidents.py`, `test_incident_documents.py` | Só local; agrupa apenas o que está no catálogo |
 | Execução sem janela | IMPLEMENTADO | `headless.py`, `nagstamon_headless.py`, `test_headless.py` | Só testado no Windows e com monitores simulados; a configuração é feita no desktop |
+| DashManage, central web | PARCIAL | `web_panel.py`, `qui/web_panel.py`, `resources/web/`, `test_web_panel.py` | Só leitura; exige o aplicativo aberto com janela; não testado com monitor real |
 | API local e MCP | IMPLEMENTADO | `agent_api.py`, `api_contract.py`, `nagstamon_mcp.py`, `test_agent_api.py`, `test_api_contract.py` | Exige o aplicativo aberto, com ou sem janela; o resultado das ações manuais não é confirmado no monitor |
 
 ### Divergências encontradas em 2026-12-13

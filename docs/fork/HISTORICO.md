@@ -4,6 +4,8 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-21
 
+- **DashManage, etapa 1 (8E: B-166), pedida pelo dono:** *Open DashManage* no menu abre uma página no navegador com alertas (busca, filtros e detalhes), Dashboard e Shift panel, só leitura. As janelas atuais continuam no menu.
+  - **Validação:** suíte completa com 1882 aprovados e 1 pulado (sem os 2 casos de tempo da bateria); página conferida no navegador com dados fictícios, inclusive texto malicioso, tela estreita e Nagstamon fechado; desktop aberto com pasta descartável. Sem monitor real.
 - **Dependências atualizadas, a pedido do dono:** PyQt6 e Qt 6.12.1, PyQt6-WebEngine 6.140.1 (numeração própria a partir desta versão; Chromium 140), PyQt6-sip 13.13.2, PyYAML 6.0.5, soupsieve 4.1.6 e urllib3 2.8.1. As demais já estavam na versão mais nova. No CI, `setup-python` v7; no CodeQL, `checkout` v7 e `codeql-action` v4, fixados por commit.
   - **Compatibilidade:** no macOS, o PyQt6 6.12 exige a versão 14 ou mais nova. Linux e Windows não mudam.
   - **Validação:** em ambiente separado, suíte com 1859 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), nenhuma vulnerabilidade conhecida no `pip-audit`, página e cookie lidos no WebEngine e desktop aberto com pasta descartável. Linux e macOS não foram testados.

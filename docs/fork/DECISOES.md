@@ -306,6 +306,16 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D47 — Central web DashManage (2026-12-21)
+- **Contexto:** o menu tem muitas entradas, cada uma com a sua janela. O dono pediu uma página única. Isto muda a parte da D36 que mantinha a interface só em Qt.
+- **Decisão do dono:** central web local, aberta por *Open DashManage*, em etapas; a primeira é só leitura.
+- **Escolhas de implementação** (revisáveis pelo dono):
+  - **Servidor próprio, separado da API local**, que recusa navegadores de propósito. Só 127.0.0.1, porta livre, ligado no primeiro uso do menu.
+  - **Chave de uso único no link**, válida por um minuto e trocada por um cookie de sessão `HttpOnly`, `Secure` e `SameSite=Strict`; a página também manda um cabeçalho próprio.
+  - **HTML, CSS e JavaScript simples**, sem framework, sem dependência nova e sem nada da internet.
+  - **Mesmos alertas da janela**, lidos por ela e só enquanto há página aberta.
+  - **As janelas atuais continuam no menu** até o dono aprovar cada página.
+
 ## D46 — Painel de turno como interface nova (2026-12-21)
 - **Decisão do dono:** entre barra compacta, painel de turno e sala de controle, seguir com o painel de turno.
 - **Escolhas de implementação** (revisáveis pelo dono):

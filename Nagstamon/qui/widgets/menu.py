@@ -26,6 +26,7 @@ from Nagstamon.qui.qt import (QAction,
                               QPoint,
                               Signal,
                               Slot)
+from Nagstamon.qui.web_panel import web
 from Nagstamon.servers import servers
 
 
@@ -108,6 +109,12 @@ class MenuContext(MenuAtCursor):
         self.action_recheck = QAction('Recheck all', self)
         self.action_recheck.triggered.connect(self.parent_statuswindow.recheck_all)
         self.addAction(self.action_recheck)
+
+        # everything in the browser, step by step - the windows below stay until their page is complete
+        self.action_dashmanage = QAction('Open DashManage', self)
+        self.action_dashmanage.triggered.connect(self.parent_statuswindow.hide_window)
+        self.action_dashmanage.triggered.connect(web.open)
+        self.addAction(self.action_dashmanage)
 
         self.action_dashboard = QAction('Dashboard...', self)
         self.action_dashboard.triggered.connect(self.parent_statuswindow.hide_window)

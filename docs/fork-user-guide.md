@@ -193,6 +193,12 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 **Metrics...** in the menu of an alert asks Zabbix, only then and in the background, for the values of the items behind the trigger, for the last 1 to 72 hours. The window tells the monitor, the unit, the time zone and the gaps; only series of the same unit share a chart, and gaps stay empty. Nothing is stored. Nagios and Dynatrace say that they have no series which Nagstamon can read.
 
+### DashManage
+
+**Open DashManage** in the menu opens a page in your browser with the alerts, the dashboard and the shift panel. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it is updated every 5 seconds while its tab is visible. Click an alert to see its details. It tells when a monitor or Nagstamon itself does not answer.
+
+The page only reads: acknowledge, downtime, recheck and all settings stay in Nagstamon, and so do all of its windows. It works on this computer only and while Nagstamon is open. The link works once and for one minute, so its copy does not open the page in another browser; choose the menu entry again there or after a new start of Nagstamon.
+
 ### Shift panel
 
 **Shift panel...** in the menu shows the open alerts as a queue: the most important first, by priority, then not yet handled ones, then the least time left for the SLA. Alerts of the same incident are one group, which can be folded; choosing it means all of its alerts. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it tells which monitors do not answer.

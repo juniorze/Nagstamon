@@ -75,6 +75,7 @@ from Nagstamon.qui.widgets.treeview import (stop_worker_thread,
                                              stop_worker_threads,
                                              WORKER_THREAD_WAIT_TIMEOUT,
                                             treeviews)
+from Nagstamon.qui.web_panel import web
 from Nagstamon.saved_views import hidden_monitors
 from Nagstamon.shortcuts import load_shortcuts, SHORTCUTS
 from Nagstamon.shutdown import stop_services
@@ -1776,6 +1777,7 @@ class StatusWindow(QWidget):
             worker_thread.quit()
 
         # services in other threads - commands may finish and be logged, nothing new starts
+        web.stop()
         stop_services(deadline)
 
         stop_worker_threads(pairs, max(deadline - monotonic(), 0))

@@ -46,7 +46,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 8B — Execução governada e validação | Executar com limites e provar a recuperação. | 1B; 5A; 8A | B-110, B-111, B-112, B-113 | B-062, B-109, B-114 |
 | 8C — Gestão local do incidente | Acompanhar, passar o turno e documentar. | 5A; 5C; 6B para comunicados | B-102, B-103 | B-099, B-104, B-105 |
 | 8D — Plantão e escalonamento | Avisar a pessoa certa no prazo. | 6B; 7C | — | B-100, B-101 |
-| 8E — Triagem operacional e clientes | Mostrar em que etapa está cada problema, por cliente. | 5D; 7A; 8C | B-145, B-151 | B-146, B-165 |
+| 8E — Triagem operacional e clientes | Mostrar em que etapa está cada problema, por cliente. | 5D; 7A; 8C | B-145, B-151 | B-146, B-165, B-166 |
 | 9A — Governança, modelo e conhecimento locais | IA local com evidência e controle. | 1B; 1C; 8A | B-121 | B-117, B-120 |
 | 9B — Assistente e sugestões | Ajudar no alerta, sem agir. | 4B; 8A; 9A | — | B-116, B-118 |
 | 9C — Provedores externos e agentes | Opções externas e agentes sob o núcleo. | 9A; 8B; autorização corporativa | — | B-120 (provedores externos), B-121 (agentes com escrita) |
@@ -159,7 +159,7 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 | BR | Liberação jurídica e autorização do dono |
 
 ### Interface
-Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046).
+Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) avança em quatro etapas, com HTML simples; só a primeira, de leitura, está autorizada e feita.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

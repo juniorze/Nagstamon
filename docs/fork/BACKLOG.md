@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 165 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 (interface pedida pelo dono, 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 166 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 e o B-166 (interfaces pedidas pelo dono, 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -2231,6 +2231,24 @@ Fase 8E · P2 · M · IMPLEMENTADO
 - **Testes futuros:** uso em turno real com muitos alertas.
 - **Evidência:** `Nagstamon/shift_panel.py` (filtros, contagem, ordem e grupos) e `qui/dialogs/shift_panel.py`; `tests/test_shift_panel.py`. Tela conferida em imagem com dados fictícios, não num turno real.
 - **Origem:** pedido do dono (interface B)
+
+### B-166 — DashManage, central web local
+Fase 8E · P2 · L · PARCIAL
+- **Problema:** o menu do botão direito tem muitas entradas, e cada uma abre uma janela diferente.
+- **Comportamento esperado:** *Open DashManage* abre uma página no navegador com menu lateral, de onde se chega a tudo, inclusive à visão dos alertas. Quatro etapas:
+  1. **Feita:** alertas, Dashboard e Shift panel, só leitura.
+  2. History, Reports e ações nos alertas (reconhecer, downtime, recheck), com confirmação.
+  3. Incidents, On call, Runbooks, Systems e regras.
+  4. Settings e monitores.
+- **Limites:** só neste computador, com o Nagstamon aberto com janela. Bandeja, barra flutuante, sons, avisos e login web dos monitores continuam no aplicativo. Cada janela só sai do menu depois que o dono aprovar a página equivalente. Senhas nunca serão exibidas.
+- **UX mínima:** primeira entrada do menu; aviso visível quando um monitor ou o Nagstamon não responde.
+- **Valor:** um lugar só, no lugar de muitas janelas.
+- **Dependências:** B-054, B-060, B-165; a etapa 2 depende de B-018 e B-022.
+- **Risco de regressão:** baixo na etapa 1; alto nas etapas 2 a 4, que escrevem.
+- **Aceite:** mostra os mesmos alertas da tabela; nada é dito sem sessão, a outro site ou a outro computador; texto de monitor nunca vira HTML; dado velho é avisado.
+- **Testes futuros:** monitores reais, muitos alertas, Firefox e leitor de tela.
+- **Evidência:** `Nagstamon/web_panel.py`, `qui/web_panel.py`, `resources/web/` e `tests/test_web_panel.py`; página conferida no navegador com dados fictícios. A página ainda não mostra cliente, sistema, tags nem CMDB. O Safari pode recusar o cookie `Secure` em HTTP local.
+- **Origem:** pedido do dono
 
 ## Fase 9A — Governança, modelo e conhecimento locais
 

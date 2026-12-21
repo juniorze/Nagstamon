@@ -106,6 +106,7 @@ Para toda implementação futura:
 | Grafana e tarefa do Windows | `grafana_table()` e token de painel em `agent_api.py`, `docs/grafana/`, `tools/windows/headless-task.ps1` |
 | Métricas, sala de controle e eventos | `Nagstamon/metric_series.py`, `read_series()` nos conectores do Zabbix, `qui/widgets/metric_chart.py`; `control_room.py`, `qui/dialogs/control_room.py`; `event_stream.py` e `/v1/events` em `agent_api.py` |
 | Árvore e itens saudáveis | `Nagstamon/service_tree.py`, `monitor_inventory.py`, `read_inventory()` nos conectores, `qui/dialogs/tree.py` |
+| DashManage (central web) | `Nagstamon/web_panel.py` (servidor, sem Qt), `qui/web_panel.py` (lê a janela), `resources/web/`; texto de monitor só por `textContent` |
 | Painel de turno | `Nagstamon/shift_panel.py`, `qui/dialogs/shift_panel.py` |
 | Mapas do NagVis | `Nagstamon/nagvis_maps.py` (todo arquivo importado passa por `import_map()`), `qui/dialogs/maps.py` |
 | Regras globais de triagem | `Nagstamon/triage.py`, `qui/dialogs/triage.py`; todo efeito novo consulta `triage.suppresses()` |

@@ -22,6 +22,12 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 - Validar destino, duração, estado e parâmetros. A aprovação do usuário não substitui a autorização.
 - Auditoria sem segredos.
 
+## DashManage
+- Só 127.0.0.1 e só leitura. Entra quem abriu pelo menu: chave de uso único por um minuto, trocada por cookie de sessão `HttpOnly`, `Secure` e `SameSite=Strict`, que acaba com o Nagstamon. Nada fica em `localStorage` nem `sessionStorage`.
+- `Host`, `Origin` e `Sec-Fetch-Site` conferidos, cabeçalho próprio exigido e sem CORS; política de conteúdo que só aceita os arquivos da página.
+- Texto de monitor é mostrado como texto, nunca como HTML. Credenciais e configuração não são enviadas à página.
+- Antes de qualquer escrita (B-166, etapa 2): confirmação, identificador contra repetição, registro em `agent_actions.log` e as recusas da API local.
+
 ## Scripts e runbooks
 - Executáveis permitidos, argumentos estruturados e validados, nenhum shell com dados não confiáveis.
 - Tempo máximo, limite de saída e de concorrência, circuit breaker, permissões mínimas, `dry_run` e idempotência.
