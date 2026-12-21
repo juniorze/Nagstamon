@@ -61,7 +61,7 @@ Atenção à grafia: `B12` é origem (benchmark); `B-012` é item do backlog.
 | B18 | B-061 Comparação de métricas sob demanda | 4C | IMPLEMENTADO |  |
 | B19 | B-045 Atalhos configuráveis | 4B | IMPLEMENTADO |  |
 | B20 | B-049 Histórico local persistente | 5A | IMPLEMENTADO | T20 detalha o armazenamento |
-| B21 | B-051 Timeline do incidente | 5A | PARCIAL |  |
+| B21 | B-051 Timeline do incidente | 5A | IMPLEMENTADO |  |
 | B22 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
 | B23 | B-054 MTTA e MTTR | 5C | IMPLEMENTADO | MTTA e MTTR num só item |
 | B24 | B-055 Ranking de recorrência | 5B | IMPLEMENTADO |  |

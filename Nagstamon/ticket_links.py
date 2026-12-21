@@ -21,6 +21,7 @@
 Which tickets belong to which alert, in <configdir>/ticket_links.json
 
 Kept when the alert is over, so a ticket can be found again. A ticket is linked once per alert.
+New links and changes of tickets are told to the timeline of the alert as long as it exists.
 
 No GUI imports here.
 """
@@ -29,6 +30,7 @@ import json
 from pathlib import Path
 import threading
 import time
+from traceback import print_exc
 
 from Nagstamon.health import write_file
 from Nagstamon.itsm import TicketRef
@@ -38,10 +40,23 @@ MAX_ALERTS = 5000
 MAX_PER_ALERT = 20
 
 
+def find_changes(link, fields):
+    """
+    texts about a new state or assignee - the first reading only tells what was there already
+    """
+    before, after = link.get('state'), fields.get('state')
+    changes = [f'{before} -> {after}'] if before and after and before != after else []
+    assignee = fields.get('assignee')
+    if before and assignee and assignee != link.get('assignee', ''):
+        changes.append(f'assigned to {assignee}')
+    return changes
+
+
 class TicketLinks:
-    def __init__(self, config_dir, clock=time.time):
+    def __init__(self, config_dir, clock=time.time, tell=lambda alert, action, by, text: None):
         self.path = Path(config_dir) / LINKS_FILE
         self.clock = clock
+        self.tell = tell
         self.lock = threading.Lock()
         self.links = {}
         try:
@@ -70,6 +85,7 @@ class TicketLinks:
                 oldest = min(self.links, key=lambda key: max(link['time'] for link in self.links[key]))
                 del self.links[oldest]
             self.store()
+        self.tell(alert, 'ticket', str(by), f'{ref.id} linked: {url}')
         return True
 
     def all(self):
@@ -80,19 +96,25 @@ class TicketLinks:
         """
         what was read about a ticket, see ticket_sync.py
         """
-        with self.lock:
-            for link in self.links.get(tuple(alert), []):
-                if link['ticket'] == ticket_key:
-                    link.update(fields)
-            self.store()
+        self.change([tuple(alert)], ticket_key, '', fields)
 
-    def update_all(self, ticket_key, **fields):
+    def update_all(self, ticket_key, by='', **fields):
+        """
+        by is who changed the ticket here, empty if the ticket system told it
+        """
+        self.change(None, ticket_key, by, fields)
+
+    def change(self, alerts, ticket_key, by, fields):
+        told = []
         with self.lock:
-            for links in self.links.values():
-                for link in links:
+            for alert in list(self.links) if alerts is None else alerts:
+                for link in self.links.get(alert, []):
                     if link['ticket'] == ticket_key:
+                        told += [(alert, text) for text in find_changes(link, fields)]
                         link.update(fields)
             self.store()
+        for alert, text in told:
+            self.tell(alert, 'ticket' if by else 'ticket_state', by, f'{TicketRef.from_key(ticket_key).id}: {text}')
 
     def store(self):
         write_file(self.path, {'schema': 1, 'links': [link for links in self.links.values() for link in links]})
@@ -105,5 +127,15 @@ class TicketLinks:
 _links = {}
 
 
+def record(config_dir, alert, action, by, text):
+    from Nagstamon.history import get_history
+    try:
+        get_history(config_dir).record_action(*alert, action, by, text, '')
+    except Exception:
+        # the ticket is linked or changed already, whatever happens here
+        print_exc()
+
+
 def get_links(config_dir):
-    return _links.setdefault(str(config_dir), TicketLinks(config_dir))
+    return _links.setdefault(str(config_dir), TicketLinks(
+        config_dir, tell=lambda *change: record(config_dir, *change)))

@@ -90,7 +90,7 @@ Under **Monitors** you choose which monitors the window shows. A hidden monitor 
 
 To see more of long messages in the table itself, raise **Lines per alert** under **Settings → Display → Appearance**.
 
-The **Timeline** tells what happened to the alert: when it was first seen, changes of status and message, acknowledgements, downtimes and what was done in Nagstamon, with author and result as far as known. *Sent* means the monitor got the command; the next refresh shows whether it followed. Times "according to the monitor" come from the monitor, all others are the moment Nagstamon noticed it. If Nagstamon did not look for a while, the timeline says so.
+The **Timeline** tells what happened to the alert: when it was first seen, changes of status and message, acknowledgements, downtimes and what was done in Nagstamon, with author and result as far as known. *Sent* means the monitor got the command; the next refresh shows whether it followed. Times "according to the monitor" come from the monitor, all others are the moment Nagstamon noticed it. If Nagstamon did not look for a while, the timeline says so. Linked tickets are part of it too: who linked or changed them here, and changes of state and assignee read from the ticket system while the alert exists.
 
 ## Search the history
 

@@ -2,6 +2,11 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-21
+
+- **Chamados na Timeline (5A: B-051), que fecha o 5A:** vínculos, mudanças feitas no Nagstamon e mudanças de estado ou responsável lidas do sistema de chamados aparecem na linha do tempo do alerta. O que o sistema de chamados informa não conta como ação da equipe.
+  - **Validação:** suíte completa com 1852 aprovados e 1 pulado (sem os 2 casos de tempo da bateria); desktop aberto com pasta descartável.
+
 ## 2026-12-20
 
 - **CI e abertura automática (6G: B-143, já autorizado); fecha o 6G:**

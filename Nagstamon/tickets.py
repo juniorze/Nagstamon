@@ -147,7 +147,7 @@ def transition(conf, ticket_key, operation, text, by, send=None):
     if result.ok:
         from Nagstamon.auto_tickets import get_auto_tickets
         get_auto_tickets(conf.configdir).done(ticket_key)
-        links.update_all(ticket_key, state=TRANSITIONS[operation][0], transitions=done + 1)
+        links.update_all(ticket_key, by, state=TRANSITIONS[operation][0], transitions=done + 1)
     return result
 
 

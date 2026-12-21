@@ -211,6 +211,43 @@ def test_audit_log_also_reaches_the_timeline(tmp_path, clock):
         [('action', 'telegram', 'unknown')]
 
 
+def test_tickets_reach_the_timeline(tmp_path, clock):
+    from Nagstamon.itsm import TicketRef
+    from Nagstamon.ticket_links import TicketLinks, record
+    history = module.get_history(tmp_path)
+    history.clock = clock
+    observe(history, clock, DISK)
+    links = TicketLinks(tmp_path, clock, lambda *change: record(tmp_path, *change))
+    ref = TicketRef('glpi', 'lab', '7')
+    assert links.add(('mon', 'a', 'disk'), ref, 'https://lab/7', 'ana')
+    assert not links.add(('mon', 'a', 'disk'), ref, 'https://lab/7', 'ana')
+    # the first reading is no change, the same state is none either
+    for fields in ({'state': 'new', 'assignee': ''}, {'state': 'new', 'assignee': 'bob'}, {'synced': 5},
+                   {'state': 'resolved', 'assignee': 'bob'}):
+        links.update(('mon', 'a', 'disk'), ref.key, **fields)
+    links.update_all(ref.key, 'eva', state='closed', transitions=1)
+    history.flush(5)
+    events = history.timeline('mon', 'a', 'disk')[1][1:]
+    assert [(event['previous'], event['author'], event['text']) for event in events] == [
+        ('ticket', 'ana', '7 linked: https://lab/7'),
+        ('ticket_state', '', '7: assigned to bob'),
+        ('ticket_state', '', '7: new -> resolved'),
+        ('ticket', 'eva', '7: resolved -> closed')]
+    assert 'Ticket by ana' in describe(events[0]) and 'Ticket changed' in describe(events[1])
+    # what the ticket system tells is nothing which the team did
+    assert [row[:2] for row in history.actions(0, clock.now)] == [('ticket', 'ana'), ('ticket', 'eva')]
+    links.update_all(ref.key, state='open')
+    history.flush(5)
+    assert [action for _, action, _ in history.last_actions(clock.now).values()] == ['ticket']
+
+
+def test_broken_history_does_not_break_a_link(tmp_path, monkeypatch):
+    from Nagstamon.itsm import TicketRef
+    from Nagstamon.ticket_links import get_links
+    monkeypatch.setattr(History, 'record_action', lambda *_: 1 / 0)
+    assert get_links(tmp_path).add(('mon', 'a', 'disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'ana')
+
+
 @pytest.mark.parametrize('request_', [{'server': ['mon'], 'host': {}, 'service': 5}, {'server': None}, {}])
 def test_malformed_action_is_only_logged(tmp_path, request_):
     from Nagstamon.agent_api import append_action_log

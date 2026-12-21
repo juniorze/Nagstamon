@@ -128,7 +128,9 @@ CASE_EVENTS = f"(kind IN {CASE_KINDS} OR kind = 'action' AND previous = 'priorit
 
 ACTIONS = {'acknowledge': 'Acknowledge', 'downtime': 'Downtime', 'recheck': 'Recheck', 'snooze': 'Snooze',
            'snooze_end': 'End of snooze', 'priority': 'Priority', 'responsible': 'Responsible', 'stage': 'Stage',
-           'submit': 'Submit check result'}
+           'submit': 'Submit check result', 'ticket': 'Ticket', 'ticket_state': 'Ticket changed'}
+# told by the ticket system, nothing the team did about the alert
+DONE = "kind = 'action' AND previous != 'ticket_state'"
 
 
 class HistoryError(Exception):
@@ -674,7 +676,7 @@ class History:
         how often something was done: [(action, author, outcome, number)]
         """
         return self.read('SELECT previous, author, outcome, COUNT(*) FROM events JOIN incidents ON id = incident '
-                         "WHERE kind = 'action' AND observed BETWEEN ? AND ? AND (? = '' OR monitor = ?) "
+                         f"WHERE {DONE} AND observed BETWEEN ? AND ? AND (? = '' OR monitor = ?) "
                          'GROUP BY previous, author, outcome ORDER BY previous, author, outcome',
                          (since, until, monitor, monitor))
 
@@ -684,7 +686,7 @@ class History:
         """
         return {row[0]: row[2:] for row in self.read(
             'SELECT incident, MAX(number), observed, previous, author FROM events JOIN incidents ON id = incident '
-            "WHERE kind = 'action' AND observed <= ? AND (ended IS NULL OR ended > ?) GROUP BY incident",
+            f"WHERE {DONE} AND observed <= ? AND (ended IS NULL OR ended > ?) GROUP BY incident",
             (until, until))}
 
     def search(self, text='', monitor='', since=None, limit=100, before=None, alert=None):

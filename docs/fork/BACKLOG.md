@@ -874,7 +874,7 @@ Fase 5A · P1 · M · IMPLEMENTADO
 - **Origem:** F19 · Estudo: RF12
 
 ### B-051 — Timeline do incidente
-Fase 5A · P1 · M · PARCIAL
+Fase 5A · P1 · M · IMPLEMENTADO
 - **Problema:** a sequência do incidente fica espalhada.
 - **Comportamento esperado:** criação, mudanças, ACK, downtime, tratativas, chamados, ações e resolução em ordem.
 - **Limites:** mudança não observada é sinalizada, não deduzida.
@@ -884,7 +884,7 @@ Fase 5A · P1 · M · PARCIAL
 - **Risco de regressão:** baixo.
 - **Aceite:** distingue horário da fonte e da observação; mostra autor e resultado conhecidos.
 - **Testes futuros:** eventos fora de ordem e lacunas.
-- **Evidência:** seção *Timeline* em `details.py` e `describe()` em `history.py`; tratativas entram pelas ações *Responsible* e *Stage* do histórico. Faltam os chamados, que dependem de um adaptador real (B-141).
+- **Evidência:** seção *Timeline* em `details.py` e `describe()` em `history.py`; tratativas entram pelas ações *Responsible* e *Stage* do histórico. Chamados entram por `ticket_links.py`: vínculo e mudança feita aqui (*Ticket*, com autor) e mudança de estado ou responsável lida do sistema de chamados (*Ticket changed*), que não conta como ação da equipe nos relatórios nem na passagem de turno. Só enquanto o alerta existe; testado sem sistema de chamados real.
 - **Origem:** B21 · Estudo: RM04, RM06, RM11
 
 ## Fase 5B — Recorrência
