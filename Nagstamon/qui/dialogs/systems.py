@@ -22,8 +22,8 @@ from pathlib import Path
 import re
 
 from Nagstamon.catalog import Catalog, CatalogError, check, CRITICALITIES, describe, load, read, save, SCHEMA
+from Nagstamon.catalog_check import describe_check, get_open_alerts
 from Nagstamon.config import conf
-from Nagstamon.deploys import describe as describe_deploy, get_deploys
 from Nagstamon.health import write_file
 from Nagstamon.history import format_time
 from Nagstamon.qui.dialogs.dialog import Dialog
@@ -58,20 +58,6 @@ LISTS = ('aliases', 'owners', 'tags')
 
 def split(text):
     return [part.strip() for part in text.split(',') if part.strip()]
-
-
-def get_open_alerts():
-    """
-    what the monitors told last, filters do not matter here
-    """
-    alerts = []
-    for server in list(servers.values()):
-        for host in list(server.hosts.values()):
-            if host.status != 'UP':
-                alerts.append((server.name, host.name, '', host.status))
-            alerts.extend((server.name, host.name, service.get_service_name(), service.status)
-                          for service in list(host.services.values()) if service.status != 'OK')
-    return alerts
 
 
 class DialogSystems(Dialog):
@@ -294,7 +280,7 @@ class DialogSystems(Dialog):
         kind, name = self.center.currentData()
         found = make_map(catalog, name if kind == 'system' else '', name if kind == 'environment' else '',
                          get_relation_edges(catalog, get_relations(conf.configdir)))
-        self.map.show_map(found, get_states(catalog, get_open_alerts()), name if kind == 'system' else '')
+        self.map.show_map(found, get_states(catalog, get_open_alerts(servers)), name if kind == 'system' else '')
         circles = any(edge['circle'] for edge in found['edges'])
         self.map_note.setText('Arrows point to what a system needs, dashed ones are only suggested. The state is the one '
                               'of its own alerts, a dependency is no proof of a cause. Click a system to see what is '
@@ -499,30 +485,7 @@ class DialogSystems(Dialog):
         except CatalogError as error:
             self.check_text.setPlainText(str(error))
             return
-        unknown, conflicts = [], []
-        alerts = get_open_alerts()
-        for monitor, host, service, _ in alerts:
-            system, problem = catalog.find(monitor, host, service)
-            if system is None:
-                name = f'{monitor}: {host} {service}'.rstrip()
-                (conflicts if problem else unknown).append(f'{name} - {problem}' if problem else name)
-        lines = []
-        for title, entries in (
-                (f'Open alerts of several systems, so they belong to none ({len(conflicts)})', conflicts),
-                ('Dependencies on systems which do not exist', [f'{name}: {other}' for name, other in catalog.missing()]),
-                ('Deploys of services which are no system of their environment', [
-                    f'{format_time(entry["time"])} {describe_deploy(entry)}'
-                    for entry in get_deploys(conf.configdir).unknown(catalog)]),
-                (f'Open alerts without a system ({len(unknown)} of {len(alerts)})', unknown)):
-            lines += [title] + [f'    {entry}' for entry in entries[:MAX_SHOWN] or ['none']] + \
-                     ([f'    and {len(entries) - MAX_SHOWN} more'] if len(entries) > MAX_SHOWN else []) + ['']
-        lines.append('Processes, estimated out of the open alerts')
-        healthy = {server.name for server in servers.values() if server.source_state == 'OK'}
-        enabled = {server.name for server in servers.values() if server.enabled}
-        for entry in catalog.processes(alerts, healthy, enabled):
-            lines.append(f'    {entry["process"]} ({entry["criticality"]}): {entry["state"]}')
-            lines.extend(f'        {text}' for text in entry['evidence'][:10])
-        self.check_text.setPlainText('\n'.join(lines))
+        self.check_text.setPlainText(describe_check(catalog, servers, conf.configdir))
 
     @Slot()
     def import_file(self):

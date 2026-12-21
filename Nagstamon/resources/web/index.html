@@ -6,6 +6,9 @@
 <title>DashManage</title>
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer></script>
+<script src="actions.js" defer></script>
+<script src="forms.js" defer></script>
+<script src="pages.js" defer></script>
 </head>
 <body>
 <nav aria-label="Views">
@@ -13,12 +16,38 @@
   <a href="#alerts">Alerts <span class="number" id="nav-alerts"></span></a>
   <a href="#dashboard">Dashboard</a>
   <a href="#shift">Shift panel <span class="number" id="nav-shift" title="Nobody is responsible"></span></a>
-  <p class="muted">Only for reading. Actions and settings are in the menu of Nagstamon.</p>
+  <a href="#snoozed">Snoozed alerts</a>
+  <a href="#incidents">Incidents</a>
+  <h2>Analysis</h2>
+  <a href="#history">History</a>
+  <a href="#reports">Reports</a>
+  <a href="#tree">Tree of alerts</a>
+  <a href="#maps">Maps</a>
+  <a href="#relations">Relations</a>
+  <h2>Knowledge</h2>
+  <a href="#systems">Systems</a>
+  <a href="#oncall">On call</a>
+  <a href="#runbooks">Runbooks</a>
+  <a href="#triage">Triage rules</a>
+  <h2>Nagstamon</h2>
+  <a href="#runs">Automation runs</a>
+  <a href="#deliveries">Sent notifications</a>
+  <a href="#monitors">Monitors</a>
+  <a href="#actions">Custom actions</a>
+  <a href="#settings">Settings</a>
+  <a href="#nagstamon">More</a>
 </nav>
 <main>
   <p id="message" role="status" hidden></p>
+  <p id="news" role="status" hidden></p>
   <div id="content" hidden>
     <div id="sources"></div>
+
+    <div id="selection" class="bar" role="group" aria-label="Selected alerts" hidden>
+      <span id="selection-count"></span>
+      <span id="selection-actions" class="bar"></span>
+      <button type="button" id="selection-clear">Select none</button>
+    </div>
 
     <section id="alerts" aria-labelledby="title-alerts">
       <h2 id="title-alerts">Alerts</h2>
@@ -30,7 +59,7 @@
       <div class="bar" id="states" role="group" aria-label="States"></div>
       <p class="muted" id="alerts-note"></p>
       <div class="scroll"><table id="alerts-table">
-        <thead><tr><th>Status</th><th>Priority</th><th>Host</th><th>Service</th><th>Duration</th><th>Information</th><th>Monitor</th></tr></thead>
+        <thead><tr><th><span class="hidden">Select</span></th><th>Status</th><th>Priority</th><th>Host</th><th>Service</th><th>Duration</th><th>Information</th><th>Monitor</th></tr></thead>
         <tbody></tbody>
       </table></div>
     </section>
@@ -54,7 +83,7 @@
         <select id="history-monitor" aria-label="Monitor of the history"></select>
       </div>
       <p class="muted" id="history-note" role="status"></p>
-      <div id="history">
+      <div id="overview">
         <div class="tiles" id="numbers"></div>
         <h3>When it happens</h3>
         <div class="bar">
@@ -82,16 +111,131 @@
       <div class="bar" id="filters" role="group" aria-label="Filters"></div>
       <p class="muted" id="shift-note"></p>
       <div class="scroll"><table id="shift-table">
-        <thead><tr><th>Priority</th><th>Alert</th><th>Status</th><th>For</th><th>SLA</th><th>Responsible</th><th>Stage</th><th>Tickets</th><th>Monitor</th></tr></thead>
+        <thead><tr><th><span class="hidden">Select</span></th><th>Priority</th><th>Alert</th><th>Status</th><th>For</th><th>SLA</th><th>Responsible</th><th>Stage</th><th>Tickets</th><th>Monitor</th></tr></thead>
         <tbody></tbody>
       </table></div>
+    </section>
+
+    <section id="history" aria-labelledby="title-history">
+      <h2 id="title-history">History</h2>
+      <div class="bar">
+        <input type="search" id="past-text" placeholder="Search host, service, text..." aria-label="Search the history">
+        <select id="past-monitor" aria-label="Monitor"></select>
+        <select id="past-period" aria-label="Period">
+          <option value="86400">Last 24 hours</option>
+          <option value="604800" selected>Last 7 days</option>
+          <option value="2592000">Last 30 days</option>
+          <option value="">Everything</option>
+        </select>
+        <button type="button" class="open" data-entry="history">Open the window</button>
+      </div>
+      <p class="muted" id="past-note" role="status"></p>
+      <div id="past-tables"></div>
+      <button type="button" id="past-more" hidden>Load older ones</button>
+    </section>
+
+    <section id="reports" aria-labelledby="title-reports">
+      <h2 id="title-reports">Reports</h2>
+      <div class="bar">
+        <select id="report-kind" aria-label="Report">
+          <option value="shift">Shift report</option>
+          <option value="recurrence">Recurrence</option>
+          <option value="response">Response times</option>
+          <option value="availability">Availability</option>
+        </select>
+        <select id="report-monitor" aria-label="Monitor"></select>
+        <select id="report-period" aria-label="Period">
+          <option value="28800">Last 8 hours</option>
+          <option value="43200">Last 12 hours</option>
+          <option value="86400">Last 24 hours</option>
+          <option value="604800">Last 7 days</option>
+          <option value="2592000">Last 30 days</option>
+          <option value="">From ... to ...</option>
+        </select>
+        <span class="bar" id="report-range" hidden>
+          <input type="datetime-local" id="report-since" aria-label="From">
+          <input type="datetime-local" id="report-until" aria-label="To">
+        </span>
+      </div>
+      <div class="bar">
+        <button type="button" class="export" data-format="txt">Copy</button>
+        <button type="button" class="export" data-format="csv">Export CSV</button>
+        <button type="button" class="export" data-format="json">Export JSON</button>
+        <button type="button" class="open" data-entry="reports">Open the window (PDF)</button>
+        <button type="button" id="report-handover">Shift handover</button>
+      </div>
+      <p class="muted" id="report-note" role="status"></p>
+      <div id="report-tables"></div>
+    </section>
+
+    <section id="page" aria-labelledby="title-page">
+      <h2 id="title-page"></h2>
+      <div class="bar"><span id="page-new" class="bar"></span><button type="button" class="open" id="page-open">Open the window</button></div>
+      <p class="muted" id="page-note" role="status"></p>
+      <div id="page-tables"></div>
+    </section>
+
+    <section id="settings" aria-labelledby="title-settings">
+      <h2 id="title-settings">Settings</h2>
+      <p class="muted">Passwords, keys and tokens can be set, but are never shown.</p>
+      <p class="muted" id="settings-note" role="status"></p>
+      <form id="settings-form">
+        <div class="bar" id="settings-tabs" role="group" aria-label="Parts of the settings"></div>
+        <div class="bar" id="settings-links"></div>
+        <div id="settings-fields"></div>
+        <div class="bar sticky">
+          <button type="submit" class="main" id="settings-save" disabled>Save</button>
+          <button type="button" id="settings-undo" disabled>Undo changes</button>
+          <span class="muted" id="settings-changes"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="nagstamon" aria-labelledby="title-nagstamon">
+      <h2 id="title-nagstamon">More</h2>
+      <p class="muted">These work in Nagstamon on this computer.</p>
+      <div class="bar" id="entries"></div>
     </section>
   </div>
 </main>
 <dialog id="details" aria-labelledby="details-title">
   <h2 id="details-title"></h2>
   <dl></dl>
+  <pre id="details-text"></pre>
+  <div class="bar" id="details-actions"></div>
   <button type="button" id="details-close">Close</button>
+</dialog>
+<dialog id="action" aria-labelledby="action-title">
+  <form id="action-form">
+    <h2 id="action-title"></h2>
+    <p id="action-text"></p>
+    <ul id="action-targets"></ul>
+    <div id="action-fields"></div>
+    <p id="action-result" role="status"></p>
+    <div class="bar">
+      <button type="submit" class="main" id="action-send"></button>
+      <button type="button" id="action-close">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="form" class="wide" aria-labelledby="form-title">
+  <form id="form-form">
+    <h2 id="form-title"></h2>
+    <p class="muted" id="form-note"></p>
+    <div id="form-fields"></div>
+    <p id="form-result" role="alert"></p>
+    <div class="bar sticky">
+      <button type="submit" class="main" id="form-save">Save</button>
+      <button type="button" id="form-close">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="question" aria-labelledby="question-text">
+  <p id="question-text"></p>
+  <div class="bar">
+    <button type="button" class="main" id="question-yes">Yes, go on</button>
+    <button type="button" id="question-no">Cancel</button>
+  </div>
 </dialog>
 </body>
 </html>

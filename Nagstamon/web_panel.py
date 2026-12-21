@@ -18,17 +18,19 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 """
-DashManage: the alerts, the dashboard and the shift panel as a page in the browser of this computer
+DashManage: Nagstamon as a page in the browser of this computer
 
 - listens on 127.0.0.1 only, on a random free port, and not before the menu was used for the first time
 - the menu opens a link with a key which works once and for a minute; the page changes it for a session cookie, which
   no script can read (HttpOnly) and which is not sent for other websites (SameSite)
 - the page has to send a header of its own too, which no other website is allowed to send
 - Host, Origin and Sec-Fetch-Site are checked, so websites which point to 127.0.0.1 do not get in
-- only reading: there is nothing here which changes a monitor, the configuration or the local data
+- what the page may do is a fixed list, see web_pages.py; every command has an id which works only once
+- passwords, keys and tokens are never sent to the page, it may only replace or remove them
+- commands and programs which this computer starts are only changed in the windows
 - not the API of the agents (agent_api.py), which refuses browsers on purpose and has other tokens
 
-No GUI imports here, qui/web_panel.py asks the window for the alerts.
+No GUI imports here, qui/web_panel.py connects this with the window.
 """
 
 from collections import OrderedDict
@@ -42,27 +44,28 @@ import threading
 import time
 from urllib.parse import parse_qs, urlparse
 
-from Nagstamon.agent_api import RateLimiter
+from Nagstamon.agent_api import RateLimiter, REQUEST_ID
 from Nagstamon.alert_marks import STAGE_NAMES
 from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.shift_panel import FILTERS, get_rank
 
 FOLDER = Path(__file__).resolve().parent / 'resources' / 'web'
-FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), '/app.js': ('app.js', 'text/javascript')}
+FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), **{f'/{name}': (name, 'text/javascript') for name in
+                                                               ('app.js', 'actions.js', 'forms.js', 'pages.js')}}
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; " \
          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 KEY_SECONDS = 60
 MAX_KEYS, MAX_SESSIONS = 5, 20
 # per minute
-MAX_SIGN_INS, MAX_READS = 20, 300
-MAX_BODY = 4096
+MAX_SIGN_INS, MAX_READS, MAX_WRITES = 20, 300, 240
+MAX_BODY, MAX_IDS = 262144, 10000
 DAY = 86400
 PERIODS = (DAY, 7 * DAY, 28 * DAY, 84 * DAY)
 MAX_RANKING = 20
 OWN_HEADER = 'X-DashManage'
 
 
-def make_status(alerts, monitors, me, hidden=0):
+def make_status(alerts, monitors, me, hidden=0, defaults=None, entries=()):
     """
     alerts are pairs of an Entry of the shift panel and a dictionary with more texts, told in the order of the queue
     """
@@ -73,6 +76,7 @@ def make_status(alerts, monitors, me, hidden=0):
                        'filters': [name for name, test in FILTERS.items() if test(entry, me)],
                        'tickets': list(entry.tickets)})
     return {'generated': int(time.time()), 'user': me, 'monitors': monitors, 'alerts': listed, 'hidden': hidden,
+            'defaults': defaults or {}, 'entries': list(entries),
             'stages': [list(item) for item in STAGE_NAMES.items()]}
 
 
@@ -96,16 +100,22 @@ def digest(secret):
 
 class WebPanel:
     """
-    get_status() and get_overview(monitor, period) are called by the threads of the server
+    all of the functions are called by the threads of the server:
+    get_status(), get_overview(monitor, period), get_page(path, query) and write(path, request)
     """
-    def __init__(self, get_status, get_overview, clock=time.monotonic):
+    def __init__(self, get_status, get_overview, get_page=lambda path, query: None, write=lambda path, request: None,
+                 clock=time.monotonic):
         self.get_status, self.get_overview, self.clock = get_status, get_overview, clock
+        self.get_page, self.write = get_page, write
+        # of requests which were accepted already
+        self.ids = OrderedDict()
         self.httpd = None
         self.lock = threading.Lock()
         # digest -> when it was made, the oldest first
         self.keys, self.sessions = OrderedDict(), OrderedDict()
         self.sign_ins = RateLimiter(MAX_SIGN_INS, 60)
         self.reads = RateLimiter(MAX_READS, 60)
+        self.writes = RateLimiter(MAX_WRITES, 60)
 
     @property
     def port(self):
@@ -142,6 +152,15 @@ class WebPanel:
         with self.lock:
             return digest(token) in self.sessions
 
+    def is_new(self, identifier):
+        with self.lock:
+            if identifier in self.ids:
+                return False
+            self.ids[identifier] = True
+            while len(self.ids) > MAX_IDS:
+                self.ids.popitem(last=False)
+            return True
+
     def read(self, path, query):
         """
         None if there is nothing like that, ValueError if the question is wrong
@@ -153,7 +172,7 @@ class WebPanel:
             if period not in map(str, PERIODS):
                 raise ValueError('unknown period')
             return self.get_overview(query.get('monitor', ''), int(period))
-        return None
+        return self.get_page(path, query)
 
     def start(self):
         panel = self
@@ -206,19 +225,27 @@ class WebPanel:
                     name, kind = FILES[url.path]
                     self.reply(200, (FOLDER / name).read_bytes(), kind)
                     return
-                # links to the page may come from anywhere, its data only goes to the page
-                if self.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin' or OWN_HEADER not in self.headers:
-                    self.reply(403, {'error': 'only the page itself may ask'})
-                    return
-                if not panel.is_session(self.get_session()):
-                    self.reply(401, {'error': 'open DashManage from the menu of Nagstamon'})
+                if not self.is_signed_in():
                     return
                 if not panel.reads.allow():
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 query = {name: values[0] for name, values in parse_qs(url.query).items()}
+                self.answer(lambda: panel.read(url.path, query))
+
+            def is_signed_in(self):
+                # links to the page may come from anywhere, its data only goes to the page
+                if self.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin' or OWN_HEADER not in self.headers:
+                    self.reply(403, {'error': 'only the page itself may ask'})
+                    return False
+                if not panel.is_session(self.get_session()):
+                    self.reply(401, {'error': 'open DashManage from the menu of Nagstamon'})
+                    return False
+                return True
+
+            def answer(self, method):
                 try:
-                    answer = panel.read(url.path, query)
+                    answer = method()
                 except ValueError as error:
                     self.reply(400, {'error': str(error)})
                 except TimeoutError:
@@ -230,6 +257,32 @@ class WebPanel:
                 else:
                     self.reply(*((404, {'error': 'not found'}) if answer is None else (200, answer)))
 
+            def change(self, path, body, length):
+                if not self.is_signed_in():
+                    return
+                # browsers always tell it for this kind of request
+                if 'Origin' not in self.headers or self.headers.get_content_type() != 'application/json':
+                    self.reply(403, {'error': 'only the page itself may ask'})
+                    return
+                try:
+                    request = json.loads(body) if length <= MAX_BODY else None
+                except (ValueError, RecursionError):
+                    request = None
+                if not isinstance(request, dict):
+                    self.reply(400, {'error': 'invalid request'})
+                    return
+                if not panel.writes.allow():
+                    self.reply(429, {'error': 'too many requests, try again later'})
+                    return
+                identifier = self.headers.get('X-Request-Id', '')
+                if not REQUEST_ID.fullmatch(identifier):
+                    self.reply(400, {'error': 'X-Request-Id is missing'})
+                    return
+                if not panel.is_new(identifier):
+                    self.reply(409, {'error': 'this request was already accepted'})
+                    return
+                self.answer(lambda: panel.write(path, request))
+
             def do_POST(self):
                 length = self.headers.get('Content-Length', '')
                 length = int(length) if length.isdecimal() else 0
@@ -238,7 +291,11 @@ class WebPanel:
                 self.close_connection = True
                 if not self.is_own():
                     return
-                if urlparse(self.path).path != '/session':
+                path = urlparse(self.path).path
+                if path.startswith('/api/'):
+                    self.change(path, body, length)
+                    return
+                if path != '/session':
                     self.reply(404, {'error': 'not found'})
                     return
                 if not panel.sign_ins.allow():

@@ -192,7 +192,7 @@ window.close()
 def test_settings(tmp_path):
     run(SETUP + '''
 from Nagstamon.priority import load_rules
-from Nagstamon.qui.widgets import settings_priority as module
+from Nagstamon.qui.dialogs import settings_integrations as module
 from Nagstamon.sla import load_calendar, load_targets
 settings = dialogs.settings.integrations
 tab = settings.priority
@@ -214,11 +214,11 @@ tab.up.click()
 tab.targets[1][0].setValue(15)
 tab.targets[2][2].setCurrentIndex(1)
 tab.holidays.setText('25.12.2026')
-assert not tab.validate() and '25.12.2026' in Box.told[-1]
+assert not settings.validate() and '25.12.2026' in Box.told[-1]
 tab.holidays.setText('2026-12-25')
 for box in tab.days:
     box.setChecked(False)
-assert not tab.validate() and 'service day' in Box.told[-1]
+assert not settings.validate() and 'service day' in Box.told[-1]
 tab.days[5].setChecked(True)
 assert settings.validate()
 settings.ok()

@@ -47,6 +47,10 @@ if OS == OS_MACOS:
 # PyQt5 has no scoped enum here
 EVENT_SHOW = QEvent.Show if hasattr(QEvent, 'Show') else QEvent.Type.Show
 
+KEYRING_WARNING = 'The system keyring is not available or refused a password.\n\n' \
+                  'Passwords which could not be stored there are only obfuscated, not encrypted, ' \
+                  'in the configuration folder. Keep this folder private.'
+
 
 class Dialog(QObject):
     """
@@ -243,9 +247,7 @@ class Dialog(QObject):
         if conf.__dict__.get('keyring_failed') and not Dialog.keyring_warning_shown:
             Dialog.keyring_warning_shown = True
             QMessageBox.warning(self.window, 'Nagstamon',
-                                'The system keyring is not available or refused a password.\n\n'
-                                'Passwords which could not be stored there are only obfuscated, not encrypted, '
-                                'in the configuration folder. Keep this folder private.')
+                                KEYRING_WARNING)
 
     def ok(self):
         """

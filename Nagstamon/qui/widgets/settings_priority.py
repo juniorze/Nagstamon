@@ -33,7 +33,6 @@ from Nagstamon.qui.qt import (QCheckBox,
                               QHeaderView,
                               QLabel,
                               QLineEdit,
-                              QMessageBox,
                               QPushButton,
                               QSpinBox,
                               QTableWidget,
@@ -197,17 +196,20 @@ class PrioritySettings(QWidget):
                            'service_hours': counted.currentData()}
                 for priority, (acknowledge, resolve, counted) in self.targets.items()}
 
-    def validate(self):
-        """
-        tells the user what is wrong
-        """
+    def find_problem(self):
         problem = find_problem(self.get_rules()) or find_calendar_problem(self.holidays.text())
         if not problem and not any(box.isChecked() for box in self.days) and \
                 any(target['service_hours'] for target in self.get_targets().values()):
             problem = 'Choose at least one service day.'
-        if problem:
-            QMessageBox.warning(self, 'Priority and SLA', problem)
-        return not problem
+        return problem
+
+    def get_fields(self):
+        fields = {'priority_rules': self.rules, 'sla_start': self.start, 'sla_end': self.end,
+                  'sla_holidays': self.holidays, 'sla_pause_downtime': self.pause}
+        fields.update({f'sla_day_{number}': box for number, box in enumerate(self.days)})
+        for priority, widgets in self.targets.items():
+            fields.update(zip((f'sla_acknowledge_{priority}', f'sla_resolve_{priority}', f'sla_counted_{priority}'), widgets))
+        return fields
 
     def save(self):
         conf.priority_rules = save_rules(self.get_rules())

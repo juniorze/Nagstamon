@@ -33,7 +33,7 @@ from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_KEYS_HEADERS, HEADERS_HEADERS_KEYS)
 from Nagstamon.qui.dialogs import DialogServerMissing
 from Nagstamon.qui.dialogs.check_version import check_version
-from Nagstamon.qui.dialogs.dialog import Dialog
+from Nagstamon.qui.dialogs.dialog import Dialog, KEYRING_WARNING
 from Nagstamon.qui.dialogs.settings_integrations import IntegrationSettings
 from Nagstamon.qui.globals import (dbus_connection,
                                    font,
@@ -44,6 +44,7 @@ from Nagstamon.qui.qt import (Signal,
                               QColor,
                               QColorDialog,
                               QFileDialog,
+                              QFont,
                               QFontDialog,
                               QMessageBox,
                               QPalette,
@@ -524,6 +525,50 @@ class DialogSettings(Dialog):
         """
         self.show(tab=6)
 
+    @staticmethod
+    def get_display_mode():
+        return [str(value) for value in (conf.statusbar_floating, conf.icon_in_systray, conf.fullscreen,
+                                         conf.fullscreen_display, conf.windowed)]
+
+    def apply_font(self):
+        conf.font = self.font.toString()
+        # update global font and icon font
+        font.fromString(conf.font)
+        font_icons.setPointSize(font.pointSize() + 2)
+
+    def store(self, values, shown, integrations=False):
+        """
+        checked values which were changed outside of this window, see web_settings.py - shown is what the widgets get,
+        integrations tells if the widgets of the fork were changed too. Returns what the user should know.
+        """
+        if conf.statusbar_floating:
+            self.settings_ok.emit()
+        display_mode = self.get_display_mode()
+        conf.__dict__.update(values)
+        for name, value in shown.items():
+            for kind, method in (('checkbox', 'setChecked'), ('radiobutton', 'setChecked'), ('lineedit', 'setText'),
+                                 ('spinbox', 'setValue'), ('slider', 'setValue'), ('combobox', 'setCurrentText')):
+                widget = self.window.__dict__.get(f'input_{kind}_{name}')
+                # only one of a group is switched on, the others follow
+                if widget and (kind != 'radiobutton' or value):
+                    getattr(widget, method)(value)
+        if 'font' in values:
+            self.font = QFont(font)
+            self.font.fromString(conf.font)
+            self.window.label_font.setFont(self.font)
+            self.apply_font()
+        theme_changed = integrations and self.integrations.ok()
+        conf.save_config()
+        self.paint_colors()
+        if integrations:
+            self.integrations.apply()
+        if display_mode != self.get_display_mode():
+            self.changed_display_mode.emit()
+        self.changed.emit()
+        return ' '.join(filter(None, (
+            'The new theme is fully applied after restarting Nagstamon.' if theme_changed else '', KEYRING_WARNING
+            if conf.__dict__.get('keyring_failed') else '')))
+
     def ok(self):
         """
         what to do if OK was pressed
@@ -536,11 +581,7 @@ class DialogSettings(Dialog):
             self.settings_ok.emit()
 
         # store hash of all display settings as display_mode to decide if statuswindow has to be recreated
-        display_mode = str(conf.statusbar_floating) + \
-                       str(conf.icon_in_systray) + \
-                       str(conf.fullscreen) + \
-                       str(conf.fullscreen_display) + \
-                       str(conf.windowed)
+        display_mode = self.get_display_mode()
 
         # do all stuff necessary after the OK button was clicked
         # and put widget values into conf
@@ -577,10 +618,7 @@ class DialogSettings(Dialog):
         conf.default_sort_field = HEADERS_HEADERS_KEYS[conf.default_sort_field]
 
         # apply font
-        conf.font = self.font.toString()
-        # update global font and icon font
-        font.fromString(conf.font)
-        font_icons.setPointSize(font.pointSize() + 2)
+        self.apply_font()
 
         # create or remove the macOS login item and take the setting from the LaunchAgent
         # afterwards - if writing or removing it failed, the configuration must not claim
@@ -602,11 +640,7 @@ class DialogSettings(Dialog):
 
         # when display mode was changed, it's the easiest to destroy the old status window and create a new one
         # store display_mode to decide if statuswindow has to be recreated
-        if display_mode != str(conf.statusbar_floating) + \
-                str(conf.icon_in_systray) + \
-                str(conf.fullscreen) + \
-                str(conf.fullscreen_display) + \
-                str(conf.windowed):
+        if display_mode != self.get_display_mode():
             self.changed_display_mode.emit()
         # tell statuswindow to reinitialize due to new settings
         self.changed.emit()
@@ -648,6 +682,20 @@ class DialogSettings(Dialog):
         if self.window.list_servers.currentItem():
             self.server_copied.emit(self.window.list_servers.currentItem().text())
 
+    def remove_server(self, name):
+        """
+        stop to use a monitor and forget it
+        """
+        # in case server is enabled to delete its vbox
+        if conf.servers[name].enabled:
+            self.server_deleted.emit(name)
+        # kick server out of server instances
+        servers.pop(name, None)
+        # dito from config items
+        conf.servers.pop(name)
+        # delete server config file from disk
+        conf.delete_file('servers', 'server_{0}.conf'.format(quote(name, safe='')))
+
     @Slot()
     def delete_server(self):
         """
@@ -664,14 +712,7 @@ class DialogSettings(Dialog):
                                          QMessageBox.StandardButton.No)
 
             if reply == QMessageBox.StandardButton.Yes:
-                # in case server is enabled to delete its vbox
-                if server.enabled:
-                    self.server_deleted.emit(server.name)
-
-                # kick server out of server instances
-                servers.pop(server.name)
-                # dito from config items
-                conf.servers.pop(server.name)
+                self.remove_server(server.name)
 
                 # refresh list
                 # row index 0 to x
@@ -695,8 +736,6 @@ class DialogSettings(Dialog):
                     self.update_list.emit('list_servers', 'servers', self.window.list_servers.item(row).text())
                 del row, count
 
-            # delete server config file from disk
-            conf.delete_file('servers', 'server_{0}.conf'.format(quote(server.name, safe='')))
             del server
 
     @Slot(str, str, str)
@@ -761,6 +800,8 @@ class DialogSettings(Dialog):
         if reply == QMessageBox.StandardButton.Yes:
             # kick action out of config items
             conf.actions.pop(action.name)
+            # delete the action config file from disk
+            conf.delete_file('actions', 'action_{0}.conf'.format(quote(action.name, safe='')))
 
             # refresh list
             # row index 0 to x
@@ -779,8 +820,6 @@ class DialogSettings(Dialog):
             self.update_list.emit('list_actions', 'actions', self.window.list_actions.item(row).text())
             del row, count
 
-        # delete the action config file from disk
-        conf.delete_file('actions', 'action_{0}.conf'.format(quote(action.name, safe='')))
         del action
 
     def choose_sound_file_decoration(method):

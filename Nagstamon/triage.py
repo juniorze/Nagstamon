@@ -36,6 +36,7 @@ No GUI imports here: this module must stay importable without Qt.
 """
 
 from datetime import datetime
+from getpass import getuser
 import json
 from pathlib import Path
 import re
@@ -53,6 +54,12 @@ ACTIONS = ('suppress', 'allow')
 PATTERNS = ('monitor', 'host', 'service', 'group')
 NAMES = ('customer', 'environment')
 MAX_RULES, MAX_TEXT = 200, 300
+NOTE = ('Read from top to bottom: the first rule which fits decides for its effect, an "allow" rule above makes an '
+        'exception. One effect never brings another: hiding does not silence notices, and nothing here tells the '
+        'monitor anything. Monitor, group, host and service are regular expressions; statuses and priorities are '
+        'separated by commas; "until" looks like 2026-12-31 18:00. Every rule needs a reason. "No automatic ticket" '
+        'is kept for when tickets are opened automatically. A new rule is off until "On" is ticked, and works from the '
+        'next collection on.')
 TIME_FORMAT = '%Y-%m-%d %H:%M'
 
 
@@ -275,3 +282,54 @@ def suppresses(conf, effect, monitor, host, service, status, groups='', duration
     if not any(rule['effect'] == effect for rule in rules.rules):
         return None
     return rules.suppresses(effect, make_facts(conf, monitor, host, service, status, groups, duration))
+
+
+# --- rules as the user writes them
+
+def to_rule(entry):
+    """
+    a row of the table as a rule, texts which are no numbers are left for the check to refuse
+    """
+    rule = dict(entry)
+    rule['statuses'] = [part.strip() for part in entry['statuses'].split(',') if part.strip()]
+    priorities = []
+    for part in entry['priorities'].replace('P', '').replace('p', '').split(','):
+        part = part.strip()
+        if part:
+            priorities.append(int(part) if part.isdigit() else part)
+    rule['priorities'] = priorities
+    minutes = entry['min_minutes'].strip()
+    rule['min_minutes'] = int(minutes) if minutes.isdigit() else (minutes or 0)
+    if not rule['author']:
+        rule['author'] = getuser()
+    if not rule.get('created'):
+        rule['created'] = datetime.now().strftime(TIME_FORMAT)
+    return rule
+
+
+def to_row(rule):
+    return {**rule, 'statuses': ', '.join(rule['statuses']),
+            'priorities': ', '.join(f'P{value}' for value in rule['priorities']),
+            'min_minutes': str(rule['min_minutes'] or '')}
+
+
+def describe_ended(rules):
+    ended = rules.ended()
+    return 'Ended, they do nothing anymore: ' + ', '.join(rule['name'] for rule in ended) if ended else ''
+
+
+def describe_preview(conf, problems, rules):
+    """
+    lines about what the rules would do now - nothing is stored or changed
+    """
+    facts = [make_facts(conf, problem['server'], problem['host'], problem['service'], problem['status'],
+                        duration=problem['duration']) for problem in problems]
+    counts, lines = {}, []
+    for alert, effect, rule in rules.simulate(facts):
+        counts[effect, rule['action']] = counts.get((effect, rule['action']), 0) + 1
+        target = alert['host'] + (f' / {alert["service"]}' if alert['service'] else '')
+        lines.append(f'{rule["action"]:8} {EFFECT_NAMES[effect]:22} {target} ({alert["monitor"]}) - "{rule["name"]}"')
+    summary = ', '.join(f'{EFFECT_NAMES[effect]}: {number}' + (' allowed' if action == 'allow' else '')
+                        for (effect, action), number in sorted(counts.items()))
+    return list(filter(None, (f'{len(problems)} current alerts. {summary or "No rule fits to any of them."}',
+                              describe_ended(rules), *lines)))

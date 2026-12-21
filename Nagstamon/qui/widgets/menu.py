@@ -29,6 +29,11 @@ from Nagstamon.qui.qt import (QAction,
 from Nagstamon.qui.web_panel import web
 from Nagstamon.servers import servers
 
+# entries which DashManage offers too
+ENTRIES = ('refresh', 'recheck', 'dashboard', 'shift_panel', 'incidents', 'systems', 'tree', 'control_room', 'maps',
+           'triage', 'oncall', 'runbooks', 'history', 'reports', 'automation_runs', 'deliveries', 'settings',
+           'save_position', 'fork', 'about', 'exit')
+
 
 class MenuAtCursor(QMenu):
     """
@@ -101,6 +106,11 @@ class MenuContext(MenuAtCursor):
 
         # first clear to get rid of old servers
         self.clear()
+        # the submenus and what is in them are not deleted by this
+        for submenu in self.findChildren(QMenu):
+            for action in submenu.actions():
+                action.deleteLater()
+            submenu.deleteLater()
 
         self.action_refresh = QAction('Refresh', self)
         self.action_refresh.triggered.connect(self.parent_statuswindow.refresh)
@@ -110,94 +120,92 @@ class MenuContext(MenuAtCursor):
         self.action_recheck.triggered.connect(self.parent_statuswindow.recheck_all)
         self.addAction(self.action_recheck)
 
-        # everything in the browser, step by step - the windows below stay until their page is complete
+        # everything in the browser, step by step
         self.action_dashmanage = QAction('Open DashManage', self)
         self.action_dashmanage.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_dashmanage.triggered.connect(web.open)
         self.addAction(self.action_dashmanage)
 
-        self.action_dashboard = QAction('Dashboard...', self)
+        # the windows are still there, DashManage opens them too
+        self.menu_windows = QMenu('Windows', self)
+
+        self.action_dashboard = QAction('Dashboard...', self.menu_windows)
         self.action_dashboard.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_dashboard.triggered.connect(self.parent_statuswindow.injected_dialogs.dashboard.show_all)
-        self.addAction(self.action_dashboard)
 
-        self.action_shift_panel = QAction('Shift panel...', self)
+        self.action_shift_panel = QAction('Shift panel...', self.menu_windows)
         self.action_shift_panel.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_shift_panel.triggered.connect(self.parent_statuswindow.injected_dialogs.shift_panel.show_all)
-        self.addAction(self.action_shift_panel)
 
         self.action_incidents = QAction('Incidents...', self)
         self.action_incidents.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_incidents.triggered.connect(self.parent_statuswindow.injected_dialogs.incidents.show_all)
-        self.addAction(self.action_incidents)
+        self.menu_windows.addAction(self.action_incidents)
 
         self.action_systems = QAction('Systems...', self)
         self.action_systems.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_systems.triggered.connect(self.parent_statuswindow.injected_dialogs.systems.show_all)
-        self.addAction(self.action_systems)
+        self.menu_windows.addAction(self.action_systems)
 
         self.action_tree = QAction('Tree of alerts...', self)
         self.action_tree.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_tree.triggered.connect(self.parent_statuswindow.injected_dialogs.tree.show_all)
-        self.addAction(self.action_tree)
+        self.menu_windows.addAction(self.action_tree)
         self.action_control_room = QAction('Control room...', self)
         self.action_control_room.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_control_room.triggered.connect(self.parent_statuswindow.injected_dialogs.control_room.show_all)
-        self.addAction(self.action_control_room)
+        self.menu_windows.addAction(self.action_control_room)
 
         self.action_maps = QAction('Maps...', self)
         self.action_maps.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_maps.triggered.connect(self.parent_statuswindow.injected_dialogs.maps.show_all)
-        self.addAction(self.action_maps)
+        self.menu_windows.addAction(self.action_maps)
 
         self.action_triage = QAction('Triage rules...', self)
         self.action_triage.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_triage.triggered.connect(self.parent_statuswindow.injected_dialogs.triage.show_all)
-        self.addAction(self.action_triage)
+        self.menu_windows.addAction(self.action_triage)
 
         self.action_oncall = QAction('On call...', self)
         self.action_oncall.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_oncall.triggered.connect(self.parent_statuswindow.injected_dialogs.oncall.show_all)
-        self.addAction(self.action_oncall)
+        self.menu_windows.addAction(self.action_oncall)
 
         self.action_runbooks = QAction('Runbooks...', self)
         self.action_runbooks.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_runbooks.triggered.connect(self.parent_statuswindow.injected_dialogs.runbooks.show_all)
-        self.addAction(self.action_runbooks)
+        self.menu_windows.addAction(self.action_runbooks)
 
         self.action_history = QAction('History...', self)
         self.action_history.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_history.triggered.connect(self.parent_statuswindow.injected_dialogs.history.show_all)
-        self.addAction(self.action_history)
+        self.menu_windows.addAction(self.action_history)
 
         self.action_reports = QAction('Reports...', self)
         self.action_reports.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_reports.triggered.connect(self.parent_statuswindow.injected_dialogs.reports.show_all)
-        self.addAction(self.action_reports)
+        self.menu_windows.addAction(self.action_reports)
 
         self.action_automation_runs = QAction('Automation runs...', self)
         self.action_automation_runs.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_automation_runs.triggered.connect(
             self.parent_statuswindow.injected_dialogs.automation_runs.show_all)
-        self.addAction(self.action_automation_runs)
+        self.menu_windows.addAction(self.action_automation_runs)
 
         self.action_deliveries = QAction('Sent notifications...', self)
         self.action_deliveries.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_deliveries.triggered.connect(self.parent_statuswindow.injected_dialogs.deliveries.show_all)
-        self.addAction(self.action_deliveries)
-
-        self.addSeparator()
+        self.menu_windows.addAction(self.action_deliveries)
 
         # dict to hold all servers - more flexible this way
         self.action_servers = dict()
+        menu_monitors = QMenu('Monitors', self)
 
         # connect every server to its monitoring webpage
         for server in sorted([x.name for x in conf.servers.values() if x.enabled], key=str.lower):
             self.action_servers[server] = QAction(server, self)
             self.action_servers[server].triggered.connect(servers[server].open_monitor_webpage)
-            self.addAction(self.action_servers[server])
-
-        self.addSeparator()
+            menu_monitors.addAction(self.action_servers[server])
 
         self.action_settings = QAction('Settings...', self)
         self.action_settings.triggered.connect(self.parent_statuswindow.hide_window)
@@ -210,20 +218,27 @@ class MenuContext(MenuAtCursor):
             self.addAction(self.action_save_position)
         self.action_save_position.triggered.connect(self.parent_statuswindow.save_position_to_conf)
 
+        self.menu_windows.addSeparator()
+        self.addMenu(self.menu_windows)
+        self.addMenu(menu_monitors)
         self.addSeparator()
 
         self.action_fork = QAction('Fork on GitHub', self)
         self.action_fork.triggered.connect(lambda: webbrowser_open(AppInfo.FORK_REPOSITORY))
-        self.addAction(self.action_fork)
+        self.menu_windows.addAction(self.action_fork)
 
         self.action_about = QAction(f'About {AppInfo.DISPLAY_NAME}...', self)
         self.action_about.triggered.connect(self.parent_statuswindow.hide_window)
         self.action_about.triggered.connect(self.parent_statuswindow.injected_dialogs.about.show)
-        self.addAction(self.action_about)
+        self.menu_windows.addAction(self.action_about)
 
         self.action_exit = QAction('Exit', self)
         self.action_exit.triggered.connect(self.parent_statuswindow.exit)
         self.addAction(self.action_exit)
+
+        # what the page may trigger
+        web.entries = {name: getattr(self, f'action_{name}') for name in ENTRIES} | {
+            f'monitor {name}': action for name, action in self.action_servers.items()}
 
         # tell all widgets to use the new menu
         self.menu_ready.emit(self)

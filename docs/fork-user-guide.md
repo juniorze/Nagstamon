@@ -94,7 +94,7 @@ The **Timeline** tells what happened to the alert: when it was first seen, chang
 
 ## Search the history
 
-Choose **History...** in the main menu, or **History** in the menu of an alert. Search by text, monitor and period; the lower part shows the timeline of the selected alert. *Recovered or not reported anymore* is meant literally: the monitor does not tell why an alert is gone. A monitor which does not answer never ends an alert in the history.
+Choose **Windows → History...** in the main menu, or **History** in the menu of an alert. Search by text, monitor and period; the lower part shows the timeline of the selected alert. *Recovered or not reported anymore* is meant literally: the monitor does not tell why an alert is gone. A monitor which does not answer never ends an alert in the history.
 
 **Settings → History** has the options:
 
@@ -107,7 +107,7 @@ The history is the file `alert_history.sqlite3` in the configuration folder and 
 
 ## Reports
 
-Choose **Reports...** in the main menu, then the report, the monitor and the period.
+Choose **Windows → Reports...** in the main menu, then the report, the monitor and the period.
 
 - **Shift report:** what was open at the beginning, what came, was acknowledged and went, what is still open, and what was done.
 - **Recurrence:** which alerts, hosts and services came again most often. Alerts which already existed when Nagstamon began to observe are not counted.
@@ -126,7 +126,7 @@ The handover is kept in `handovers.json` in the configuration folder. The next o
 
 ## Dashboard
 
-Choose **Dashboard...** in the main menu. It is a window of its own which can stay open beside the others.
+Choose **Dashboard window** in DashManage under **More**. It is a window of its own which can stay open beside the others.
 
 - **Now** counts the same alerts as the main window, after every refresh. Click on a priority or a status to list only these alerts, click again to list all, and click on an alert to see its events. *Not handled* are alerts which are neither acknowledged nor in a downtime. A `?` means that the monitor did not deliver any valid data yet.
 - **History** summarizes the chosen period with the same numbers as the reports. It is updated every 5 minutes and with **Refresh**.
@@ -183,11 +183,11 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 ### Maps from NagVis
 
-**Maps...** in the menu imports a NagVis map: choose its `.cfg` file; the PNG or JPG background must be in the same folder. Hosts and services show their current state with a color and a sign (✖ down, ! problem, ✔ fine), refreshed every 10 seconds. A map placed on another map opens with a double click, and **Back** returns. Whatever is not understood is listed below the map instead of being dropped. SVG pictures are not imported. If a name in the map differs from the monitor, click the element and use **Link...** to tell which host or service it stands for.
+**Windows → Maps...** in the menu imports a NagVis map: choose its `.cfg` file; the PNG or JPG background must be in the same folder. Hosts and services show their current state with a color and a sign (✖ down, ! problem, ✔ fine), refreshed every 10 seconds. A map placed on another map opens with a double click, and **Back** returns. Whatever is not understood is listed below the map instead of being dropped. SVG pictures are not imported. If a name in the map differs from the monitor, click the element and use **Link...** to tell which host or service it stands for.
 
 ### Tree of alerts
 
-**Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes. **List what is fine...** asks one monitor, only when clicked, for the names of its hosts up and services OK (Nagios 4) or triggers OK (Zabbix); at most 5000 are shown, and the window says when the list is cut.
+**Windows → Tree of alerts...** in the menu shows the current alerts by customer, environment, system, host and service, with the worst state and the number of alerts at each level. Alerts which are not in the catalog have their own branch, and a monitor whose data is not current shows as UNKNOWN. Only problems are in the tree: nothing is shown as fine because it has no alert. With **Read how much is fine from the monitors** switched on in the settings, the top of the window also tells how many hosts are up and services OK (Nagios 4), or how many triggers are OK (Zabbix), read at most every 15 minutes. **List what is fine...** asks one monitor, only when clicked, for the names of its hosts up and services OK (Nagios 4) or triggers OK (Zabbix); at most 5000 are shown, and the window says when the list is cut.
 
 ### Metrics of an alert
 
@@ -195,13 +195,24 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 ### DashManage
 
-**Open DashManage** in the menu opens a page in your browser with the alerts, the dashboard and the shift panel. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it is updated every 5 seconds while its tab is visible. Click an alert to see its details. It tells when a monitor or Nagstamon itself does not answer.
+**Open DashManage** in the menu opens a page in your browser with everything the menu offers. Its alerts are the ones of the tables, so filters, snoozes and triage rules count here too, and it is updated every 5 seconds while its tab is visible. Click an alert to see its details and what can be done with it, or tick several ones. It tells when a monitor or Nagstamon itself does not answer.
 
-The page only reads: acknowledge, downtime, recheck and all settings stay in Nagstamon, and so do all of its windows. It works on this computer only and while Nagstamon is open. The link works once and for one minute, so its copy does not open the page in another browser; choose the menu entry again there or after a new start of Nagstamon.
+- **Acknowledge**, **Downtime** and **Recheck** go to the monitor, for everybody. The page shows the alerts and asks first; every command is written to `agent_actions.log`. If the result is not known, look at the monitor before you repeat it. **Take over**, **Responsible** and **Stage** are only known in this Nagstamon.
+- **History** and **Reports** search and count what was observed; reports can be copied or exported as CSV and JSON.
+- **Incidents**, **Systems**, **On call**, **Runbooks**, **Triage rules**, **Tree of alerts**, **Maps**, **Automation runs** and **Sent notifications** show what is known. What can be entered in the windows can be entered here too, with **New...** and **Edit**: systems, customers, checklists, changes, people, schedules, escalations, runbooks, triage rules and the review of an incident. Drawing maps, files to import or export, tickets and running runbook steps are in the windows, **Open the window** leads there.
+- **Snoozed alerts** and **Relations** have their own pages. Snooze, pin and change the priority of alerts with the buttons of the alerts.
+- **Settings** has every tab of the window. Nothing is stored before **Save**, and nothing at all if one value can not be used. Each tab names the few options which are only in the window, because they start a program or need a file of this computer.
+- **Monitors** and **Custom actions** can be added, copied, changed and deleted. Actions which start a program are only changed in the window.
+- Passwords, keys and tokens can be replaced or removed, but the page never shows them. If you change an address, enter its password or token again.
+- **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
+
+The menu itself is short now: the other windows are under **Windows** and the web pages of the monitors under **Monitors**. The dashboard and the shift panel windows are opened in DashManage under **More**.
+
+The page works on this computer only and while Nagstamon is open. The link works once and for one minute, so its copy does not open the page in another browser; choose the menu entry again there or after a new start of Nagstamon.
 
 ### Shift panel
 
-**Shift panel...** in the menu shows the open alerts as a queue: the most important first, by priority, then not yet handled ones, then the least time left for the SLA. Alerts of the same incident are one group, which can be folded; choosing it means all of its alerts. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it tells which monitors do not answer.
+**Shift panel window** in DashManage under **More** shows the open alerts as a queue: the most important first, by priority, then not yet handled ones, then the least time left for the SLA. Alerts of the same incident are one group, which can be folded; choosing it means all of its alerts. It has the same alerts as the tables, so filters, snoozes and triage rules count here too, and it tells which monitors do not answer.
 
 The buttons at the top count the alerts and filter them. Several stages add up; **Mine**, **Nobody**, **SLA at risk** (missed or less than 15 minutes left, needs targets) and **With ticket** narrow it down.
 
@@ -209,11 +220,11 @@ The buttons at the top count the alerts and filter them. Several stages add up; 
 
 ### Control room
 
-**Control room...** in the menu fills a screen (you choose which one when there are several) with a summary, the customers, the open critical incidents, the integrations and the last valid collection of every monitor. Nothing can be done from it; **Esc** closes it. A monitor without current data is always told, so the wall never looks fine with old data. Under **Integrations** in the settings you choose how long each view stays (or no turning at all) and whether a new critical alert stops it on the first view for 5 minutes.
+**Windows → Control room...** in the menu fills a screen (you choose which one when there are several) with a summary, the customers, the open critical incidents, the integrations and the last valid collection of every monitor. Nothing can be done from it; **Esc** closes it. A monitor without current data is always told, so the wall never looks fine with old data. Under **Integrations** in the settings you choose how long each view stays (or no turning at all) and whether a new critical alert stops it on the first view for 5 minutes.
 
 ### Triage rules
 
-**Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.
+**Windows → Triage rules...** in the menu keeps one list of rules. Each rule has one effect: hide in the table, no notices (webhook, Telegram, reminders, escalation), no automatic ticket, or no automatic script. One effect never brings another, and the monitor is never told anything. Rules are read from top to bottom; the first one that fits decides, and an *allow* rule above makes an exception. Every rule needs a reason and may end at a given time. A new rule is off until **On** is ticked and works from the next collection on.
 
 **Preview with the current alerts** shows what the rules would do without changing anything. The details panel tells which rule decided something for an alert, and the top bar and the dashboard show how many alerts are hidden by rules.
 
@@ -221,7 +232,7 @@ This is only known in this Nagstamon. Neither the monitor nor your colleagues se
 
 ## Tell which alerts belong to a system
 
-Choose **Systems...** in the main menu and **New**. Under **Alerts**, every line has regular expressions for monitor, host and service; one line which fits is enough, empty fields fit to everything. So one system can have alerts of several monitors.
+Choose **Windows → Systems...** in the main menu and **New**. Under **Alerts**, every line has regular expressions for monitor, host and service; one line which fits is enough, empty fields fit to everything. So one system can have alerts of several monitors.
 
 - An alert which fits to several systems belongs to none of them. **Check** lists these, and open alerts without a system.
 - **Depends on** takes the names of other systems. Only those marked as **Verified** are used for more than information.
@@ -327,7 +338,7 @@ For either downtime rule, Nagios may acknowledge receipt before the downtime bec
 
 ## Use runbooks
 
-A runbook is a procedure for certain alerts. Choose **Runbooks...** in the main menu to write them, or **Runbook...** in the menu of an alert to use one for it. Opening, importing or choosing a runbook never executes anything.
+A runbook is a procedure for certain alerts. Choose **Windows → Runbooks...** in the main menu to write them, or **Runbook...** in the menu of an alert to use one for it. Opening, importing or choosing a runbook never executes anything.
 
 - **Use** shows the steps. **Diagnose** collects the state, other alerts of the host, comments, the history and the system, as far as the runbook declares it. It only reads. With incidents switched on, the latest one is kept there.
 - **Edit** has the alerts a runbook is offered for, its parameters, the actions it may use, and the steps: `manual`, `acknowledge`, `downtime`, `recheck`, `script` or `job`. `$PARAM-name$` in a comment or in the arguments of a script is replaced by the parameter.
@@ -419,7 +430,7 @@ Two optional settings at the top level of the rules file limit what rules can do
 
 To try a rule without running anything, set `dry_run: true` in the rule, or at the top level for all rules. Nagstamon then only writes the command it would run to `automation.log`, as event `simulation`. It does not tell whether the script would succeed. No rule can switch off `dry_run` of the top level.
 
-Choose **Automation runs...** in the main menu to see every started script with its state, its steps, and its output. Known credentials are masked. Runs are kept for 90 days, at most 10,000. If Nagstamon was closed while a script was running, its state is *unknown*.
+Choose **Windows → Automation runs...** in the main menu to see every started script with its state, its steps, and its output. Known credentials are masked. Runs are kept for 90 days, at most 10,000. If Nagstamon was closed while a script was running, its state is *unknown*.
 
 An exit code of 0 does not mean that the alert is over. These optional settings can be used in a rule, or at the top level for all rules:
 
@@ -547,7 +558,7 @@ A message which can not be sent is tried again, later and later, up to 8 times. 
 - **Group messages for:** after a message was sent, others within this time are added to it (Telegram) or sent together at its end (webhook). `CRITICAL`, `DOWN`, `HIGH` and worse are always sent at once. Telegram makes no sound when a message is extended.
 - **Remind:** repeats an alert which is neither acknowledged nor in downtime, for every priority with its own interval and limit. Snoozed and filtered alerts are not repeated. The notifications on your desktop do not change.
 
-**Sent notifications...** in the main menu lists what was sent in the last 7 days, what is waiting, and what failed and why. **Send again** repeats failed ones.
+**Windows → Sent notifications...** in the main menu lists what was sent in the last 7 days, what is waiting, and what failed and why. **Send again** repeats failed ones.
 
 ## Connect Telegram
 
@@ -571,7 +582,7 @@ After a confirmed command, the bot answers `Done` if the monitor accepted it, `E
 
 ## Plan who is on call
 
-Choose **On call...** in the main menu. Everything is only known in this Nagstamon.
+Choose **Windows → On call...** in the main menu. Everything is only known in this Nagstamon.
 
 1. Add **People**. Their Telegram chat is a number, and they have to write to your bot first. Absences are added below.
 2. Add **Schedules** with the people in the order of their turns, when the first turn begins and how many days each one has. Optional are a time zone, a reserve, hours such as `mon-fri` from `08:00` to `18:00`, and stand-ins. The day `holiday` means the calendar of **Settings → Priority and SLA**.

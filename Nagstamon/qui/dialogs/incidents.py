@@ -17,19 +17,16 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
-from datetime import date
 from getpass import getuser
-import time
 
-from Nagstamon.catalog import describe, load
+from Nagstamon.catalog import load
 from Nagstamon.config import conf
 from Nagstamon.deliveries import get_deliveries
-from Nagstamon.diagnostics import describe_results
 from Nagstamon.history import format_time
+from Nagstamon.incident_context import describe_context, find_causes
 from Nagstamon.incident_documents import add_message, attach_checklist, AUDIENCES, choose_checklists, draft_message, \
     find_message_problem, make_review, mark_step, save_review
 from Nagstamon.incidents import get_incidents, IncidentError
-from Nagstamon.oncall import describe_system, get_holidays, get_oncall
 from Nagstamon.qui.dialogs.automation_runs import DialogAutomationRuns
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.dialogs.reports import export_report
@@ -357,70 +354,18 @@ class DialogIncidents(Dialog):
         self.tell.setVisible(conf.inhibit_enabled is True)
 
     def show_context(self):
-        lines = []
+        text = ''
         if self.incident:
             catalog = load(conf.configdir)
-            system = catalog.by_id.get(self.incident['system'])
-            if system:
-                lines += [describe(system), f'    Criticality: {system["criticality"]}',
-                          f'    Owners: {", ".join(system["owners"]) or "not told"}', 'Contacts']
-                lines += [f'    {text}' for text in catalog.contacts(system['id'], date.today())]
-                oncall = describe_system(get_oncall(conf.configdir).load(), system['id'], time.time(),
-                                         get_holidays(conf))
-                if oncall:
-                    lines += ['On call now'] + [f'    {text}' for text in oncall]
-                for title, found in (('Depends on', catalog.causes(system['id'])),
-                                     ('May be affected', catalog.affected(system['id']))):
-                    lines += [title] + ([f'    {" > ".join(describe(catalog.by_id[step]) for step in way)}'
-                                         for way in found.values()] or ['    nothing which is verified'])
-                suggested = set(catalog.causes(system['id'], verified=False)) - set(catalog.causes(system['id']))
-                if suggested:
-                    lines.append('    only suggested: ' + ', '.join(describe(catalog.by_id[name]) for name in suggested))
-                processes = {name['process'] for name in catalog.systems
-                             if name['process'] and name['id'] in {system['id'], *catalog.affected(system['id'])}}
-                lines.append('Processes, estimated out of the open alerts')
-                lines += [f'    {entry["process"]}: {entry["state"]}' + ''.join(
-                              f'\n        {text}' for text in entry['evidence'][:5])
-                          for entry in catalog.processes(self.incidents.alerts(), self.incidents.healthy(),
-                                                         set(self.incidents.monitors))
-                          if entry['process'] in processes] or ['    none']
-            else:
-                lines.append('The system is not in the catalog anymore.')
-            diagnosis = self.incident.get('diagnosis')
-            if diagnosis:
-                lines.append(f'Diagnosis of {" ".join(filter(None, diagnosis["alert"][1:]))} with the runbook '
-                             f'"{diagnosis["runbook"]}" by {diagnosis["by"]}')
-                lines += [f'    {text}' for text in describe_results(diagnosis['results']).split('\n')]
-            hypotheses = self.incidents.hypotheses(self.identifier, conf, catalog)
-            lines.append('Possible causes, by fixed rules - never certain, nothing is done by them')
-            for entry in hypotheses:
-                verdict = entry['verdict']
-                judged = f' - judged {"right" if verdict["right"] else "wrong"} by {verdict["by"]}' + (
-                    f': {verdict["note"]}' if verdict['note'] else '') if verdict else ''
-                lines.append(f'    {entry["strength"]}: {entry["cause"]}{judged}')
-                lines += [f'        + {text}' for text in entry['signals']]
-                lines += [f'        - {text}' for text in entry['against']]
+            text = describe_context(self.incidents, self.incident, conf, catalog)
+            causes = find_causes(self.incidents, self.incident, conf, catalog)
             chosen = self.hypothesis.currentData()
-            causes = [entry['cause'] for entry in hypotheses if entry['strength'] != 'no evidence']
             if causes != [self.hypothesis.itemData(number) for number in range(self.hypothesis.count())]:
                 self.hypothesis.clear()
                 for cause in causes:
                     self.hypothesis.addItem(cause, cause)
                 if chosen in causes:
                     self.hypothesis.setCurrentIndex(causes.index(chosen))
-            lines.append('Changes')
-            lines += [f'    {text}' for text in self.incidents.find_changes(self.identifier, conf, catalog)] or \
-                     ['    none at this time']
-            lines.append('Similar incidents before, which need not have the same cause')
-            similar = self.incidents.find_similar(self.identifier, catalog)
-            if not similar:
-                lines.append('    none')
-            for entry in similar:
-                cause = entry['cause'] and f'{"cause" if entry["confirmed"] else "presumed cause"}: {entry["cause"]}'
-                lines.append(f'    {format_time(entry["created"])} {entry["name"]}, {entry["relevance"]}%: {entry["why"]}')
-                lines += [f'        {text}' for text in (cause, entry['solution'] and f'solution: {entry["solution"]}')
-                          if text]
-        text = '\n'.join(lines)
         if text != self.context.toPlainText():
             self.context.setPlainText(text)
 

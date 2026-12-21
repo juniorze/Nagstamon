@@ -263,6 +263,33 @@ class DialogServer(Dialog):
         # after hiding authentication widgets dialog might shrink
         self.window.adjustSize()
 
+    def fill_widgets(self):
+        """
+        what self.server_conf has
+        """
+        # run through all input widgets and apply defaults from config
+        for widget in self.window.__dict__:
+
+            if widget.startswith('input_'):
+                if widget.startswith('input_checkbox_'):
+                    setting = widget.split('input_checkbox_')[1]
+                    self.window.__dict__[widget].setChecked(self.server_conf.__dict__[setting])
+                elif widget.startswith('input_radiobutton_'):
+                    setting = widget.split('input_radiobutton_')[1]
+                    self.window.__dict__[widget].setChecked(self.server_conf.__dict__[setting])
+                elif widget.startswith('input_combobox_'):
+                    setting = widget.split('input_combobox_')[1]
+                    self.window.__dict__[widget].setCurrentText(self.server_conf.__dict__[setting])
+                elif widget.startswith('input_lineedit_'):
+                    setting = widget.split('input_lineedit_')[1]
+                    self.window.__dict__[widget].setText(self.server_conf.__dict__[setting])
+                elif widget.startswith('input_spinbox_'):
+                    setting = widget.split('input_spinbox_')[1]
+                    self.window.__dict__[widget].setValue(self.server_conf.__dict__[setting])
+
+        # set the current authentication type by using capitalized first letter via .title()
+        self.window.input_combobox_authentication.setCurrentText(self.server_conf.authentication.title())
+
     def dialog_decoration(method, *args, **kwargs):
         """
         try with a decorator instead of repeated calls
@@ -281,28 +308,7 @@ class DialogServer(Dialog):
             # call decorated method
             method(self, *args, **kwargs)
 
-            # run through all input widgets and apply defaults from config
-            for widget in self.window.__dict__:
-
-                if widget.startswith('input_'):
-                    if widget.startswith('input_checkbox_'):
-                        setting = widget.split('input_checkbox_')[1]
-                        self.window.__dict__[widget].setChecked(self.server_conf.__dict__[setting])
-                    elif widget.startswith('input_radiobutton_'):
-                        setting = widget.split('input_radiobutton_')[1]
-                        self.window.__dict__[widget].setChecked(self.server_conf.__dict__[setting])
-                    elif widget.startswith('input_combobox_'):
-                        setting = widget.split('input_combobox_')[1]
-                        self.window.__dict__[widget].setCurrentText(self.server_conf.__dict__[setting])
-                    elif widget.startswith('input_lineedit_'):
-                        setting = widget.split('input_lineedit_')[1]
-                        self.window.__dict__[widget].setText(self.server_conf.__dict__[setting])
-                    elif widget.startswith('input_spinbox_'):
-                        setting = widget.split('input_spinbox_')[1]
-                        self.window.__dict__[widget].setValue(self.server_conf.__dict__[setting])
-
-            # set the current authentication type by using capitalized first letter via .title()
-            self.window.input_combobox_authentication.setCurrentText(self.server_conf.authentication.title())
+            self.fill_widgets()
 
             # initially hide unnecessary widgets
             self.toggle_type()
@@ -383,109 +389,121 @@ class DialogServer(Dialog):
         # indicate copy of another server
         self.server_conf.name = f'Copy of {self.server_conf.name}'
 
+    def get_name(self):
+        # strip name to avoid whitespace
+        return self.window.input_lineedit_name.text().strip()
+
+    def is_name_used(self):
+        name = self.get_name()
+        return name in conf.servers and (self.mode in ['new', 'copy'] or
+                                         self.mode == 'edit' and self.server_conf != conf.servers[name])
+
+    def store(self):
+        """
+        what the widgets have becomes the configuration of the monitor, returns what the user should know
+        """
+        server_name = self.get_name()
+        # get configuration from UI
+        for widget in self.window.__dict__:
+            if widget.startswith('input_'):
+                if widget.startswith('input_checkbox_'):
+                    setting = widget.split('input_checkbox_')[1]
+                    self.server_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
+                elif widget.startswith('input_radiobutton_'):
+                    setting = widget.split('input_radiobutton_')[1]
+                    self.server_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
+                elif widget.startswith('input_combobox_'):
+                    setting = widget.split('input_combobox_')[1]
+                    self.server_conf.__dict__[setting] = self.window.__dict__[widget].currentText()
+                elif widget.startswith('input_lineedit_'):
+                    setting = widget.split('input_lineedit_')[1]
+                    self.server_conf.__dict__[setting] = self.window.__dict__[widget].text()
+                elif widget.startswith('input_spinbox_'):
+                    setting = widget.split('input_spinbox_')[1]
+                    self.server_conf.__dict__[setting] = self.window.__dict__[widget].value()
+
+        # B-079 told now, not only when the monitor refuses
+        problem, warning = check_client_cert(self.server_conf.client_cert_file, self.server_conf.client_key_file)
+
+        # URLs should not end with / - clean it
+        self.server_conf.monitor_url = self.server_conf.monitor_url.rstrip('/')
+        self.server_conf.monitor_cgi_url = self.server_conf.monitor_cgi_url.rstrip('/')
+
+        # convert some strings to integers and bools
+        for item in self.server_conf.__dict__:
+            if type(self.server_conf.__dict__[item]) == str:
+                # when an item is not one of those which always have to be strings, then it might be OK to convert it
+                if not item in CONFIG_STRINGS:
+                    if self.server_conf.__dict__[item] in BOOLPOOL:
+                        self.server_conf.__dict__[item] = BOOLPOOL[self.server_conf.__dict__[item]]
+                    elif self.server_conf.__dict__[item].isdecimal():
+                        self.server_conf.__dict__[item] = int(self.server_conf.__dict__[item])
+
+        # store lowered authentication type
+        self.server_conf.authentication = self.server_conf.authentication.lower()
+
+        # edited servers will be deleted and recreated with new configuration
+        if self.mode == 'edit':
+            # remove old server vbox from the status window if still running
+            self.edited_remove_previous.emit(self.previous_server_conf.name)
+
+            # delete previous name
+            conf.servers.pop(self.previous_server_conf.name)
+
+            # delete edited and now not needed server instance - if it exists
+            if self.previous_server_conf.name in servers.keys():
+                servers.pop(self.previous_server_conf.name)
+
+        # some monitor servers do not need cgi-url - reuse self.VOLATILE_WIDGETS to find out which one
+        if self.server_conf.type not in self.VOLATILE_WIDGETS[self.window.input_lineedit_monitor_cgi_url]:
+            self.server_conf.monitor_cgi_url = self.server_conf.monitor_url
+
+        # add new server configuration in every case and use stripped name to avoid spaces
+        self.server_conf.name = server_name
+        conf.servers[server_name] = self.server_conf
+
+        # add new server instance to global servers dict
+        servers[server_name] = create_server(self.server_conf)
+        if self.server_conf.enabled:
+            servers[server_name].enabled = True
+            # create vbox
+            self.create_server_vbox.emit(server_name)
+
+        # reorder servers in dict to reflect changes
+        # without emptying it, other threads are reading it meanwhile
+        for name in sorted(servers):
+            servers.move_to_end(name)
+
+        # refresh the list of servers, give call the current server name to highlight it
+        self.edited_update_list.emit('list_servers', 'servers', self.server_conf.name)
+
+        # tell the main window about changes (Zabbix, Opsview, for example)
+        self.edited.emit()
+
+        # delete the old server .conf file to reflect name changes
+        # new one will be written soon
+        if self.previous_server_conf is not None:
+            conf.delete_file('servers', f"server_{quote(self.previous_server_conf.name, safe='')}.conf")
+
+        # store server settings
+        conf.save_multiple_config('servers', 'server')
+        return problem + ' It is not used.' if problem else warning
+
     def ok(self):
         """
         evaluate the state of widgets to get new configuration
         """
-        # strip name to avoid whitespace
-        server_name = self.window.input_lineedit_name.text().strip()
-
         # check that no duplicate name exists
-        if server_name in conf.servers and \
-                (self.mode in ['new', 'copy'] or
-                 self.mode == 'edit' and self.server_conf != conf.servers[server_name]):
+        if self.is_name_used():
             # cry if duplicate name exists
             QMessageBox.critical(self.window,
                                  'Nagstamon',
-                                 f'The monitor server name <b>{server_name}</b> is already used.',
+                                 f'The monitor server name <b>{self.get_name()}</b> is already used.',
                                  QMessageBox.StandardButton.Ok)
         else:
-            # get configuration from UI
-            for widget in self.window.__dict__:
-                if widget.startswith('input_'):
-                    if widget.startswith('input_checkbox_'):
-                        setting = widget.split('input_checkbox_')[1]
-                        self.server_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
-                    elif widget.startswith('input_radiobutton_'):
-                        setting = widget.split('input_radiobutton_')[1]
-                        self.server_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
-                    elif widget.startswith('input_combobox_'):
-                        setting = widget.split('input_combobox_')[1]
-                        self.server_conf.__dict__[setting] = self.window.__dict__[widget].currentText()
-                    elif widget.startswith('input_lineedit_'):
-                        setting = widget.split('input_lineedit_')[1]
-                        self.server_conf.__dict__[setting] = self.window.__dict__[widget].text()
-                    elif widget.startswith('input_spinbox_'):
-                        setting = widget.split('input_spinbox_')[1]
-                        self.server_conf.__dict__[setting] = self.window.__dict__[widget].value()
-
-            # B-079 told now, not only when the monitor refuses
-            problem, warning = check_client_cert(self.server_conf.client_cert_file, self.server_conf.client_key_file)
-            if problem or warning:
-                QMessageBox.warning(self.window, 'Nagstamon', problem + (' It is not used.' if problem else warning))
-
-            # URLs should not end with / - clean it
-            self.server_conf.monitor_url = self.server_conf.monitor_url.rstrip('/')
-            self.server_conf.monitor_cgi_url = self.server_conf.monitor_cgi_url.rstrip('/')
-
-            # convert some strings to integers and bools
-            for item in self.server_conf.__dict__:
-                if type(self.server_conf.__dict__[item]) == str:
-                    # when an item is not one of those which always have to be strings, then it might be OK to convert it
-                    if not item in CONFIG_STRINGS:
-                        if self.server_conf.__dict__[item] in BOOLPOOL:
-                            self.server_conf.__dict__[item] = BOOLPOOL[self.server_conf.__dict__[item]]
-                        elif self.server_conf.__dict__[item].isdecimal():
-                            self.server_conf.__dict__[item] = int(self.server_conf.__dict__[item])
-
-            # store lowered authentication type
-            self.server_conf.authentication = self.server_conf.authentication.lower()
-
-            # edited servers will be deleted and recreated with new configuration
-            if self.mode == 'edit':
-                # remove old server vbox from the status window if still running
-                self.edited_remove_previous.emit(self.previous_server_conf.name)
-
-                # delete previous name
-                conf.servers.pop(self.previous_server_conf.name)
-
-                # delete edited and now not needed server instance - if it exists
-                if self.previous_server_conf.name in servers.keys():
-                    servers.pop(self.previous_server_conf.name)
-
-            # some monitor servers do not need cgi-url - reuse self.VOLATILE_WIDGETS to find out which one
-            if self.server_conf.type not in self.VOLATILE_WIDGETS[self.window.input_lineedit_monitor_cgi_url]:
-                self.server_conf.monitor_cgi_url = self.server_conf.monitor_url
-
-            # add new server configuration in every case and use stripped name to avoid spaces
-            self.server_conf.name = server_name
-            conf.servers[server_name] = self.server_conf
-
-            # add new server instance to global servers dict
-            servers[server_name] = create_server(self.server_conf)
-            if self.server_conf.enabled:
-                servers[server_name].enabled = True
-                # create vbox
-                self.create_server_vbox.emit(server_name)
-
-            # reorder servers in dict to reflect changes
-            # without emptying it, other threads are reading it meanwhile
-            for name in sorted(servers):
-                servers.move_to_end(name)
-
-            # refresh the list of servers, give call the current server name to highlight it
-            self.edited_update_list.emit('list_servers', 'servers', self.server_conf.name)
-
-            # tell the main window about changes (Zabbix, Opsview, for example)
-            self.edited.emit()
-
-            # delete the old server .conf file to reflect name changes
-            # new one will be written soon
-            if self.previous_server_conf is not None:
-                conf.delete_file('servers', f"server_{quote(self.previous_server_conf.name, safe='')}.conf")
-
-            # store server settings
-            conf.save_multiple_config('servers', 'server')
+            note = self.store()
+            if note:
+                QMessageBox.warning(self.window, 'Nagstamon', note)
             self.warn_about_keyring()
 
         # call close and macOS dock icon treatment from ancestor

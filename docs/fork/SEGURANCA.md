@@ -23,10 +23,14 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 - Auditoria sem segredos.
 
 ## DashManage
-- Só 127.0.0.1 e só leitura. Entra quem abriu pelo menu: chave de uso único por um minuto, trocada por cookie de sessão `HttpOnly`, `Secure` e `SameSite=Strict`, que acaba com o Nagstamon. Nada fica em `localStorage` nem `sessionStorage`.
+- Só 127.0.0.1. Entra quem abriu pelo menu: chave de uso único por um minuto, trocada por cookie de sessão `HttpOnly`, `Secure` e `SameSite=Strict`, que acaba com o Nagstamon. Nada fica em `localStorage` nem `sessionStorage`.
 - `Host`, `Origin` e `Sec-Fetch-Site` conferidos, cabeçalho próprio exigido e sem CORS; política de conteúdo que só aceita os arquivos da página.
-- Texto de monitor é mostrado como texto, nunca como HTML. Credenciais e configuração não são enviadas à página.
-- Antes de qualquer escrita (B-166, etapa 2): confirmação, identificador contra repetição, registro em `agent_actions.log` e as recusas da API local.
+- Texto de monitor é mostrado como texto, nunca como HTML. Credenciais não são enviadas à página; do endereço de um monitor só vai o nome do servidor.
+- Escrita só do que está numa lista fixa: exige sessão, `Origin` da própria página, JSON, limite por minuto e um identificador aceito uma única vez, mesmo quando a resposta foi erro.
+- Comando ao monitor pede confirmação, passa pelas recusas da API local (estado incerto, resultado desconhecido) e é registrado em `agent_actions.log` como `dashmanage`.
+- Configurações e cadastros são validados pelo aplicativo, todos ou nenhum. Comandos e programas não são mostrados nem mudados pela página.
+- Senhas, chaves e tokens podem ser trocados ou removidos pela página, mas nunca são enviados a ela. Se o endereço que recebe o segredo mudar, o segredo precisa ser digitado de novo.
+- Ignorar o certificado de um monitor pede confirmação. Ação com senha no endereço e certificado em pasta de rede só na janela.
 
 ## Scripts e runbooks
 - Executáveis permitidos, argumentos estruturados e validados, nenhum shell com dados não confiáveis.

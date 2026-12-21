@@ -2237,18 +2237,19 @@ Fase 8E · P2 · M · IMPLEMENTADO
 Fase 8E · P2 · L · PARCIAL
 - **Problema:** o menu do botão direito tem muitas entradas, e cada uma abre uma janela diferente.
 - **Comportamento esperado:** *Open DashManage* abre uma página no navegador com menu lateral, de onde se chega a tudo, inclusive à visão dos alertas. Quatro etapas:
-  1. **Feita:** alertas, Dashboard e Shift panel, só leitura.
-  2. History, Reports e ações nos alertas (reconhecer, downtime, recheck), com confirmação.
-  3. Incidents, On call, Runbooks, Systems e regras.
-  4. Settings e monitores.
-- **Limites:** só neste computador, com o Nagstamon aberto com janela. Bandeja, barra flutuante, sons, avisos e login web dos monitores continuam no aplicativo. Cada janela só sai do menu depois que o dono aprovar a página equivalente. Senhas nunca serão exibidas.
+  1. **Feita e aprovada pelo dono:** alertas, Dashboard e Shift panel.
+  2. **Feita:** History, Reports (tela, copiar, CSV e JSON) e ações nos alertas: reconhecer, downtime, recheck, assumir, responsável e etapa, em um ou vários, com confirmação.
+  3. **Feita em parte:** Incidents, Systems, Tree, Maps, Relations, On call, Runbooks, Triage rules, Snoozed alerts, Automation runs e Sent notifications são mostrados e têm os seus cadastros na página: sistema, cliente, checklist, mudanças, pessoas, escala, escalonamento, runbook, regra de triagem, revisão, mensagem, junção e divisão de incidente e passagem de turno. Continuam nas janelas: desenho dos mapas e do mapa de sistemas, importar e exportar arquivos, aprovar, executar e diagnosticar passos de runbook, abrir chamado, e o editor de regras de automação.
+  4. **Feita:** todas as abas de Settings, com os campos do fork, e o cadastro de monitores e de ações. Um teste compara a página com a janela: opção nova que não aparece na página faz o teste falhar. Só na janela, porque iniciam programa ou dependem de arquivo deste computador: comandos e ações do tipo *Command*, navegador próprio, sons próprios, arquivo de depuração, uso do cofre de senhas do sistema e início com o login.
+- **Menu:** *Refresh*, *Recheck all*, *Open DashManage*, *Windows*, *Monitors*, *Settings...* e *Exit*. O submenu *Windows* guarda as janelas cujas páginas o dono ainda não aprovou; Dashboard e Shift panel saíram dele e abrem por *More* na página.
+- **Limites:** só neste computador, com o Nagstamon aberto com janela. Bandeja, barra flutuante, sons, avisos e login web dos monitores continuam no aplicativo. Cada janela só sai do menu depois que o dono aprovar a página equivalente. Senhas, chaves e tokens podem ser trocados ou removidos pela página, mas nunca são mostrados. Comandos e programas não são mostrados nem mudados por ela.
 - **UX mínima:** primeira entrada do menu; aviso visível quando um monitor ou o Nagstamon não responde.
 - **Valor:** um lugar só, no lugar de muitas janelas.
 - **Dependências:** B-054, B-060, B-165; a etapa 2 depende de B-018 e B-022.
-- **Risco de regressão:** baixo na etapa 1; alto nas etapas 2 a 4, que escrevem.
-- **Aceite:** mostra os mesmos alertas da tabela; nada é dito sem sessão, a outro site ou a outro computador; texto de monitor nunca vira HTML; dado velho é avisado.
+- **Risco de regressão:** alto, porque a página escreve; ela usa as mesmas funções das janelas e da API local.
+- **Aceite:** mostra os mesmos alertas da tabela; nada é dito sem sessão, a outro site ou a outro computador; texto de monitor nunca vira HTML; dado velho é avisado; nenhum comando sai sem confirmação, sem registro ou duas vezes; configuração inválida não grava nada.
 - **Testes futuros:** monitores reais, muitos alertas, Firefox e leitor de tela.
-- **Evidência:** `Nagstamon/web_panel.py`, `qui/web_panel.py`, `resources/web/` e `tests/test_web_panel.py`; página conferida no navegador com dados fictícios. A página ainda não mostra cliente, sistema, tags nem CMDB. O Safari pode recusar o cookie `Secure` em HTTP local.
+- **Evidência:** `Nagstamon/web_panel.py`, `web_pages.py`, `web_forms.py`, `qui/web_panel.py`, `qui/web_settings.py`, `qui/web_monitors.py`, `resources/web/`, `tests/test_web_panel.py`, `test_web_pages.py`, `test_web_forms.py` e `test_web_settings.py`; página conferida no navegador com dados fictícios. A página ainda não mostra cliente, sistema, tags nem CMDB. O Safari pode recusar o cookie `Secure` em HTTP local.
 - **Origem:** pedido do dono
 
 ## Fase 9A — Governança, modelo e conhecimento locais

@@ -29,6 +29,8 @@ from Nagstamon.qui.qt import (QMessageBox,
                               Signal,
                               Slot)
 
+ALL_MONITORS = 'All monitor servers'
+
 
 class DialogAction(Dialog):
     """
@@ -71,10 +73,34 @@ class DialogAction(Dialog):
         self.window.input_combobox_type.addItems(sorted(self.ACTION_TYPES.values()))
 
         # fill default order fields combobox with monitor server types
-        self.window.input_combobox_monitor_type.addItem("All monitor servers")
+        self.window.input_combobox_monitor_type.addItem(ALL_MONITORS)
         self.window.input_combobox_monitor_type.addItems(sorted(SERVER_TYPES.keys(), key=str.lower))
         # default to Nagios as it is the mostly used monitor server
         self.window.input_combobox_monitor_type.setCurrentIndex(0)
+
+    def fill_widgets(self):
+        """
+        what self.action_conf has
+        """
+        # run through all input widgets and apply defaults from config
+        for widget in self.window.__dict__:
+            if widget.startswith('input_'):
+                if widget.startswith('input_checkbox_'):
+                    setting = widget.split('input_checkbox_')[1]
+                    self.window.__dict__[widget].setChecked(self.action_conf.__dict__[setting])
+                elif widget.startswith('input_radiobutton_'):
+                    setting = widget.split('input_radiobutton_')[1]
+                    self.window.__dict__[widget].setChecked(self.action_conf.__dict__[setting])
+                elif widget.startswith('input_lineedit_'):
+                    setting = widget.split('input_lineedit_')[1]
+                    self.window.__dict__[widget].setText(self.action_conf.__dict__[setting])
+                elif widget.startswith('input_textedit_'):
+                    setting = widget.split('input_textedit_')[1]
+                    self.window.__dict__[widget].setText(self.action_conf.__dict__[setting])
+
+        # set comboboxes
+        self.window.input_combobox_type.setCurrentText(self.ACTION_TYPES[self.action_conf.type.lower()])
+        self.window.input_combobox_monitor_type.setCurrentText(self.action_conf.monitor_type or ALL_MONITORS)
 
     def dialog_decoration(method, *args):
         """
@@ -95,25 +121,7 @@ class DialogAction(Dialog):
             # call decorated method
             method(self, *decorated_args)
 
-            # run through all input widgets and apply defaults from config
-            for widget in self.window.__dict__:
-                if widget.startswith('input_'):
-                    if widget.startswith('input_checkbox_'):
-                        setting = widget.split('input_checkbox_')[1]
-                        self.window.__dict__[widget].setChecked(self.action_conf.__dict__[setting])
-                    elif widget.startswith('input_radiobutton_'):
-                        setting = widget.split('input_radiobutton_')[1]
-                        self.window.__dict__[widget].setChecked(self.action_conf.__dict__[setting])
-                    elif widget.startswith('input_lineedit_'):
-                        setting = widget.split('input_lineedit_')[1]
-                        self.window.__dict__[widget].setText(self.action_conf.__dict__[setting])
-                    elif widget.startswith('input_textedit_'):
-                        setting = widget.split('input_textedit_')[1]
-                        self.window.__dict__[widget].setText(self.action_conf.__dict__[setting])
-
-            # set comboboxes
-            self.window.input_combobox_type.setCurrentText(self.ACTION_TYPES[self.action_conf.type.lower()])
-            self.window.input_combobox_monitor_type.setCurrentText(self.action_conf.monitor_type)
+            self.fill_widgets()
 
             # apply toggle-dependencies between checkboxes and certain widgets
             self.toggle_toggles()
@@ -175,6 +183,55 @@ class DialogAction(Dialog):
         # indicate copy of other action
         self.action_conf.name = f'Copy of {self.action_conf.name}'
 
+    def store(self):
+        """
+        what the widgets have becomes the configuration of the action
+        """
+        # get configuration from UI
+        for widget in self.window.__dict__:
+            if widget.startswith('input_'):
+                if widget.startswith('input_checkbox_'):
+                    setting = widget.split('input_checkbox_')[1]
+                    self.action_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
+                if widget.startswith('input_radiobutton_'):
+                    setting = widget.split('input_radiobutton_')[1]
+                    self.action_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
+                elif widget.startswith('input_combobox_'):
+                    setting = widget.split('input_combobox_')[1]
+                    self.action_conf.__dict__[setting] = self.window.__dict__[widget].currentText()
+                elif widget.startswith('input_lineedit_'):
+                    setting = widget.split('input_lineedit_')[1]
+                    self.action_conf.__dict__[setting] = self.window.__dict__[widget].text()
+                elif widget.startswith('input_textedit_'):
+                    setting = widget.split('input_textedit_')[1]
+                    self.action_conf.__dict__[setting] = self.window.__dict__[widget].toPlainText()
+
+        # edited action will be deleted and recreated with new configuration
+        if self.mode == 'edit':
+            # delete previous name
+            conf.actions.pop(self.previous_action_conf.name)
+
+        # Avoid the wrong monitor type which blocks display of action
+        if self.action_conf.monitor_type not in SERVER_TYPES:
+            self.action_conf.monitor_type = ''
+
+        # lower type to recognize action type on monitor
+        self.action_conf.type = self.action_conf.type.lower()
+
+        # add edited or new/copied action
+        conf.actions[self.action_conf.name] = self.action_conf
+
+        # refresh list of actions, give call the current action name to highlight it
+        self.edited_update_list.emit('list_actions', 'actions', self.action_conf.name)
+
+        # delete the old action .conf file to reflect name changes
+        # new one will be written soon
+        if self.previous_action_conf is not None:
+            conf.delete_file('actions', 'action_{0}.conf'.format(quote(self.previous_action_conf.name, safe='')))
+
+        # store server settings
+        conf.save_multiple_config('actions', 'action')
+
     def ok(self):
         """
         evaluate the state of widgets to get new configuration
@@ -197,50 +254,7 @@ class DialogAction(Dialog):
                                                 QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
                 return
 
-            # get configuration from UI
-            for widget in self.window.__dict__:
-                if widget.startswith('input_'):
-                    if widget.startswith('input_checkbox_'):
-                        setting = widget.split('input_checkbox_')[1]
-                        self.action_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
-                    if widget.startswith('input_radiobutton_'):
-                        setting = widget.split('input_radiobutton_')[1]
-                        self.action_conf.__dict__[setting] = self.window.__dict__[widget].isChecked()
-                    elif widget.startswith('input_combobox_'):
-                        setting = widget.split('input_combobox_')[1]
-                        self.action_conf.__dict__[setting] = self.window.__dict__[widget].currentText()
-                    elif widget.startswith('input_lineedit_'):
-                        setting = widget.split('input_lineedit_')[1]
-                        self.action_conf.__dict__[setting] = self.window.__dict__[widget].text()
-                    elif widget.startswith('input_textedit_'):
-                        setting = widget.split('input_textedit_')[1]
-                        self.action_conf.__dict__[setting] = self.window.__dict__[widget].toPlainText()
-
-            # edited action will be deleted and recreated with new configuration
-            if self.mode == 'edit':
-                # delete previous name
-                conf.actions.pop(self.previous_action_conf.name)
-
-            # Avoid the wrong monitor type which blocks display of action
-            if self.action_conf.monitor_type not in SERVER_TYPES:
-                self.action_conf.monitor_type = ''
-
-            # lower type to recognize action type on monitor
-            self.action_conf.type = self.action_conf.type.lower()
-
-            # add edited or new/copied action
-            conf.actions[self.action_conf.name] = self.action_conf
-
-            # refresh list of actions, give call the current action name to highlight it
-            self.edited_update_list.emit('list_actions', 'actions', self.action_conf.name)
-
-            # delete the old action .conf file to reflect name changes
-            # new one will be written soon
-            if self.previous_action_conf is not None:
-                conf.delete_file('actions', 'action_{0}.conf'.format(quote(self.previous_action_conf.name, safe='')))
-
-            # store server settings
-            conf.save_multiple_config('actions', 'action')
+            self.store()
 
         # call close and macOS dock icon treatment from ancestor
         super().ok()

@@ -161,7 +161,7 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 ### Interface
 Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos temas NOC e Classic. Medições no [histórico](HISTORICO.md#2026-12-21).
 
-Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) avança em quatro etapas, com HTML simples; só a primeira, de leitura, está autorizada e feita.
+Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) tem HTML simples e já cobre todas as opções do menu; comandos, programas, arquivos e desenho dos mapas ainda abrem a janela.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

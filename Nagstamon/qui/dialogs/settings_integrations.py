@@ -1174,66 +1174,83 @@ class IntegrationSettings:
                             start=self.downtime_start.time().toString('HH:mm'),
                             end=self.downtime_end.time().toString('HH:mm'))
 
-    def validate(self):
+    def find_problems(self):
+        """
+        (title, text, tab, field, question) of whatever can not be stored, a question only needs a yes
+        """
         if not any(visible for _, visible in self.selected_columns()):
-            self.window.tabs.setCurrentWidget(self.columns_tab)
-            QMessageBox.warning(self.window, 'Columns', 'Choose at least one column to be shown.')
-            return False
+            yield 'Columns', 'Choose at least one column to be shown.', self.columns_tab, None, False
 
         conflict = find_problem(self.selected_shortcuts())
         if conflict:
             key, problem = conflict
-            self.window.tabs.setCurrentWidget(self.shortcuts_tab)
-            self.shortcut_fields[key].setFocus()
-            QMessageBox.warning(self.window, 'Shortcuts',
-                                f'The shortcut for "{SHORTCUTS[key][0]}" can not be used: {problem}.')
-            return False
+            yield 'Shortcuts', f'The shortcut for "{SHORTCUTS[key][0]}" can not be used: {problem}.', \
+                self.shortcuts_tab, self.shortcut_fields[key], False
 
         problem = self.webhook_enabled.isChecked() and webhook.find_problem(self.webhook_url.text().strip())
         if problem:
-            self.window.tabs.setCurrentWidget(self.integrations_tab)
-            self.webhook_url.setFocus()
-            self.integrations_tab.ensureWidgetVisible(self.webhook_url)
-            QMessageBox.warning(self.window, 'Webhook', problem)
-            return False
+            yield 'Webhook', problem, self.integrations_tab, self.webhook_url, False
 
         if self.inbound_enabled.isChecked() and 0 < len(self.inbound_secret.text()) < inbound.MIN_SECRET:
-            self.window.tabs.setCurrentWidget(self.integrations_tab)
-            self.inbound_secret.setFocus()
-            self.integrations_tab.ensureWidgetVisible(self.inbound_secret)
-            QMessageBox.warning(self.window, 'Events', f'The secret needs at least {inbound.MIN_SECRET} characters.')
-            return False
+            yield 'Events', f'The secret needs at least {inbound.MIN_SECRET} characters.', self.integrations_tab, \
+                self.inbound_secret, False
 
-        if not self.priority.validate():
-            self.window.tabs.setCurrentWidget(self.priority)
-            return False
+        problem = self.priority.find_problem()
+        if problem:
+            yield 'Priority and SLA', problem, self.priority, None, False
 
         rule = self.downtime_rule()
         if rule.enabled and (not rule.server or not rule.services or rule.start == rule.end):
-            self.window.tabs.setCurrentWidget(self.automation_tab)
-            QMessageBox.warning(self.window, 'Automatic downtime',
-                                'Choose a Nagios monitor, enter at least one service, and set different start and end times.')
-            return False
+            yield 'Automatic downtime', 'Choose a Nagios monitor, enter at least one service, and set different start ' \
+                'and end times.', self.automation_tab, None, False
 
         now = datetime.now()
         for index, (slot, saved) in enumerate(zip(self.gmud_slots, self.saved_gmuds)):
             gmud = slot.rule()
-            if gmud.enabled and gmud != saved and (not gmud.validate() or gmud.deadline <= now):
-                self.window.tabs.setCurrentWidget(self.gmud_tab)
-                self.gmud_tabs.setCurrentIndex(index)
-                QMessageBox.warning(self.window, f'GMUD {index + 1}',
-                                    'Choose a Nagios monitor, enter a GMUD number and at least one keyword, '
-                                    'and choose a future end date and time.')
-                return False
-            if gmud.enabled and gmud != saved and gmud.deadline - now > LONG_GMUD and \
-                    QMessageBox.question(self.window, f'GMUD {index + 1}',
-                                         f'This GMUD silences matching services for {(gmud.deadline - now).days} days, '
-                                         f'until {gmud.deadline:%d-%m-%Y %H:%M}. Is that correct?') \
-                    != QMessageBox.StandardButton.Yes:
-                self.window.tabs.setCurrentWidget(self.gmud_tab)
-                self.gmud_tabs.setCurrentIndex(index)
-                return False
+            if not gmud.enabled or gmud == saved:
+                continue
+            if not gmud.validate() or gmud.deadline <= now:
+                yield f'GMUD {index + 1}', 'Choose a Nagios monitor, enter a GMUD number and at least one keyword, ' \
+                    'and choose a future end date and time.', self.gmud_tab, slot, False
+            elif gmud.deadline - now > LONG_GMUD:
+                yield f'GMUD {index + 1}', f'This GMUD silences matching services for {(gmud.deadline - now).days} ' \
+                    f'days, until {gmud.deadline:%d-%m-%Y %H:%M}. Is that correct?', self.gmud_tab, slot, True
+
+    def validate(self):
+        for title, text, tab, field, question in self.find_problems():
+            if question and QMessageBox.question(self.window, title, text) == QMessageBox.StandardButton.Yes:
+                continue
+            self.window.tabs.setCurrentWidget(tab)
+            if tab is self.gmud_tab:
+                self.gmud_tabs.setCurrentWidget(field)
+            elif field:
+                field.setFocus()
+                if tab is self.integrations_tab:
+                    tab.ensureWidgetVisible(field)
+            if not question:
+                QMessageBox.warning(self.window, title, text)
+            return False
         return True
+
+    def get_fields(self):
+        """
+        name -> widget of everything which can be set here and has no name in the .ui, for DashManage
+        """
+        fields = {name: widget for name, widget in vars(self).items() if name not in ('mcp_client', 'mcp_config') and
+                  isinstance(widget, (QCheckBox, QComboBox, QLineEdit, QListWidget, QPlainTextEdit, QSpinBox, QTimeEdit))}
+        for part in (self.duration_filter, self.attempt_filter):
+            fields.update({f'filter_{part.name}_enabled': part.enabled, f'filter_{part.name}_operator': part.operator,
+                           f'filter_{part.name}_value': part.value})
+            if part.unit in part.widgets:
+                fields[f'filter_{part.name}_unit'] = part.unit
+        for priority, (minutes, times) in self.reminders.items():
+            fields.update({f'reminder_minutes_{priority}': minutes, f'reminder_times_{priority}': times})
+        fields.update({f'shortcut_{key}': field for key, field in self.shortcut_fields.items()})
+        fields.update(self.priority.get_fields())
+        for number, slot in enumerate(self.gmud_slots, 1):
+            fields.update({f'gmud_{number}_{key}': getattr(slot, key)
+                           for key in ('enabled', 'server', 'number', 'keywords', 'end')})
+        return fields
 
     def ok(self):
         """

@@ -2,7 +2,7 @@
 // texts of the monitors are never trusted: everything is shown by textContent, no HTML is made of data
 
 const SECONDS = 5, HISTORY_SECONDS = 300, MAX_ROWS = 500;
-const VIEWS = ['alerts', 'dashboard', 'shift'];
+const VIEWS = ['alerts', 'dashboard', 'shift', 'history', 'reports', 'settings', 'nagstamon'];
 const STATES = ['DISASTER', 'DOWN', 'UNREACHABLE', 'CRITICAL', 'HIGH', 'AVERAGE', 'WARNING', 'UNKNOWN', 'INFORMATION'];
 const CRITICAL = new Set(['DISASTER', 'DOWN', 'UNREACHABLE', 'CRITICAL']);
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -65,12 +65,15 @@ async function signIn() {
 async function refresh() {
   clearTimeout(timer);
   if (document.hidden) return;
+  const first = !status;
   try {
     status = await ask('api/status');
     say('');
     get('content').hidden = false;
     show();
     if (view === 'dashboard' && Date.now() - historyAt > HISTORY_SECONDS * 1000) loadHistory();
+    if (first) openView();
+    else if (PAGES[view]) loadPage();
   } catch (error) {
     if (error instanceof Refused) {
       say(`This page is not connected. ${MENU}`);
@@ -118,8 +121,9 @@ function fillButtons(box, group, items) {
 function fillRows(body, rows) {
   // whoever uses the keyboard stays at the same alert
   const focused = body.contains(document.activeElement) ? document.activeElement.closest('tr').dataset.key : null;
+  const box = focused && document.activeElement.type === 'checkbox';
   body.replaceChildren(...rows);
-  if (focused) rows.find(row => row.dataset.key === focused)?.querySelector('button')?.focus();
+  if (focused) rows.find(row => row.dataset.key === focused)?.querySelector(box ? 'input' : 'button')?.focus();
 }
 
 function makeRow(cells, className) {
@@ -145,24 +149,32 @@ function makeAlertRow(alert, name, cells) {
   button.type = 'button';
   const row = makeRow(cells(button), `alert ${alert.status} ${CRITICAL.has(alert.status) ? 'critical' : ''} ${alert.handled ? 'handled' : ''}`);
   row.dataset.key = JSON.stringify([alert.monitor, alert.host, alert.service]);
-  row.addEventListener('click', () => {
+  row.addEventListener('click', event => {
     // text may be marked to copy it
-    if (!getSelection().toString()) showDetails(alert);
+    if (!getSelection().toString() && !event.target.closest('input')) showDetails(alert);
   });
   return row;
 }
 
+// title, pairs of name and value, a longer text and buttons
+function openDetails(title, values, text, buttons) {
+  get('details-title').textContent = title;
+  get('details').querySelector('dl').replaceChildren(
+    ...values.filter(([, value]) => value).flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
+  get('details-text').textContent = text;
+  get('details-text').hidden = !text;
+  get('details-actions').replaceChildren(...buttons);
+  if (!get('details').open) get('details').showModal();
+}
+
 function showDetails(alert) {
   const names = Object.fromEntries(status.stages);
-  get('details-title').textContent = [alert.host, alert.service].filter(Boolean).join(' - ');
   const values = [['Status', alert.status], ['Information', alert.info], ['Monitor', alert.monitor],
     ['Priority', `P${alert.priority}`], ['Duration', alert.duration], ['Last check', alert.last_check],
     ['Attempt', alert.attempt], ['Handled', alert.handled ? 'Yes, acknowledged or in downtime' : 'No'],
     ['Stage', names[alert.stage]], ['Responsible', alert.responsible || 'Nobody'], ['SLA', alert.sla],
     ['Tickets', alert.tickets.join(', ')], ['Comment', alert.comment]];
-  get('details').querySelector('dl').replaceChildren(
-    ...values.filter(([, value]) => value).flatMap(([name, value]) => [make('dt', name), make('dd', value)]));
-  get('details').showModal();
+  openDetails([alert.host, alert.service].filter(Boolean).join(' - '), values, '', makeActions(() => [alert]));
 }
 
 // --- views
@@ -170,6 +182,7 @@ function showDetails(alert) {
 function show() {
   if (!status) return;
   for (const name of VIEWS) get(name).hidden = name !== view;
+  get('page').hidden = !PAGES[view];
   for (const link of document.querySelectorAll('nav a')) {
     if (link.hash === `#${view}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -182,8 +195,9 @@ function show() {
     make('p', `${monitor.name}: ${monitor.known ? 'not up to date' : 'nothing is known yet'} - ${monitor.source}`, 'source')));
   const names = status.monitors.map(monitor => monitor.name).sort((a, b) => a.localeCompare(b));
   fillSelect(get('monitor'), names);
-  fillSelect(get('history-monitor'), names);
-  ({alerts: showAlerts, dashboard: showDashboard, shift: showShift})[view]();
+  for (const id of ['history-monitor', 'past-monitor', 'report-monitor']) fillSelect(get(id), names);
+  showSelection();
+  ({alerts: showAlerts, dashboard: showDashboard, shift: showShift, nagstamon: showEntries})[view]?.();
 }
 
 function describe(shown) {
@@ -219,9 +233,9 @@ function showAlerts() {
   get('alerts-note').textContent = describe(listed.length);
   const rows = listed.slice(0, MAX_ROWS).map(alert => makeAlertRow(alert, alert.host, button => {
     const info = make('div', alert.info, 'info');
-    return [makeState(alert.status), `P${alert.priority}`, button, {text: alert.service}, alert.duration, info, alert.monitor];
+    return [makeCheck(alert), makeState(alert.status), `P${alert.priority}`, button, {text: alert.service}, alert.duration, info, alert.monitor];
   }));
-  fillRows(get('alerts-table').tBodies[0], rows.length ? rows : noRows(7, whyEmpty()));
+  fillRows(get('alerts-table').tBodies[0], rows.length ? rows : noRows(8, whyEmpty()));
 }
 
 function showShift() {
@@ -245,13 +259,13 @@ function showShift() {
     if (grouped && folded.has(incident)) continue;
     for (const alert of alerts) {
       const row = makeAlertRow(alert, [alert.host, alert.service].filter(Boolean).join(' '), button =>
-        [`P${alert.priority}`, button, makeState(alert.status), age(alert.seconds), alert.sla, {text: alert.responsible || '-'},
+        [makeCheck(alert), `P${alert.priority}`, button, makeState(alert.status), age(alert.seconds), alert.sla, {text: alert.responsible || '-'},
          names[alert.stage], {text: alert.tickets.join(', ')}, alert.monitor]);
       row.classList.toggle('member', grouped);
       rows.push(row);
     }
   }
-  fillRows(get('shift-table').tBodies[0], rows.length ? rows : noRows(9, whyEmpty()));
+  fillRows(get('shift-table').tBodies[0], rows.length ? rows : noRows(10, whyEmpty()));
 }
 
 function makeGroupRow(incident, alerts) {
@@ -266,7 +280,7 @@ function makeGroupRow(incident, alerts) {
   row.dataset.key = `incident ${incident}`;
   cell.colSpan = 8;
   cell.append(button);
-  row.append(make('td', `P${Math.min(...alerts.map(alert => alert.priority))}`, 'short'), cell);
+  row.append(makeGroupCheck(alerts), make('td', `P${Math.min(...alerts.map(alert => alert.priority))}`, 'short'), cell);
   return row;
 }
 
@@ -319,7 +333,7 @@ function fillTable(id, data) {
 }
 
 function showHistory() {
-  get('history').hidden = !overview;
+  get('overview').hidden = !overview;
   if (!overview) return;
   get('history-note').textContent = `Observed: ${overview.coverage} of the period. ${overview.automation.replace(/\.$/, '')}. Updated every 5 minutes.` +
     (overview.enabled ? '' : ' The history is switched off in the settings, nothing new is added.');
@@ -367,8 +381,10 @@ function showHeatmap() {
 
 function choose() {
   const wanted = location.hash.slice(1);
-  view = VIEWS.includes(wanted) ? wanted : 'alerts';
+  view = VIEWS.includes(wanted) || PAGES[wanted] ? wanted : 'alerts';
+  tell('');
   show();
+  openView();
   if (view === 'dashboard' && status && Date.now() - historyAt > HISTORY_SECONDS * 1000) loadHistory();
 }
 
@@ -388,4 +404,5 @@ for (const id of ['metric', 'zone']) get(id).addEventListener('change', () => ov
 get('details-close').addEventListener('click', () => get('details').close());
 window.addEventListener('hashchange', () => location.hash.startsWith('#key=') ? start() : choose());
 document.addEventListener('visibilitychange', refresh);
-start();
+// the other scripts are needed for it
+document.addEventListener('DOMContentLoaded', start);

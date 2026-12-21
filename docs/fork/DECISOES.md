@@ -315,6 +315,15 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **HTML, CSS e JavaScript simples**, sem framework, sem dependência nova e sem nada da internet.
   - **Mesmos alertas da janela**, lidos por ela e só enquanto há página aberta.
   - **As janelas atuais continuam no menu** até o dono aprovar cada página.
+- **Ampliação (2026-12-21):** o dono aprovou a primeira etapa e autorizou levar todas as opções do menu. Escolhas de implementação, revisáveis por ele:
+  - **Lista fixa do que a página pode fazer**, pelas mesmas funções das janelas e da API local; nenhum caminho novo até o monitor.
+  - **Configurações lidas da própria janela** (nomes, limites e opções), para não haver duas listas de regras.
+  - **Fora da página:** comandos, programas e arquivos. Assim, uma sessão roubada do navegador não passa a executar programas neste computador.
+  - **Submenu *Windows*** para as janelas ainda não aprovadas como página; formulários grandes abrem a janela a partir da página.
+- **Settings completo (2026-12-21):** o dono pediu todas as opções na página, inclusive as do fork. Escolhas de implementação, revisáveis por ele:
+  - **Segredo só entra, nunca sai:** a página diz se há um guardado e permite trocar ou remover.
+  - **Mudar o endereço exige digitar o segredo de novo**, para que ninguém o desvie para outro servidor.
+  - **As perguntas das janelas também aparecem na página**, com o mesmo texto; a confirmação só vale para o texto que foi lido.
 
 ## D46 — Painel de turno como interface nova (2026-12-21)
 - **Decisão do dono:** entre barra compacta, painel de turno e sala de controle, seguir com o painel de turno.

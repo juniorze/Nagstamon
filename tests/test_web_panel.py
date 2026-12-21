@@ -18,7 +18,7 @@
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA
 
 """
-DashManage, the page in the browser: who gets in, what is told and that nothing can be changed
+DashManage, the page in the browser: who gets in, what is told and what may be changed
 """
 
 import http.client
@@ -150,12 +150,56 @@ def test_answers_are_protected_in_the_browser(panel):
         assert response.getheader('Access-Control-Allow-Origin') is None
 
 
-def test_only_reading_and_only_known_files(panel):
+def test_only_known_files_and_methods(panel):
     token = sign_in(panel)[1]
     for path in ('/../config.py', '/%2e%2e/config.py', '/app.js/..', '/api/action', '/api/settings'):
         assert ask(panel, path, token=token)[0].status == 404
-    for method in ('POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'):
-        assert ask(panel, '/api/status', method, token=token)[0].status in (404, 405)
+    for method in ('PUT', 'DELETE', 'PATCH', 'OPTIONS'):
+        assert ask(panel, '/api/status', method, token=token)[0].status == 405
+
+
+def change(panel, token, path='/api/do', body='{"do": "x"}', number='1', **headers):
+    own = {'Origin': f'http://127.0.0.1:{panel.port}', 'Content_Type': 'application/json', 'X_Request_Id': number}
+    own.update(headers)
+    return ask(panel, path, 'POST', body, token, **{name: value for name, value in own.items() if value is not None})
+
+
+def test_changes_need_more_than_a_session(panel):
+    written = []
+    panel.write = lambda path, request: written.append((path, request)) or {'ok': True}
+    token = sign_in(panel)[1]
+    assert change(panel, None)[0].status == 401
+    for wrong in ({'Origin': None}, {'Origin': 'https://evil.example'}, {'Content_Type': 'text/plain'},
+                  {'Sec_Fetch_Site': 'cross-site'}, {'Host': 'evil.example'}):
+        assert change(panel, token, **wrong)[0].status == 403, wrong
+    for body in ('[]', '{', '[' * 60000, 'x' * (web_panel.MAX_BODY + 1)):
+        assert change(panel, token, body=body)[0].status == 400
+    for number in (None, '', 'a b', 'x' * 65):
+        assert change(panel, token, number=number)[0].status == 400
+    assert not written
+    assert change(panel, token)[0].status == 200 and written == [('/api/do', {'do': 'x'})]
+
+
+def test_a_change_is_made_only_once(panel):
+    written = []
+
+    def write(path, request):
+        written.append(request)
+        raise OSError('C:/secret/path')
+    panel.write = write
+    token = sign_in(panel)[1]
+    # it might have been done although the answer was an error
+    response, data = change(panel, token)
+    assert response.status == 503 and b'secret' not in data
+    assert change(panel, token)[0].status == 409 and len(written) == 1
+    assert change(panel, token, number='2')[0].status == 503 and len(written) == 2
+
+
+def test_changes_are_limited(panel):
+    panel.write = lambda path, request: {'ok': True}
+    token = sign_in(panel)[1]
+    codes = [change(panel, token, number=str(number))[0].status for number in range(web_panel.MAX_WRITES + 1)]
+    assert set(codes[:-1]) == {200} and codes[-1] == 429
 
 
 def test_overview_and_its_errors(panel):
@@ -227,8 +271,11 @@ def test_overview_can_be_sent():
 
 def test_page_never_builds_html_from_data():
     folder = Path(web_panel.FOLDER)
-    script = (folder / 'app.js').read_text(encoding='utf-8')
-    assert not re.search(r'innerHTML|outerHTML|insertAdjacentHTML|document\.write|Storage|eval\(|new Function', script)
+    scripts = list(folder.glob('*.js'))
+    assert {f'/{path.name}' for path in scripts} == {path for path in web_panel.FILES if path.endswith('.js')}
+    for script in scripts:
+        assert not re.search(r'innerHTML|outerHTML|insertAdjacentHTML|document\.write|Storage|eval\(|new Function',
+                             script.read_text(encoding='utf-8')), script
     page = (folder / 'index.html').read_text(encoding='utf-8')
     # the policy of the page forbids both, so they would not work
     assert not re.search(r'\son\w+=|style=|https?://', page)
@@ -283,4 +330,86 @@ action.trigger()
 assert bridge.web.panel.port == port and len(set(links)) == 2
 bridge.web.stop()
 assert bridge.web.panel is None
+''', tmp_path)
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='needs the Qt platform of the main target Windows')
+def test_settings_marks_and_entries_of_the_page(tmp_path):
+    from test_alert_table import run
+    from test_reports_window import SETUP
+    run(SETUP + '''
+import json, threading
+from pathlib import Path
+from Nagstamon.alert_marks import get_marks
+from Nagstamon.qui import menu, web_settings
+from Nagstamon.qui.web_panel import web
+collect(A, B)
+def write(path, request):
+    answers = []
+    def work():
+        try:
+            answers.append(web.write(path, request))
+        except Exception as error:
+            answers.append(error)
+    threading.Thread(target=work, daemon=True).start()
+    wait(lambda: answers)
+    return answers[0]
+# the right click stays short, everything else is one step away
+texts = [action.text() for action in menu.actions() if not action.isSeparator()]
+assert texts[:3] == ['Refresh', 'Recheck all', 'Open DashManage'] and texts[-1] == 'Exit' and 'Settings...' in texts, texts
+assert len(texts) <= 8, texts
+windows = [action.text() for action in menu.menu_windows.actions()]
+assert 'Incidents...' in windows and 'History...' in windows and 'Dashboard...' not in windows, windows
+
+assert write('/api/do', {'do': 'take', 'alerts': [['fake', 'a', 'disk']]}) == {'ok': True}
+marks = get_marks(conf.configdir)
+assert marks.get_responsible('fake', 'a', 'disk') and marks.get_stage('fake', 'a', 'disk') == 'working'
+assert isinstance(write('/api/do', {'do': 'take', 'alerts': [['fake', 'gone', 'disk']]}), ValueError)
+
+entries = {entry['name']: entry for tab in web_settings.read()['tabs'] for entry in tab['entries']
+           if entry['name'] in conf.__dict__ and entry['name'] not in dialogs.settings.integrations.get_fields()}
+assert len(entries) > 100 and entries['re_host_pattern']['kind'] == 'text'
+# neither commands nor files
+for name in entries:
+    assert not any(word in name for word in ('_string', 'keyring', 'debug_file', 'custom_browser')) \
+        or name == 'use_custom_browser', name
+seen = []
+dialogs.settings.changed.connect(lambda: seen.append(1))
+before = dict(conf.__dict__)
+for bad in ({}, {'custom_browser': 'calc.exe'}, {'servers': 'x'}, {'re_host_pattern': '('}, {'debug_mode': 'yes'},
+            {'update_interval_seconds': 0.5}, {'update_interval_seconds': 10 ** 9}, {'color_ok_text': 'red; x'},
+            {'default_sort_order': 'x'}, {'fullscreen': False}, {'short_display': True, 'long_display': True},
+            {'re_host_pattern': 'fine', 'configdir': 'x'}):
+    answer = write('/api/settings', {'values': bad})
+    assert isinstance(answer, ValueError), (bad, answer)
+assert {key: conf.__dict__[key] for key in entries} == {key: before[key] for key in entries} and not seen
+good = {'re_host_pattern': '^x$', 're_host_enabled': True, 'update_interval_seconds': 77, 'color_ok_text': '#123456',
+        'default_sort_field': 'Host', 'long_display': True}
+from PyQt6.QtCore import QCoreApplication, QEvent
+from Nagstamon.qui.qt import QAction
+# what the running application deletes as soon as it is idle
+QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+# the button at the top uses this one, it must survive every new menu
+assert menu.menuAction() in menu.findChildren(QAction)
+gone = []
+menu.menu_windows.destroyed.connect(lambda: gone.append('submenu'))
+assert write('/api/settings', {'values': good}) == {'ok': True, 'note': ''}
+QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
+assert gone == ['submenu'] and menu.menuAction() in menu.findChildren(QAction)
+assert seen and conf.re_host_pattern == '^x$' and conf.update_interval_seconds == 77 and conf.color_ok_text == '#123456'
+assert conf.default_sort_field == 'host' and conf.long_display is True and conf.short_display is False
+# the window knows it too, so its OK does not bring the old values back
+window = dialogs.settings.window
+assert window.input_lineedit_re_host_pattern.text() == '^x$' and window.input_radiobutton_long_display.isChecked()
+assert window.input_spinbox_update_interval_seconds.value() == 77
+assert '77' in Path(conf.configfile).read_text(encoding='utf-8')
+dialogs.settings.show()
+assert isinstance(write('/api/settings', {'values': {'debug_mode': True}}), ValueError)
+dialogs.settings.window.close()
+
+# the menu was made again with the new settings, its entries still work
+assert not dialogs.history.window.isVisible()
+assert write('/api/entry', {'name': 'history'}) == {'ok': True}
+wait(lambda: dialogs.history.window.isVisible())
+assert isinstance(write('/api/entry', {'name': 'clear'}), ValueError)
 ''', tmp_path)
