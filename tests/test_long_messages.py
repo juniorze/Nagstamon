@@ -40,6 +40,20 @@ def test_wrap_without_any_space_for_text():
     assert wrap('some text', 3, 0, len) == ['s', 'o', '…']
 
 
+@pytest.mark.parametrize('width', [63, 64, 65, 128, 129])
+def test_long_messages_only_measure_near_the_visible_width(width):
+    measured = []
+
+    def measure(part):
+        measured.append(len(part))
+        return len(part)
+
+    line = 'x' * width
+    assert wrap('x' * 10000, 3, width, measure) == [line, line, line[:-1] + '…']
+    assert max(measured) <= 2 * width
+    assert wrap(line * 3, 3, width, measure) == [line] * 3
+
+
 @pytest.mark.parametrize('value, expected', [(1, 1), ('3', 3), (5, 5), (99, 5), (0, 1), (-2, 1), ('x', 1), (None, 1)])
 def test_broken_configuration_of_lines(value, expected):
     assert message_lines(value) == expected

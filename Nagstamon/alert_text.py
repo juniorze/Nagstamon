@@ -50,7 +50,14 @@ def longest_fitting(text, fits):
     """
     how many of the first characters fit
     """
-    low, high = 0, len(text)
+    # Measuring a long string with Qt is expensive. Grow the search window
+    # only while the prefix still fits on the screen.
+    low, high = 0, min(64, len(text))
+    while high and fits(text[:high]):
+        if high == len(text):
+            return high
+        low, high = high, min(2 * high, len(text))
+    high -= 1
     while low < high:
         middle = (low + high + 1) // 2
         if fits(text[:middle]):
@@ -66,16 +73,21 @@ def wrap(text, count, width, measure):
     """
     text = ' '.join(text[:MAX_CHARACTERS].split())
     lines = []
-    while len(lines) < count - 1 and measure(text) > width:
-        length = max(1, longest_fitting(text, lambda part: measure(part) <= width))
+    while text:
+        length = longest_fitting(text, lambda part: measure(part) <= width)
+        if length == len(text):
+            break
+        if len(lines) == count - 1:
+            length = longest_fitting(text[:length], lambda part: measure(part + ELLIPSIS) <= width)
+            text = text[:length] + ELLIPSIS
+            break
+        length = max(1, length)
         # rather between words
         space = text.rfind(' ', 0, length + 1)
         if space > 0:
             length = space
         lines.append(text[:length])
         text = text[length:].lstrip()
-    if measure(text) > width:
-        text = text[:longest_fitting(text, lambda part: measure(part + ELLIPSIS) <= width)] + ELLIPSIS
     return lines + [text]
 
 

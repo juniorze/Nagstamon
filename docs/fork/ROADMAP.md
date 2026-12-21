@@ -159,6 +159,8 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 | BR | Liberação jurídica e autorização do dono |
 
 ### Interface
+Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos temas NOC e Classic. Medições no [histórico](HISTORICO.md#2026-12-21).
+
 Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) avança em quatro etapas, com HTML simples; só a primeira, de leitura, está autorizada e feita.
 
 ### Prioridades

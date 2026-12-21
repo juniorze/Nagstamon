@@ -765,6 +765,7 @@ Fase 4B · P2 · S · IMPLEMENTADO
 - **Aceite:** texto integral acessível sem travar a rolagem, nos dois temas.
 - **Testes futuros:** mensagens de 10 mil caracteres e sem espaços.
 - **Evidência:** `alert_text.py` e `tests/test_long_messages.py`; opção *Lines per alert* em *Display*.
+- **Desempenho:** em 2026-12-21, a quebra passou a medir prefixos progressivamente maiores até encontrar o limite da coluna. O teste cobre as larguras próximas à mudança de intervalo, a cópia integral e a renderização em NOC e Classic.
 - **Origem:** F21 · Estudo: RF14
 
 ### B-045 — Atalhos configuráveis
