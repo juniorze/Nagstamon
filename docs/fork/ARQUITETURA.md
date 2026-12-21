@@ -3,7 +3,7 @@
 Inspeção de leitura em 2026-12-13, branch `feature/nagios-zabbix-automation`, HEAD `417bd3e1`. Nenhum teste foi executado nessa inspeção. A tabela foi atualizada nas entregas seguintes; última revisão em 2026-12-17. A estrutura geral do código está no [`AGENTS.md`](../../AGENTS.md), e o mapa de arquivos do fork, no [`FORK.md`](../../FORK.md).
 
 ## Stack
-Python 3.14 e PyQt6 6.11 no Windows 11, que é a plataforma principal. Roda pelo código-fonte; o pacote Windows fica para o fim (decisão D23). A compatibilidade herdada com Linux, macOS e Qt5 deve ser preservada onde existe; o fork ainda não a verificou (A VERIFICAR).
+Python 3.14 e PyQt6 6.12 no Windows 11, que é a plataforma principal. Roda pelo código-fonte; o pacote Windows fica para o fim (decisão D23). A compatibilidade herdada com Linux, macOS e Qt5 deve ser preservada onde existe; o fork ainda não a verificou (A VERIFICAR).
 
 ## Capacidades confirmadas
 "IMPLEMENTADO" significa presente no código deste HEAD. "PARCIAL" indica limite relevante.

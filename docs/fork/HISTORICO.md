@@ -4,6 +4,9 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-21
 
+- **Dependências atualizadas, a pedido do dono:** PyQt6 e Qt 6.12.1, PyQt6-WebEngine 6.140.1 (numeração própria a partir desta versão; Chromium 140), PyQt6-sip 13.13.2, PyYAML 6.0.5, soupsieve 4.1.6 e urllib3 2.8.1. As demais já estavam na versão mais nova. No CI, `setup-python` v7; no CodeQL, `checkout` v7 e `codeql-action` v4, fixados por commit.
+  - **Compatibilidade:** no macOS, o PyQt6 6.12 exige a versão 14 ou mais nova. Linux e Windows não mudam.
+  - **Validação:** em ambiente separado, suíte com 1859 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), nenhuma vulnerabilidade conhecida no `pip-audit`, página e cookie lidos no WebEngine e desktop aberto com pasta descartável. Linux e macOS não foram testados.
 - **Painel de turno (8E: B-165), interface escolhida pelo dono:** *Shift panel...* mostra os alertas abertos como fila, por etapa, incidente, prioridade, SLA, responsável e chamado, com assumir, responsável, etapa, chamados e histórico.
   - **Validação:** suíte completa com 1859 aprovados e 1 pulado (sem os 2 casos de tempo da bateria); tela conferida em imagem com dados fictícios; desktop aberto com pasta descartável.
 - **Chamados na Timeline (5A: B-051), que fecha o 5A:** vínculos, mudanças feitas no Nagstamon e mudanças de estado ou responsável lidas do sistema de chamados aparecem na linha do tempo do alerta. O que o sistema de chamados informa não conta como ação da equipe.
