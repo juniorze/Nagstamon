@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useRead } from '../api.ts'
 import { DataTable, Section } from '../components/data-table.tsx'
 import { SeverityMark } from '../components/status.tsx'
+import { TrendChart, type Trend } from '../components/trend.tsx'
 import { Choice } from '../components/ui.tsx'
 import { countStates, getAge, type Status } from '../model.ts'
 import { getSeverity } from '../severity.ts'
@@ -13,7 +14,7 @@ type Heatmap = { cells: Cell[][], unknown: number }
 type Rows = { headers: string[], rows: string[][] }
 type Overview = {
   coverage: string, automation: string, enabled: boolean, numbers: Record<string, string | number>, response: Rows, ranking: Rows,
-  heatmaps: Record<string, Record<string, Heatmap>>,
+  heatmaps: Record<string, Record<string, Heatmap>>, trends: Record<string, Record<string, Trend>>,
 }
 const PERIODS = { 86400: 'Last 24 hours', 604800: 'Last 7 days', 2419200: 'Last 4 weeks', 7257600: 'Last 12 weeks' }
 const METRICS = { new: 'New alerts', acknowledged: 'Acknowledgements' }, ZONES = { local: 'Local time', utc: 'UTC' }
@@ -29,7 +30,7 @@ const Tiles = ({ children }: { children: React.ReactNode }) => <div className="f
 function HeatmapTable({ heatmap }: { heatmap: Heatmap }) {
   const highest = Math.max(...heatmap.cells.flat().map(cell => cell.number), 1)
   return <>
-    <div className="solid relative overflow-x-auto rounded-lg p-2" role="region" aria-label="When it happens" tabIndex={0}><table className="w-full border-separate border-spacing-0.5 text-center text-[12.5px] tabular-nums">
+    <div className="solid relative overflow-x-auto rounded-lg p-2" role="region" aria-label="Hours of the week" tabIndex={0}><table className="w-full border-separate border-spacing-0.5 text-center text-[12.5px] tabular-nums">
       <thead><tr className="text-muted"><th><span className="sr-only">Day</span></th>{heatmap.cells[0]?.map((_, hour) => <th key={hour} scope="col" className="font-normal">{String(hour).padStart(2, '0')}</th>)}</tr></thead>
       <tbody>{heatmap.cells.map((hours, day) => <tr key={day}><th scope="row" className="pr-2 text-left font-normal text-muted">{WEEKDAYS[day]}</th>
         {hours.map(({ number, observed }, hour) => {
@@ -73,7 +74,8 @@ export function DashboardPage({ status }: { status: Status }) {
       <Section title="When it happens">
         <div className="mb-2 flex flex-wrap gap-4"><Choice label="Count" value={metric} options={METRICS} onChange={event => setMetric(event.target.value)} />
           <Choice label="Time zone" value={zone} options={ZONES} onChange={event => setZone(event.target.value)} /></div>
-        <HeatmapTable heatmap={data.heatmaps[metric]![zone]!} /></Section>
+        <TrendChart key={`${data.trends[metric]![zone]![0]?.begin} ${metric}`} name={METRICS[metric as keyof typeof METRICS]} trend={data.trends[metric]![zone]!} unknown={data.heatmaps[metric]![zone]!.unknown} /></Section>
+      <Section title="Hours of the week"><HeatmapTable heatmap={data.heatmaps[metric]![zone]!} /></Section>
       <Section title="Response times"><DataTable table={{ title: 'Response times', ...texts(data.response) }} empty="Nothing in this period." /></Section>
       <Section title="Most frequent alerts"><DataTable table={{ title: 'Most frequent alerts', ...texts(data.ranking) }} empty="Nothing in this period." /></Section></>}
   </PageLayout>

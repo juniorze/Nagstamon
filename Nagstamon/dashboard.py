@@ -36,7 +36,7 @@ from Nagstamon.priority import decide, load_rules
 from Nagstamon.reports import describe_coverage, find_acknowledged, recurrence, response, summarize
 from Nagstamon.sla import get_settings
 
-HOUR = 3600
+HOUR, DAY = 3600, 86400
 ZONES = {'local': None, 'utc': timezone.utc}
 
 # handled is acknowledged or in downtime, stage is how far the team is, customer is empty if not mapped
@@ -158,6 +158,34 @@ def make_heatmap(moments, unknown, coverage, since, until, zone):
     return {'cells': cells, 'unknown': unknown}
 
 
+# --- trend
+
+def get_begin(moment, zone, is_daily):
+    return datetime.fromtimestamp(moment, zone).strftime('%Y-%m-%d' if is_daily else '%Y-%m-%d %H:00')
+
+
+def make_trend(moments, coverage, since, until, zone):
+    """
+    number and observed part of every day of the period, or of every hour if it is one day - the oldest first, days in
+    which nothing happened or was observed too
+    """
+    is_daily = until - since > DAY
+
+    def add(begin, end, seconds, factor=1):
+        for _, part in split_hours(begin, end, zone):
+            # the middle is for sure within the hour, its begin may be rounded
+            seconds[get_begin(begin + part / 2, zone, is_daily)] += part * factor
+            begin += part
+    possible, observed = Counter(), Counter()
+    add(since, until, possible, max(len(coverage), 1))
+    for spans in coverage.values():
+        for begin, end in spans:
+            add(begin, end, observed)
+    numbers = Counter(get_begin(moment, zone, is_daily) for moment in moments)
+    return [{'begin': begin, 'number': numbers[begin], 'observed': round(observed[begin] / possible[begin], 4)}
+            for begin in possible]
+
+
 # --- history
 
 def make_overview(history, since, until, monitor, conf):
@@ -177,4 +205,6 @@ def make_overview(history, since, until, monitor, conf):
             'response': response(*arguments)[2][0],
             'ranking': recurrence(*arguments)[2][0],
             'heatmaps': {(metric, name): make_heatmap(found, numbers[metric] - len(found), coverage, since, until, zone)
-                         for metric, found in moments.items() for name, zone in ZONES.items()}}
+                         for metric, found in moments.items() for name, zone in ZONES.items()},
+            'trends': {(metric, name): make_trend(found, coverage, since, until, zone)
+                       for metric, found in moments.items() for name, zone in ZONES.items()}}

@@ -42,6 +42,12 @@ async function get(path: string) {
   if (!response.ok) throw new Error(answer.error)
   return answer
 }
+/** With the header of the page like everything else, an <img> would not send it. */
+export async function readPicture(path: string, kind: string) {
+  const response = await fetch(path, { headers: HEADERS, signal: AbortSignal.timeout(PATIENCE_SECONDS * 1000) })
+  if (!response.ok) throw new Error('no picture')
+  return new Blob([await response.arrayBuffer()], { type: kind })
+}
 const ask = (): Promise<Status> => get('/api/status')
 /** How the page looked the last time, see web_view.py. */
 export const getView = (): Promise<View> => get('/api/view')

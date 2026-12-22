@@ -38,7 +38,7 @@ from Nagstamon.auto_tickets import get_auto_tickets
 from Nagstamon.automation import get_engine
 from Nagstamon.automation_runs import describe_result, describe_run
 from Nagstamon.catalog import CatalogError, describe as describe_system, load as load_catalog
-from Nagstamon.catalog_check import describe_check
+from Nagstamon.catalog_check import describe_check, get_open_alerts
 from Nagstamon.control_room import worst
 from Nagstamon.deliveries import get_deliveries
 from Nagstamon.history import describe, format_time, get_history, HistoryError
@@ -47,13 +47,14 @@ from Nagstamon.incident_documents import make_review
 from Nagstamon.incidents import get_incidents, IncidentError
 from Nagstamon.itsm import ItsmError
 from Nagstamon.monitor_relations import get_relations
-from Nagstamon.nagvis_maps import get_state, list_maps, load_map, MapError
+from Nagstamon.nagvis_maps import get_state, list_maps, load_map, load_picture, MapError
 from Nagstamon.oncall import describe_log, find_person, get_holidays, get_oncall, plan
 from Nagstamon.priority import PRIORITIES
 from Nagstamon.report_files import to_csv, to_json, to_text
 from Nagstamon.reports import make_report, REPORTS
 from Nagstamon.runbooks import get_library, is_released
 from Nagstamon.service_tree import build
+from Nagstamon.system_map import get_relation_edges, get_states, make_map
 from Nagstamon.web_forms import MODE_NAMES
 
 SOURCE = 'dashmanage'
@@ -178,9 +179,13 @@ def show_tree(conf, servers):
             'tables': [make_table('Tree of alerts', ('Name', 'Level', 'Worst', 'Alerts', 'Note'), rows, indents=indents)]}
 
 
+def get_problems(servers):
+    return [(problem['server'], problem['host'], problem['service'], problem['status'])
+            for problem in agent_api.snapshot(servers)['problems']]
+
+
 def show_maps(conf, servers):
-    alerts = [(problem['server'], problem['host'], problem['service'], problem['status'])
-              for problem in agent_api.snapshot(servers)['problems']]
+    alerts = get_problems(servers)
     rows, details = [], []
     for name in list_maps(conf.configdir):
         try:
@@ -194,8 +199,61 @@ def show_maps(conf, servers):
         rows.append((name, len([state for state in found if state]), found.count('down'), found.count('problem')))
         details.append('\n'.join(f'{state}: {element.get("name", "")} {element.get("service") or ""}'.rstrip()
                                  for element, state in states if state not in ('', 'ok')) or 'Nothing is reported.')
-    return {'note': 'The drawing of a map and the import are in its window.',
+    return {'note': 'Maps are imported and their elements are linked in the window, which draws them too.',
             'tables': [make_table('Maps', ('Map', 'Elements', 'Down', 'Problems'), rows, details=details)]}
+
+
+def read_map(conf, servers, name):
+    """
+    an imported map with the state of every element and the alerts which make it
+    """
+    alerts = get_problems(servers)
+    try:
+        found = load_map(conf.configdir, name)
+        elements = [{**element, 'state': get_state(element, alerts, conf.configdir), 'alerts': [
+            f'{monitor}: {status}' + (f' {service}' if service and element['kind'] == 'host' else '')
+            for monitor, host, service, status in alerts if element['kind'] in ('host', 'service') and
+            host == element['name'] and (element['kind'] == 'host' or service == element.get('service'))][:MAX_SHOWN]}
+                    for element in found['elements']]
+        picture = found.get('background')
+        return {'name': name, 'alias': found.get('alias', ''), 'elements': elements,
+                'unsupported': found.get('unsupported', []), 'picture': {
+                    'kind': 'image/png' if picture['file'].endswith('.png') else 'image/jpeg',
+                    'width': picture['width'], 'height': picture['height']} if picture else None}
+    except MapError as error:
+        raise Refused(str(error)) from error
+    except (KeyError, TypeError, AttributeError) as error:
+        raise Refused(f'The map {name} can not be read.') from error
+
+
+def read_map_picture(conf, name):
+    try:
+        return load_picture(conf.configdir, name)
+    except MapError as error:
+        raise Refused(str(error)) from error
+
+
+def read_systems(conf, servers, around):
+    """
+    the systems and what they need as the window draws them, around is empty, environment:... or system:...
+    """
+    catalog = load_catalog(conf.configdir)
+    if catalog.problem:
+        raise Refused(catalog.problem)
+    choices = [('', 'All systems'),
+               *((f'environment:{name}', f'All systems of {name}')
+                 for name in sorted({system['environment'] for system in catalog.systems})),
+               *sorted(((f'system:{system["id"]}', f'Around {describe_system(system)}') for system in catalog.systems),
+                       key=lambda choice: choice[1])]
+    if around not in dict(choices):
+        raise Refused('This system is not in the catalog anymore.')
+    kind, _, name = around.partition(':')
+    found = make_map(catalog, name if kind == 'system' else '', name if kind == 'environment' else '',
+                     get_relation_edges(catalog, get_relations(conf.configdir)))
+    states = get_states(catalog, get_open_alerts(servers))
+    return {'choices': choices, 'edges': found['edges'], 'nodes': {
+        identifier: {**node, 'state': 'not in the catalog' if node['missing'] else states.get(identifier, '')}
+        for identifier, node in found['nodes'].items()}}
 
 
 def show_systems(conf, servers):
@@ -478,6 +536,12 @@ def read(conf, servers, path, query):
         return read_report(conf, query)
     if path == '/api/text':
         return {'text': read_text(conf, servers, query.get('kind', ''), query.get('id', ''))}
+    if path == '/api/map':
+        return read_map(conf, servers, query.get('name', ''))
+    if path == '/api/map/picture':
+        return read_map_picture(conf, query.get('name', ''))
+    if path == '/api/systems':
+        return read_systems(conf, servers, query.get('around', ''))
     page = PAGES.get(path.removeprefix('/api/page/'))
     return page(conf, servers) if page else None
 

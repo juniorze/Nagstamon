@@ -25,6 +25,7 @@ To see it: *Open DashManage* in Nagstamon.
 | `src/stream.ts` | reads the events of `web_events.py` and puts a change into the list; tested |
 | `src/view.ts` | what Nagstamon keeps for the next time; the allowed values are in `web_view.py` |
 | `src/route.ts` | every page with its place in the menu |
+| `src/drawing.ts`, `src/tree.ts` | where things are in a drawing, and which rows of a tree are shown; tested |
 | `src/fields.ts` | what becomes of a field of a form or of the settings; tested |
 | `src/api.ts` | questions to Nagstamon, confirmations, files; tested |
 | `src/tools.ts`, `src/components/frame.tsx` | forms, details and questions every page can open |
@@ -49,6 +50,6 @@ To see it: *Open DashManage* in Nagstamon.
 | React, Radix (dialog, menu, hint, tabs, switch, checkbox, popover), lucide-react, TanStack Virtual, TanStack Table, cmdk, React Flow, react-grid-layout | work |
 | Radix dialog and modal menu | need `src/style-singleton.ts`, otherwise the page behind them can be scrolled |
 | Radix Select and ScrollArea | write a `<style>` element, use the controls of the browser |
-| ECharts | draws, but its default tooltip uses `style` attributes; license Apache-2.0, to be decided before it is used |
+| ECharts | draws, but its default tooltip uses `style` attributes; license Apache-2.0; not needed, the chart and the drawings are own code |
 | Motion | no violation, but the test did not show the animation working; CSS transitions are enough so far |
 | class-variance-authority | license Apache-2.0, not used |

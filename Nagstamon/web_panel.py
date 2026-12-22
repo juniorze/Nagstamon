@@ -89,13 +89,14 @@ def prepare_overview(overview):
     """
     make_overview() of dashboard.py without what JSON does not know
     """
-    heatmaps = {}
-    for (metric, zone), heatmap in overview['heatmaps'].items():
-        heatmaps.setdefault(metric, {})[zone] = heatmap
+    pictures = {'heatmaps': {}, 'trends': {}}
+    for name, found in pictures.items():
+        for (metric, zone), picture in overview[name].items():
+            found.setdefault(metric, {})[zone] = picture
     tables = {name: {'headers': list(overview[name]['headers']),
                      'rows': [list(row) for row in overview[name]['rows'][:MAX_RANKING]]}
               for name in ('response', 'ranking')}
-    return {**overview, 'heatmaps': heatmaps, **tables}
+    return {**overview, **pictures, **tables}
 
 
 def digest(secret):
@@ -286,6 +287,10 @@ class WebPanel:
                     print_exc()
                     self.reply(503, {'error': 'not available now'})
                 else:
+                    if isinstance(answer, bytes):
+                        # a picture, the page knows its kind already
+                        self.reply(200, answer, 'application/octet-stream')
+                        return
                     self.reply(*((404, {'error': 'not found'}) if answer is None else (200, answer)))
 
             def change(self, path, body, length):

@@ -123,8 +123,8 @@ def get_contrast(one, other):
     return (high + 0.05) / (low + 0.05)
 
 
-@pytest.mark.parametrize('theme', ['dark', 'light'])
-def test_contrast(theme):
+@pytest.mark.parametrize('theme, wanted', [('dark', 4.5), ('light', 4.5), ('night', 4.5), ('contrast', 7)])
+def test_contrast(theme, wanted):
     """
     WCAG 2.2 AA on every surface, glass with the glow behind it as well as without
     """
@@ -135,10 +135,20 @@ def test_contrast(theme):
     bad = []
     for surface, color in surfaces.items():
         for name in ('text', 'muted', 'accent', 'critical', 'high', 'warning', 'unknown', 'information', 'ok'):
-            if get_contrast(cover(token[name]), color) < 4.5:
+            if get_contrast(cover(token[name]), color) < wanted:
                 bad.append((name, surface, round(get_contrast(cover(token[name]), color), 2)))
-        for name in ('control', 'accent'):
+        # every border is seen in high contrast, not only the ones of controls
+        for name in ('control', 'accent', *(['line'] if theme == 'contrast' else [])):
             if get_contrast(cover(token[name]), color) < 3:
                 bad.append((name, surface, round(get_contrast(cover(token[name]), color), 2)))
     assert bad == []
-    assert get_contrast(cover(token['on-accent']), cover(token['accent'])) >= 4.5
+    assert get_contrast(cover(token['on-accent']), cover(token['accent'])) >= wanted
+
+
+def test_every_theme_is_complete_and_can_be_kept():
+    from Nagstamon.web_view import CHOICES
+    themes = get_themes()
+    assert set(themes) == set(CHOICES['theme'])
+    assert len({frozenset(tokens) for tokens in themes.values()}) == 1
+    # nothing shines through in the themes for the night and for contrast
+    assert all(len(themes[name]['glass']) == 7 for name in ('night', 'contrast'))

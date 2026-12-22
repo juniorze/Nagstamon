@@ -27,6 +27,7 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 - `Host`, `Origin` e `Sec-Fetch-Site` conferidos, cabeçalho próprio exigido e sem CORS; política de conteúdo que só aceita os arquivos da página.
 - Texto de monitor é mostrado como texto, nunca como HTML. Credenciais não são enviadas à página; do endereço de um monitor só vai o nome do servidor.
 - Escrita só do que está numa lista fixa: exige sessão, `Origin` da própria página, JSON, limite por minuto e um identificador aceito uma única vez, mesmo quando a resposta foi erro.
+- A imagem de um mapa importado (`/api/map/picture`) exige sessão e cabeçalho próprio como o resto, só pode ser `background.png` ou `background.jpg` da pasta do mapa e tem tipo e tamanho conferidos a cada leitura.
 - O fluxo de mudanças (`/api/stream`) tem as mesmas conferências, acaba com a sessão, é limitado a 4 e larga quem não lê em 10 segundos. As preferências guardadas só aceitam aparência, colunas, ordem e grupo, de uma lista fixa: nenhum texto livre, busca, monitor ou segredo.
 - Comando ao monitor pede confirmação, passa pelas recusas da API local (estado incerto, resultado desconhecido) e é registrado em `agent_actions.log` como `dashmanage`.
 - Configurações e cadastros são validados pelo aplicativo, todos ou nenhum. Comandos e programas não são mostrados nem mudados pela página.

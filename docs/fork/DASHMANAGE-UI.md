@@ -171,12 +171,23 @@ O dono pediu a migração de todos os menus e itens de uma vez, antes de aprovar
 - **Novo na tela:** busca em todas as opções de *Settings*, com marca nas abas que têm algo por salvar; o que foi escolhido em *History*, *Reports* e *Settings* fica ao trocar de página.
 - **Conferido num Chromium de teste, com dados fictícios:** as 13 páginas de listas têm as mesmas linhas, avisos e botões da anterior; 376 entradas de *Settings* e 12 formulários comparados com o que o Nagstamon informa; criar, editar, excluir, cancelar, salvar, desfazer, padrões, histórico, exportação, passagem de turno, turno e incidentes; sessão perdida e aberta de novo pelo menu; larguras de 320 a 1920 px; contraste mínimo de 5,7:1 nos dois temas; nenhum controle sem nome.
 - **Falhas antigas corrigidas:** abrir um alerta em *History* esperava para sempre desde o B-170, porque o fluxo usava o mesmo endereço (agora `/api/stream`); em *Custom actions*, fechar ou manter a janela depois da ação chegava errado e não podia ser salvo.
-- **Não feito:** gráficos e mapas interativos, temas Night Shift e High Contrast e a retirada da página anterior. **Não testado:** envio real a monitor, Telegram, e-mail e chamados, e os casos da homologação acima.
+- **Não feito:** a retirada da página anterior. **Não testado:** envio real a monitor, Telegram, e-mail e chamados, e os casos da homologação acima.
+
+### Desenhos, gráfico e temas (segunda parte)
+Feitos em código próprio, com SVG e HTML. **O ECharts não foi preciso**, então a dúvida sobre a licença deixou de existir; nenhuma biblioteca entrou e a política de conteúdo é a mesma.
+
+- **Systems:** desenho do que cada sistema precisa, como na janela, com o estado dos próprios alertas. Clicar mostra só o que está em volta. Linha tracejada é só sugerida; linhas longas passam pelos vãos, para não parecerem ligar sistemas do caminho.
+- **Maps:** o mapa importado com a imagem de fundo, os estados e a navegação entre mapas com volta. Importar e ligar elementos continua na janela.
+- **Tree of alerts:** ramos abrem e fecham. Tudo começa aberto.
+- **Dashboard:** novos alertas e ACKs por dia, ou por hora nas últimas 24 horas. Período não observado aparece hachurado, nunca como zero, e o que não tem dia conhecido é dito em texto.
+- **Tabela equivalente** em todos os desenhos e no gráfico, e uso completo por teclado.
+- **Temas:** *Night shift*, com menos luz e sem transparência, e *High contrast*, com texto de 7:1 e bordas de 3:1.
+- **No servidor, só leitura:** `/api/map`, `/api/map/picture` e `/api/systems`, com as mesmas conferências das outras, e a contagem por dia em `/api/overview`. A imagem é conferida de novo a cada leitura e só sai da pasta do mapa.
+- **Medido num Chromium de teste, com dados fictícios:** contraste mínimo de 5,4:1 no *Night shift* e 11:1 no *High contrast*, em cinco páginas; nada mais largo que a tela em 320 e 720 px; nenhum erro. **Não testado:** mapas e catálogo reais da equipe.
 
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes dos gráficos do B-172 |
 | Aprovar o visual novo ou voltar à página anterior | depois do roteiro do 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |
 

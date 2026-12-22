@@ -211,6 +211,21 @@ def load_map(config_dir, name):
         raise MapError(f'The map {name} can not be read: {error}') from error
 
 
+def load_picture(config_dir, name):
+    """
+    the bytes of the background, checked again: only a picture leaves the folder of the map
+    """
+    file = (load_map(config_dir, name).get('background') or {}).get('file')
+    if file not in ('background.png', 'background.jpg'):
+        raise MapError(f'The map {name} has no picture.')
+    path = Path(config_dir) / MAPS_FOLDER / name / file
+    try:
+        check_image(path)
+        return path.read_bytes()
+    except OSError as error:
+        raise MapError(f'The picture of the map {name} can not be read.') from error
+
+
 def link_element(config_dir, name, number, host, service=''):
     """
     the user tells which host or service an element stands for - the name in the NagVis file is kept

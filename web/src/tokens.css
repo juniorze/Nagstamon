@@ -49,6 +49,54 @@
   --ok: #24603f;
 }
 
+/* for the night: less light, less color on what is no severity, nothing shines through */
+[data-theme='night'] {
+  color-scheme: dark;
+  --background: #101113;
+  --surface: #151719;
+  --raised: #1b1d20;
+  --selected: #272b30;
+  --glass: #1b1d20;
+  --glow: #10111300;
+  --edge: #26292d;
+  --line: #26292d;
+  --control: #767b81;
+  --text: #c3c7cc;
+  --muted: #8d939a;
+  --accent: #9db0c2;
+  --on-accent: #101113;
+  --critical: #ec7f76;
+  --high: #e0935f;
+  --warning: #d2b455;
+  --unknown: #ab98d8;
+  --information: #86a9c9;
+  --ok: #72a987;
+}
+
+/* text 7:1, every border 3:1 */
+[data-theme='contrast'] {
+  color-scheme: dark;
+  --background: #000000;
+  --surface: #000000;
+  --raised: #0d0d0d;
+  --selected: #17293a;
+  --glass: #000000;
+  --glow: #00000000;
+  --edge: #a8a8a8;
+  --line: #858585;
+  --control: #d0d0d0;
+  --text: #ffffff;
+  --muted: #dadada;
+  --accent: #ffdf5e;
+  --on-accent: #000000;
+  --critical: #ffb0a9;
+  --high: #ffb285;
+  --warning: #ffe066;
+  --unknown: #d0c0ff;
+  --information: #a9d3ff;
+  --ok: #94e0b0;
+}
+
 /* the heights are repeated in density.ts, the table has to know them before it draws */
 [data-density='compact'] { --row: 24px; --row-text: 13px; }
 [data-density='comfortable'] { --row: 29px; --row-text: 13px; }

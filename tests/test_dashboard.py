@@ -4,7 +4,7 @@ numbers of the dashboard, which have to be the same as in the reports
 
 from datetime import datetime, timedelta, timezone, tzinfo
 
-from Nagstamon.dashboard import Alert, count_alerts, make_heatmap, make_overview, pick, split_hours
+from Nagstamon.dashboard import Alert, count_alerts, make_heatmap, make_overview, make_trend, pick, split_hours
 from test_history import DAY, DISK, MINUTE, clock, history, observe  # noqa: F401 - fixtures
 from test_reports import CPU, HOUR, make, occurrences, Settings, summary, table
 
@@ -96,6 +96,26 @@ def test_zone_moves_the_cells():
     assert heatmap['cells'][6][21]['number'] == 1
 
 
+# --- trend
+
+def test_trend_counts_days_or_hours_and_knows_what_nobody_observed():
+    since = moment(2026, 12, 14, 12)
+    spans = {'m': [(since, since + DAY)]}
+    trend = make_trend([since + 60, since + 70, since + DAY], spans, since, since + 2 * DAY, UTC)
+    assert trend == [{'begin': '2026-12-14', 'number': 2, 'observed': 1}, {'begin': '2026-12-15', 'number': 1, 'observed': 0.5},
+                     {'begin': '2026-12-16', 'number': 0, 'observed': 0}]
+    trend = make_trend([since + HOUR], spans, since, since + DAY, UTC)
+    assert len(trend) == 24 and [entry['begin'] for entry in trend if entry['number']] == ['2026-12-14 13:00']
+
+
+def test_trend_has_every_day_once_when_the_clock_changes():
+    trend = make_trend([], {}, moment(2026, 3, 27), moment(2026, 4, 1), Summer())
+    assert [entry['begin'] for entry in trend] == [f'2026-03-{day}' for day in range(27, 32)] + ['2026-04-01']
+    trend = make_trend([], {}, moment(2026, 10, 24, 12), moment(2026, 10, 25, 12), Summer())
+    # the hour which comes twice is told once
+    assert len(trend) == len({entry['begin'] for entry in trend}) == 23
+
+
 # --- history
 
 def test_numbers_are_those_of_the_reports(history, clock):
@@ -118,6 +138,8 @@ def test_numbers_are_those_of_the_reports(history, clock):
         assert counted(new) + new['unknown'] == sum(occurrences(ranking).values()) == 3
         assert counted(acknowledged) + acknowledged['unknown'] == shift['Acknowledged'] == 3
         assert new['unknown'] == acknowledged['unknown'] == 0
+        assert sum(entry['number'] for entry in found['trends']['new', zone]) == 3
+        assert sum(entry['number'] for entry in found['trends']['acknowledged', zone]) == 3
 
 
 def test_hour_of_what_came_in_a_gap_is_unknown(history, clock):

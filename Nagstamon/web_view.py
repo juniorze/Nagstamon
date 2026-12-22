@@ -32,7 +32,7 @@ import json
 COLUMNS = ('status', 'priority', 'host', 'service', 'info', 'duration', 'responsible', 'stage', 'sla', 'tickets', 'last_check',
            'attempt', 'comment', 'monitor')
 FIXED = {'status', 'host'}
-CHOICES = {'theme': ('dark', 'light'), 'density': ('compact', 'comfortable', 'expanded'),
+CHOICES = {'theme': ('dark', 'light', 'night', 'contrast'), 'density': ('compact', 'comfortable', 'expanded'),
            'group': ('', 'host', 'monitor', 'status', 'incident')}
 
 

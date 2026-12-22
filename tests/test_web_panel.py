@@ -263,10 +263,27 @@ def test_overview_can_be_sent():
     table = {'headers': ['a'], 'rows': [(1, 'x')], 'alerts': [('m', 'h', 's')]}
     answer = prepare_overview({'coverage': '5 %', 'numbers': {'New': 1}, 'response': table,
                                'ranking': dict(table, rows=[(number,) for number in range(50)]),
-                               'heatmaps': {('new', 'local'): heatmap}, 'automation': 'none'})
+                               'heatmaps': {('new', 'local'): heatmap}, 'trends': {('new', 'local'): []}, 'automation': 'none'})
     json.dumps(answer, allow_nan=False)
-    assert answer['heatmaps']['new']['local'] == heatmap
+    assert answer['heatmaps']['new']['local'] == heatmap and answer['trends'] == {'new': {'local': []}}
     assert len(answer['ranking']['rows']) == web_panel.MAX_RANKING
+
+
+def test_picture_is_sent_as_it_is_and_only_to_the_page():
+    panel = WebPanel(lambda: {}, lambda monitor, period: {}, lambda path, query: b'\x89PNG' if path == '/api/picture' else None)
+    panel.start()
+    try:
+        cookie = f'{panel.cookie}={panel.sign_in(panel.make_link().split("=")[1])}'
+        for headers, wanted in (({'Cookie': cookie, 'X-DashManage': '1'}, 200), ({'Cookie': cookie}, 403), ({'X-DashManage': '1'}, 401)):
+            connection = http.client.HTTPConnection('127.0.0.1', panel.port, timeout=5)
+            connection.request('GET', '/api/picture', headers=headers)
+            response = connection.getresponse()
+            body = response.read()
+            connection.close()
+            assert response.status == wanted and (body == b'\x89PNG') == (wanted == 200)
+            assert response.getheader('X-Content-Type-Options') == 'nosniff'
+    finally:
+        panel.stop()
 
 
 def test_page_never_builds_html_from_data():

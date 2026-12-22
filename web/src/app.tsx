@@ -30,7 +30,7 @@ const feed = new Feed()
 // ms: nothing moves in the table right after the user did something there, but new alerts must not wait forever
 const IN_USE = 8000, MAX_HELD = 30000, NOTE_SHOWN = 12000, SAVE_AFTER = 1000
 const USUAL: Required<View> = { theme: 'dark', density: 'comfortable', reduced: false, columns: DEFAULT_COLUMNS, sorting: { column: '', down: false }, group: '' }
-const THEMES = { dark: 'Dark', light: 'Light' }
+const THEMES = { dark: 'Dark', light: 'Light', night: 'Night shift', contrast: 'High contrast' }
 const DENSITIES = { compact: 'Compact', comfortable: 'Comfortable', expanded: 'Expanded' }
 const ICONS: Record<Page, LucideIcon> = {
   alerts: Bell, dashboard: House, shift: Users, snoozed: BellOff, incidents: Layers, history: History, reports: ChartColumn, tree: ListTree, maps: MapIcon,

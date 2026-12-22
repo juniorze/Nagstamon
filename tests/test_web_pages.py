@@ -33,6 +33,7 @@ from Nagstamon.alert_marks import get_marks
 from Nagstamon.deliveries import get_deliveries
 from Nagstamon.history import get_history, stop_histories
 from Nagstamon.incidents import get_incidents
+from Nagstamon.nagvis_maps import import_map
 from Nagstamon.oncall import get_oncall
 from Nagstamon.web_pages import Refused
 
@@ -87,6 +88,63 @@ def test_every_page_can_be_sent_even_if_nothing_is_there(world):
 def test_monitors_tell_neither_user_nor_password(world):
     text = json.dumps(read(world, 'monitors'))
     assert 'nagios.example' in text and 'secret' not in text and 'someone' not in text
+
+
+def ask(world, path, **query):
+    return web_pages.read(world[0], world[1], path, query)
+
+
+def test_map_is_told_with_its_states_and_its_picture(world, tmp_path):
+    from test_nagvis_maps import CFG, png
+    source = tmp_path / 'source'
+    source.mkdir()
+    (source / 'shop.cfg').write_text(CFG + 'define host {\n host_name=db01\n x=900\n y=20\n}\n', encoding='utf-8')
+    (source / 'back.png').write_bytes(png())
+    import_map(source / 'shop.cfg', tmp_path)
+    found = ask(world, '/api/map', name='shop')
+    json.dumps(found, allow_nan=False)
+    assert found['alias'] == 'Shop' and found['picture'] == {'kind': 'image/png', 'width': 40, 'height': 30}
+    states = {element.get('name', element['kind']): element['state'] for element in found['elements']}
+    assert states['db01'] == 'down' and states['db1'] == 'ok' and states['inner'] == 'missing' and states['line'] == ''
+    assert [element['alerts'] for element in found['elements'] if element.get('name') == 'db01'] == [['nagios1: DOWN']]
+    assert found['unsupported'] == ['shape in line 32']
+    assert ask(world, '/api/map/picture', name='shop') == png()
+    # whoever changes the file later does not get anything else out of it
+    (tmp_path / 'maps' / 'shop' / 'background.png').write_text('secret', encoding='utf-8')
+    with pytest.raises(Refused):
+        ask(world, '/api/map/picture', name='shop')
+    for name in ('', 'other', '../maps/shop', '..'):
+        for path in ('/api/map', '/api/map/picture'):
+            with pytest.raises(Refused):
+                ask(world, path, name=name)
+
+
+def test_picture_is_only_the_one_of_the_map(world, tmp_path):
+    folder = tmp_path / 'maps' / 'shop'
+    folder.mkdir(parents=True)
+    from test_nagvis_maps import png
+    (tmp_path / 'secret.png').write_bytes(png())
+    (folder / 'map.json').write_text(json.dumps({'name': 'shop', 'elements': [], 'background': {'file': '../../secret.png'}}), encoding='utf-8')
+    with pytest.raises(Refused):
+        ask(world, '/api/map/picture', name='shop')
+
+
+def test_systems_are_drawn_with_the_state_of_their_own_alerts(world, monkeypatch):
+    systems = [{'id': name, 'name': name.upper(), 'environment': environment, 'match': [{'host': f'{name}*'}],
+                'depends_on': [{'system': other, 'verified': False} for other in needed]}
+               for name, environment, needed in (('shop', 'production', ['db', 'gone']), ('db', 'production', []), ('lab', 'test', []))]
+    monkeypatch.setattr(web_pages, 'load_catalog', lambda folder: catalog.Catalog(catalog.check({'schema': 1, 'systems': systems})))
+    monkeypatch.setattr(web_pages, 'get_open_alerts', lambda servers: [('nagios1', 'db01', '', 'DOWN')])
+    found = ask(world, '/api/systems')
+    json.dumps(found, allow_nan=False)
+    assert {name: node['state'] for name, node in found['nodes'].items()} == {'shop': '', 'db': 'not working', 'lab': '', 'gone': 'not in the catalog'}
+    assert [(edge['from'], edge['to'], edge['verified']) for edge in found['edges']] == [('shop', 'db', False), ('shop', 'gone', False)]
+    assert [value for value, _ in found['choices']] == ['', 'environment:production', 'environment:test', 'system:db', 'system:lab', 'system:shop']
+    assert set(ask(world, '/api/systems', around='system:db')['nodes']) == {'db', 'shop'}
+    assert set(ask(world, '/api/systems', around='environment:test')['nodes']) == {'lab'}
+    # a system which was deleted meanwhile
+    with pytest.raises(Refused):
+        ask(world, '/api/systems', around='system:other')
 
 
 def test_command_is_sent_and_logged(world):

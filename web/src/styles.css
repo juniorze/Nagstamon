@@ -46,6 +46,11 @@
   backdrop-filter: blur(22px) saturate(1.15);
 }
 
+/* what nobody observed */
+@utility hatched {
+  background-image: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 5px);
+}
+
 @utility solid {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -55,6 +60,12 @@
 [data-effects='reduced'] .glass { background: var(--raised); border-color: var(--line); backdrop-filter: none; }
 [data-effects='reduced'] .glow { background: var(--background); }
 [data-effects='reduced'] * { transition: none !important; }
+
+/* these two are solid anyway */
+[data-theme='night'] .glass, [data-theme='contrast'] .glass { backdrop-filter: none; }
+[data-theme='night'] *, [data-theme='contrast'] * { transition: none !important; }
+[data-theme='contrast'] :focus-visible { outline-width: 3px; }
+[data-theme='contrast'] :is([data-active='true'], [aria-pressed='true'], a[aria-current]) { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass { background: var(--raised); border-color: var(--line); backdrop-filter: none; }

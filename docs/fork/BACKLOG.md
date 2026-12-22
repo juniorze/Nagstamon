@@ -2559,7 +2559,7 @@ Fase 11E · P3 · L · PARCIAL
 - **Risco de regressão:** alto: são muitos formulários que gravam.
 - **Aceite:** cada página faz tudo o que a atual faz, com os mesmos testes de recusa; a antiga só sai depois da aprovação.
 - **Testes futuros:** os de `tests/test_web_*.py` em cada página trocada.
-- **Evidência:** as 20 páginas em `web/src/`, conferidas item por item com a anterior, em [DASHMANAGE-UI.md](DASHMANAGE-UI.md). Faltam gráficos e mapas interativos, temas Night Shift e High Contrast e, depois da aprovação do dono, retirar a página anterior.
+- **Evidência:** as 20 páginas em `web/src/`, conferidas item por item com a anterior, em [DASHMANAGE-UI.md](DASHMANAGE-UI.md). Desenho de sistemas e de mapas importados, árvore que abre e fecha, gráfico por dia e temas Night Shift e High Contrast feitos em 2026-12-22 (`tests/test_web_pages.py`, `tests/test_dashboard.py`, `web/test/drawing.test.ts`). Falta, depois da aprovação do dono, retirar a página anterior.
 - **Origem:** pedido do dono em 2026-12-21, fase 5; seções 10, 16 e 17 da [especificação](DASHMANAGE-UI.md)
 
 ### B-173 — Mesma visão na janela do Nagstamon

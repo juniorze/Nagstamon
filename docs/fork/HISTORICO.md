@@ -4,6 +4,8 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **Desenhos, gráfico e temas no DashManage (11E: segunda parte do B-172):** *Systems* e *Maps* desenhados na página, árvore de alertas que abre e fecha, novos alertas e ACKs por dia no *Dashboard* e os temas *Night shift* e *High contrast*. Sem biblioteca nova. Três leituras novas no servidor, sem gravação. Detalhes em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).
+  - **Validação:** suíte completa com 1982 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 46 testes da página, contraste medido nos quatro temas. Falta conferir com o catálogo e os mapas reais.
 - **Todas as páginas do DashManage no visual novo (11E: B-172), a pedido do dono:** as 20 páginas do menu, com os mesmos formulários, confirmações e recusas. *Open DashManage* abre o visual novo, e a página anterior continua em *Former look*. *Settings* ganhou busca. Corrigidos no caminho: alerta de *History* que não abria e opção da janela em *Custom actions* que não podia ser salva. Detalhes em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).
   - **Validação:** suíte completa com 1973 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 38 testes da página e conferência item por item com a página anterior. Faltam gráficos interativos, os dois temas extras e o uso real.
 - **Homologação do visual novo (11D: B-171), autorizada pelo dono, parte automática:** a página nova foi comparada com a anterior nas mesmas condições, e quatro falhas foram achadas e corrigidas: tabela sumia a 200% de ampliação, foco perdido ao fechar diálogos, marcas sem efeito no alto contraste do Windows e janela lida duas vezes a cada mudança. Relatório e roteiro do dono em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).
