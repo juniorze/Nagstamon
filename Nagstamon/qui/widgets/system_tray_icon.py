@@ -86,8 +86,14 @@ class SystemTrayIcon(QSystemTrayIcon):
         # no menu at first
         self.menu = None
 
-        # timer for singleshots for flashing
-        self.timer = QTimer()
+        # one timer for flashing, which starts again instead of adding another one - otherwise every new alert while
+        # flashing would make it faster and use up the few precise timers of Windows
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(500)
+        self.timer.timeout.connect(self.flash_again)
+        # flash() and reset() take turns
+        self.is_inverted = False
 
         # treat clicks
         self.activated.connect(self.icon_clicked)
@@ -234,6 +240,13 @@ class SystemTrayIcon(QSystemTrayIcon):
             self.setIcon(self.icons['ERROR'])
 
     @Slot()
+    def flash_again(self):
+        if self.is_inverted:
+            self.reset()
+        else:
+            self.flash()
+
+    @Slot()
     def flash(self):
         """
         send color inversion signal to labels
@@ -249,21 +262,23 @@ class SystemTrayIcon(QSystemTrayIcon):
             # use empty SVG icon to display emptiness
             if resource_files[self.icons['EMPTY'].filename]:
                 self.setIcon(self.icons['EMPTY'])
-            # fire up a singleshot to reset color soon
-            self.timer.singleShot(500, self.reset)
+            # reset color soon
+            self.is_inverted = True
+            self.timer.start()
 
     @Slot()
     def reset(self):
         """
         tell labels to set original colors
         """
+        self.is_inverted = False
         # only if currently a notification is necessary
         if statuswindow_properties.is_notifying:
             try:
                 # set curent status icon
                 self.setIcon(self.current_icon)
                 # even later call itself to invert colors as flash
-                self.timer.singleShot(500, self.flash)
+                self.timer.start()
             except:
                 print_exc(file=stdout)
         else:

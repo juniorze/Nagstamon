@@ -267,10 +267,14 @@ def load(config_dir):
 
 def save(config_dir, data):
     data = check(data)
+    path = Path(config_dir) / RULES_FILE
     try:
-        write_file(Path(config_dir) / RULES_FILE, data)
+        write_file(path, data)
     except OSError as error:
         raise TriageError(f'The rules could not be stored: {error}') from error
+    # the file might look the same: two changes within one tick of the clock may have the same size
+    with _lock:
+        _cache.pop(path, None)
     return data
 
 

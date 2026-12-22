@@ -569,7 +569,10 @@ class GenericServer:
 
     def _set_recheck(self, host, service):
         if service != '':
-            if self.hosts[host].services[service].is_passive_only():
+            # the alert may have recovered while its menu was open, the monitor still knows the service
+            known = self.hosts.get(host)
+            known = known.services.get(service) if known else None
+            if known and known.is_passive_only():
                 # Do not check passive only checks
                 return Result(result='ERROR', error='recheck is not possible for passive checks')
         try:

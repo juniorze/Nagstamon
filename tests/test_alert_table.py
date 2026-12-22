@@ -361,3 +361,57 @@ for x in (3, label.width() - 10):
     QTest.mouseClick(label, Qt.MouseButton.LeftButton, pos=QPoint(x, label.height() // 2))
 assert opened == ['https://github.com/juniorze/Nagstamon'], opened
 ''', tmp_path)
+
+
+def test_flashing_does_not_get_faster_with_every_refresh(tmp_path):
+    '''
+    the open window stops the flashing and a new alert starts it again within milliseconds
+    '''
+    run('''
+from time import monotonic
+from Nagstamon.qui.globals import statuswindow_properties
+
+def spend(seconds):
+    end = monotonic() + seconds
+    while monotonic() < end:
+        app.processEvents()
+        app.thread().msleep(5)
+
+conf.windowed, conf.icon_in_systray = False, True
+# there is no icon which could tell its position
+statuswindow_properties.icon_x = statuswindow_properties.icon_y = 300
+conf.notification = conf.notification_flashing = conf.notify_if_critical = True
+conf.notification_sound = conf.notification_desktop = conf.notification_actions = False
+fill(('a', 'disk', 'CRITICAL', 'x'))
+statuswindow_properties.is_shown = True
+bar, icons = [], []
+statuswindow.statusbar.labels_invert.connect(lambda: bar.append(1))
+icon = statuswindow.injected_systrayicon
+show_icon = icon.setIcon
+icon.setIcon = lambda new: (icons.append(new is icon.icons['EMPTY']), show_icon(new))
+shown = []
+statuswindow.showing.connect(lambda: shown.append(1))
+for _ in range(6):
+    server.events_history['x'], server.worst_status_diff = True, 'CRITICAL'
+    table.refresh()
+    spend(0.1)
+assert len(shown) == 6 and statuswindow_properties.is_notifying
+bar.clear(), icons.clear()
+spend(2.2)
+# once a second
+assert 1 <= len(bar) <= 3 and 1 <= icons.count(True) <= 3, (len(bar), icons)
+statuswindow.worker_notification.stop()
+spend(0.1)
+bar.clear(), icons.clear()
+spend(1.2)
+assert not bar and not any(icons)
+
+# looking for the mouse is not repeated by every refresh either
+looked = []
+statuswindow.hide_window_if_not_under_mouse = lambda: looked.append(1)
+for _ in range(5):
+    statuswindow.periodically_check_window_under_mouse_and_hide()
+looked.clear()
+spend(1.5)
+assert len(looked) == 1, looked
+''', tmp_path)

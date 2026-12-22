@@ -156,8 +156,14 @@ class StatusBar(QWidget):
         for state in COLORS:
             self.hbox.addWidget(self.color_labels[state])
 
-        # timer for singleshots for flashing
-        self.timer = QTimer()
+        # one timer for flashing, which starts again instead of adding another one - otherwise every new alert while
+        # flashing would make it faster and use up the few precise timers of Windows
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(500)
+        self.timer.timeout.connect(self.flash_again)
+        # flash() and reset() take turns
+        self.is_inverted = False
 
         self.adjust_size()
 
@@ -206,6 +212,13 @@ class StatusBar(QWidget):
         self.resize.emit()
 
     @Slot()
+    def flash_again(self):
+        if self.is_inverted:
+            self.reset()
+        else:
+            self.flash()
+
+    @Slot()
     def flash(self):
         """
         send color inversion signal to labels
@@ -213,8 +226,9 @@ class StatusBar(QWidget):
         # only if currently a notification is necessary
         if statuswindow_properties.is_notifying:
             self.labels_invert.emit()
-            # fire up  a singleshot to reset color soon
-            self.timer.singleShot(500, self.reset)
+            # reset color soon
+            self.is_inverted = True
+            self.timer.start()
 
     @Slot()
     def reset(self):
@@ -222,10 +236,11 @@ class StatusBar(QWidget):
         tell labels to set original colors
         """
         self.labels_reset.emit()
+        self.is_inverted = False
         # only if currently a notification is necessary
         if statuswindow_properties.is_notifying:
             # even later call itself to invert colors as flash
-            self.timer.singleShot(500, self.flash)
+            self.timer.start()
 
     @Slot()
     def adjust_size(self):

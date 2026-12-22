@@ -4,6 +4,7 @@ B-146 global triage rules: one effect per rule, predictable order, reason and en
 
 from datetime import datetime
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -144,3 +145,19 @@ def test_table_hides_and_counts_only_what_a_display_rule_takes(tmp_path, monkeyp
         assert server.triage_hidden == 1 and server.warning == 1
     finally:
         conf.servers.pop('fake', None)
+
+
+def test_saved_order_counts_even_if_the_file_looks_the_same(tmp_path):
+    """
+    two changes within one tick of the clock, the file has the same size and time then
+    """
+    path = tmp_path / triage.RULES_FILE
+
+    def save_at_once(*names):
+        triage.save(tmp_path, {'schema': SCHEMA, 'rules': [rule(name, host='^web') for name in names]})
+        os.utime(path, ns=(1, 1))
+
+    save_at_once('one', 'two')
+    assert [entry['name'] for entry in triage.load(tmp_path).rules] == ['one', 'two']
+    save_at_once('two', 'one')
+    assert [entry['name'] for entry in triage.load(tmp_path).rules] == ['two', 'one']

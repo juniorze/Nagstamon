@@ -4,6 +4,7 @@ catalog of systems: names, tags, contacts, dependencies and processes
 
 from datetime import date
 import json
+import os
 
 import pytest
 
@@ -122,3 +123,13 @@ def test_changes():
     for wrong in ({'end': '2026-01-01 09:00'}, {'start': 'x'}, {'number': ''}, {'systems': []}):
         with pytest.raises(CatalogError, match='[Cc]hange'):
             make(system('Shop'), changes=[{**change, **wrong}])
+
+
+def test_saved_change_counts_even_if_the_file_looks_the_same(tmp_path):
+    """
+    two changes within one tick of the clock, the file has the same size and time then
+    """
+    for name in ('one', 'two'):
+        save(tmp_path, {'schema': 1, 'systems': [system(name)]})
+        os.utime(tmp_path / CATALOG_FILE, ns=(1, 1))
+        assert [entry['name'] for entry in load(tmp_path).systems] == [name]

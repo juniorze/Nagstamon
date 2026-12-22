@@ -5,6 +5,7 @@ everything is answered by made-up monitors
 import json
 from datetime import datetime, timedelta
 
+from bs4 import BeautifulSoup
 import pytest
 
 from Nagstamon.agent_api import ActionError, append_action_log, run_action
@@ -351,3 +352,27 @@ def test_other_filters_still_count(night, monkeypatch):
     poll(night, 'WARNING', clock)
     monkeypatch.setattr(conf, 'filter_all_critical_services', True)
     assert not poll(night, 'CRITICAL', clock, scheduled_downtime=True).visible
+
+
+def test_recheck_of_an_alert_which_just_recovered_is_sent():
+    """
+    the menu was still open when the refresh took the alert out of the list, the monitor knows the service all the same
+    """
+    server = make_server()
+    page = BeautifulSoup('<input name="start_time" value="2026-12-12 23:30:00">', 'html.parser')
+    sent = []
+
+    def fetch_url(url, giveback='obj', cgi_data=None, **kwargs):
+        if cgi_data:
+            sent.append(dict(cgi_data))
+        return Result(result=page if cgi_data is None else CONFIRMED, status_code=200)
+
+    server.fetch_url = fetch_url
+    add_problem(server, 'Other')
+    for host in ('db01', 'gone'):
+        server.set_recheck({'host': host, 'service': 'Disk'})
+    assert [(command['host'], command['service'], command['cmd_typ']) for command in sent] == [('db01', 'Disk', '7'), ('gone', 'Disk', '7')]
+    # checks which only the monitored side sends are still left alone
+    add_problem(server, 'Passive', passiveonly=True)
+    assert 'passive' in server.set_recheck({'host': 'db01', 'service': 'Passive'}).error
+    assert len(sent) == 2

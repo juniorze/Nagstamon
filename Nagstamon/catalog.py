@@ -423,7 +423,11 @@ def save(config_dir, data):
     data = check(data)
     if load(config_dir).problem:
         raise CatalogError(f'{CATALOG_FILE} in the configuration folder is broken. Repair or remove it first.')
+    path = Path(config_dir) / CATALOG_FILE
     try:
-        write_file(Path(config_dir) / CATALOG_FILE, data)
+        write_file(path, data)
     except OSError as error:
         raise CatalogError(f'The catalog could not be stored: {error}') from error
+    # the file might look the same: two changes within one tick of the clock may have the same size
+    with _lock:
+        _catalogs.pop(path, None)

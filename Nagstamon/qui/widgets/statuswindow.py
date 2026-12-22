@@ -226,6 +226,12 @@ class StatusWindow(QWidget):
         # if status_ok is true no server_vboxes are needed
         statuswindow_properties.status_ok = True
 
+        # one timer looks for the mouse, every refresh of the open window would add another one otherwise
+        self.mouse_timer = QTimer(self)
+        self.mouse_timer.setSingleShot(True)
+        self.mouse_timer.setInterval(1000)
+        self.mouse_timer.timeout.connect(self.periodically_check_window_under_mouse_and_hide)
+
         # timer for waiting to set is_shown flag
         self.timer = QTimer(self)
 
@@ -1069,7 +1075,7 @@ class StatusWindow(QWidget):
         Periodically check if window is under mouse and hide it if not
         """
         if not self.hide_window_if_not_under_mouse():
-            self.timer.singleShot(1000, self.periodically_check_window_under_mouse_and_hide)
+            self.mouse_timer.start()
 
     def hide_window_if_not_under_mouse(self):
         """
