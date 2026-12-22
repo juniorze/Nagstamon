@@ -1,0 +1,55 @@
+/*
+ * The only place with colors. tests/test_web_next.py checks the contrast of every text on every surface, so keep one
+ * color per line, as #rrggbb or #rrggbbaa.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #14181d;
+  --surface: #1a1f26;
+  --raised: #222932;
+  --selected: #243546;
+  --glass: #222a34b3;
+  --glow: #4a709260;
+  --edge: #ffffff17;
+  --line: #2d3641;
+  --control: #74808d;
+  --text: #dce3ea;
+  --muted: #9aa6b3;
+  --accent: #86b5dc;
+  --on-accent: #10151a;
+  /* severities, never used for anything else */
+  --critical: #f2847b;
+  --high: #ee9d6b;
+  --warning: #e2c263;
+  --unknown: #b9a5e6;
+  --information: #8fb8de;
+  --ok: #7dbb95;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --background: #e6eaee;
+  --surface: #f4f6f8;
+  --raised: #fbfcfd;
+  --selected: #d5e4f1;
+  --glass: #fafcfeb3;
+  --glow: #4a709240;
+  --edge: #ffffffcc;
+  --line: #ced6de;
+  --control: #6c7884;
+  --text: #1d2731;
+  --muted: #4b5865;
+  --accent: #1f5f94;
+  --on-accent: #ffffff;
+  --critical: #a5261f;
+  --high: #8f3e0d;
+  --warning: #6a4d00;
+  --unknown: #5a449c;
+  --information: #1f5f94;
+  --ok: #24603f;
+}
+
+/* the heights are repeated in density.ts, the table has to know them before it draws */
+[data-density='compact'] { --row: 24px; --row-text: 13px; }
+[data-density='comfortable'] { --row: 29px; --row-text: 13px; }
+[data-density='expanded'] { --row: 38px; --row-text: 14px; }

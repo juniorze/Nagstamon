@@ -272,7 +272,7 @@ def test_overview_can_be_sent():
 def test_page_never_builds_html_from_data():
     folder = Path(web_panel.FOLDER)
     scripts = list(folder.glob('*.js'))
-    assert {f'/{path.name}' for path in scripts} == {path for path in web_panel.FILES if path.endswith('.js')}
+    assert {f'/{path.name}' for path in scripts} == {path for path in web_panel.FILES if path.endswith('.js') and not path.startswith('/next/')}
     for script in scripts:
         assert not re.search(r'innerHTML|outerHTML|insertAdjacentHTML|document\.write|Storage|eval\(|new Function',
                              script.read_text(encoding='utf-8')), script

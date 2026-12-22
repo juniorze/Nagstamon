@@ -101,7 +101,7 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
 | Adotar `ruff` | B-003 | decisão do dono, por ser dependência nova |
 | Proteger a branch padrão no GitHub: exigir PR e os jobs `test` e `audit` | B-033 | dono ativar no repositório |
-| Autorizar o 11A (só diagnóstico e propostas) e, depois dele, aceitar ou recusar o framework web | B-167, D48 | decisão do dono |
+| Ver a amostra do visual novo em `/next/` do DashManage e, se aprovar, autorizar o 11C | B-168 | decisão do dono |
 | Remover o laboratório local de contêineres | B-006 | fim do 2E |
 
 **Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
@@ -168,9 +168,9 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 ### Interface
 Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos temas NOC e Classic. Medições no [histórico](HISTORICO.md#2026-12-21).
 
-Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) tem HTML simples e já cobre todas as opções do menu; comandos, programas, arquivos e desenho dos mapas ainda abrem a janela.
+Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046), exceto no DashManage (D48). A central web DashManage (B-166) tem HTML simples e já cobre todas as opções do menu; comandos, programas, arquivos e desenho dos mapas ainda abrem a janela.
 
-**Visual novo (fase 11, proposto em 2026-12-21, sem autorização para executar):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Se a [D48](DECISOES.md#d48--framework-web-no-dashmanage-proposta-2026-12-21) for aceita, a regra "sem framework web" deixa de valer para o DashManage; até lá, continua valendo.
+**Visual novo (fase 11; 11A e 11B feitos em 2026-12-22, os demais sem autorização):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Com a [D48](DECISOES.md#d48--framework-web-no-dashmanage-2026-12-22) aceita, a regra "sem framework web" deixou de valer para o DashManage.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

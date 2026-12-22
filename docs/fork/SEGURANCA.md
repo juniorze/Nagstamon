@@ -59,6 +59,7 @@ Este arquivo é público: **não registre aqui detalhes exploráveis de falhas p
 
 ## Dependências e CI
 - Inventário com procedência, licença compatível com a GPL v2 e CVEs (pip-audit, OSV ou ferramenta oficial em uso).
+- Pacotes do npm (pasta `web/`): versões exatas, instalação sem executar scripts, `npm audit` e assinaturas no CI, licenças conferidas em `tests/test_web_next.py` e avisos em `licenses.txt`, junto dos arquivos gerados.
 - Versões fixadas conforme o projeto; atualizações pequenas e homologadas.
 - Varredura de segredos, SBOM e CI com permissões mínimas.
 - Não copiar bibliotecas nem trechos de outros forks sem verificar direitos, licença e autoria.

@@ -2471,7 +2471,7 @@ Fase 10C · P3 · L · PROPOSTO
 ## Fase 11A — Diagnóstico e decisão visual
 
 ### B-167 — Diagnóstico e decisão visual do DashManage
-Fase 11A · P2 · M · PROPOSTO
+Fase 11A · P2 · M · IMPLEMENTADO
 - **Problema:** o dono aprovou as funções da página, mas não o visual, e a base tecnológica ainda não foi escolhida.
 - **Comportamento esperado:** fases 0 e 1 do pedido: diagnóstico de uso e de arquitetura, capturas e medições da página atual (carga, latência, CPU, memória), conferência das divergências listadas na especificação e comparação das propostas A, B e C pela matriz de pesos do pedido.
 - **Limites:** não altera arquivos do produto; nada de React instalado; segurança, integridade, uso offline e funções atuais eliminam proposta, não somam pontos.
@@ -2481,13 +2481,13 @@ Fase 11A · P2 · M · PROPOSTO
 - **Risco de regressão:** nenhum.
 - **Aceite:** recomendação com matriz preenchida, orçamentos de desempenho, critérios de homologação e a D48 pronta para o dono aceitar ou recusar.
 - **Testes futuros:** repetir as medições nas mesmas condições na homologação.
-- **Evidência:** nenhuma ainda; as divergências já achadas por leitura do código estão na especificação.
+- **Evidência:** medições, matriz, escolha do dono e critérios de homologação na [especificação](DASHMANAGE-UI.md#resultado-do-11a-2026-12-22). Não medidos: custo do vidro na placa de vídeo, uso prolongado, leitor de tela e monitores reais.
 - **Origem:** pedido do dono em 2026-12-21, fases 0 e 1 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11B — Base do frontend e Design System
 
 ### B-168 — Base do frontend e Design System
-Fase 11B · P2 · L · PROPOSTO
+Fase 11B · P2 · L · IMPLEMENTADO
 - **Problema:** a página atual é HTML, CSS e JavaScript simples, sem componentes nem temas.
 - **Comportamento esperado:** estrutura React, TypeScript e Vite com Tailwind e shadcn/ui; tokens semânticos; temas Operational Dark e Soft Light no início; superfícies sólida, fosca e de vidro seletivo; componentes essenciais; arquivos prontos servidos pelo Nagstamon.
 - **Limites:** Node.js só para desenvolver; nada da internet; só as dependências usadas; a política de conteúdo não é afrouxada; a página atual continua sendo a padrão.
@@ -2497,7 +2497,7 @@ Fase 11B · P2 · L · PROPOSTO
 - **Risco de regressão:** médio: cadeia de dependências nova e mudança no servidor da página.
 - **Aceite:** os arquivos gerados abrem pelo servidor Python real, sem internet e sem erro de política de conteúdo; quem roda pelo código-fonte não precisa de Node.js; licenças e falhas conhecidas auditadas no CI; os arquivos gerados correspondem ao código.
 - **Testes futuros:** contraste sobre a superfície real, redução de movimento, build repetível e auditoria do npm.
-- **Evidência:** nenhuma ainda.
+- **Evidência:** `web/` (código e regras em `web/README.md`), `Nagstamon/resources/web/next/` (arquivos gerados), `FILES` em `web_panel.py`, `tests/test_web_next.py`, `web/test/` e o trabalho `web` do `fork-ci`. A amostra abre em `/next/` do DashManage, só com dados fictícios. As preferências valem só enquanto a página está aberta, até o B-170. Conferida no Chromium do aplicativo; faltam Firefox, leitor de tela e a aprovação do dono.
 - **Origem:** pedido do dono em 2026-12-21, fase 2; seções 8 a 11, 19, 20 e 22 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11C — Página piloto de Alertas

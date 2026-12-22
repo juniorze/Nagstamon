@@ -558,7 +558,7 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** decidir por estética; a matriz dá 10% à identidade visual.
 - **Cenários de teste:** medições da página atual, com dados fictícios.
 - **Resultado demonstrável:** três propostas, matriz e D48 para o dono decidir.
-- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+- **Autorização:** dada pelo dono em 2026-12-22. Concluído no mesmo dia.
 
 ### 11B — Base do frontend e Design System
 - **Objetivo:** Ter a base visual pronta, sem trocar nenhuma página.
@@ -569,7 +569,7 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** dependências vulneráveis ou incompatíveis; apagar a pasta do frontend e seguir com a página atual.
 - **Cenários de teste:** sem internet, política de conteúdo, contraste e auditoria.
 - **Resultado demonstrável:** amostra dos componentes aberta pelo Nagstamon real.
-- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+- **Autorização:** dada pelo dono em 2026-12-22, com a D48. Implementado no mesmo dia; falta o dono aprovar a amostra.
 
 ### 11C — Página piloto de Alertas
 - **Objetivo:** Triagem no visual novo, ao lado da página atual.

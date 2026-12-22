@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** PROPOSTO. Registrado em 2026-12-21; a execução não foi autorizada. Itens B-167 a B-173, pacotes 11A a 11E em [PACOTES.md](PACOTES.md) e decisão pendente D48 em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A e 11B feitos em 2026-12-22, autorizados pelo dono; 11C a 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 
@@ -41,13 +41,47 @@ Achadas por leitura do código em 2026-12-21; o 11A confirma.
 - **Piloto com dois temas,** claro e escuro, mais densidade e redução de efeitos. Night Shift e High Contrast ficam no B-172; contraste e redução de movimento valem desde o piloto.
 - **Textos da tela em inglês,** como no resto do aplicativo.
 
+## Resultado do 11A (2026-12-22)
+**Escolha do dono:** moldura da proposta C (calma, com vidro seletivo) e tabela da proposta B (densa, sólida, uma linha por alerta).
+
+Página atual, medida em 1440x900 com alertas fictícios, no Chromium do aplicativo e no servidor real:
+
+| Alertas | Dados por consulta | Resposta | Montar a tela | CPU do Nagstamon, de um núcleo |
+|---|---|---|---|---|
+| 28 | 14 KB | 8 ms | 11 ms | menos de 1% |
+| 1.002 | 480 KB | 42 ms | 62 ms | 1,3% |
+| 10.002 | 4,8 MB | 223 ms | 50 ms, só 500 linhas | 4,3% |
+
+**Diagnóstico:** velocidade não é o problema. Só 12 alertas cabem na tela; linhas críticas são todas vermelhas; o detalhe cobre a lista; só os 500 primeiros são listados; nada marca o que é novo; todas as linhas são refeitas a cada 5 segundos.
+
+**Matriz** (notas de 1 a 5, avaliação de quem implementou, sem teste com operadores):
+
+| Critério | Peso | A Evolução | B Minimalista | C Calma | C com tabela da B |
+|---|---|---|---|---|---|
+| Ergonomia | 25% | 3,5 | 4 | 4,5 | 4,5 |
+| Produtividade | 20% | 3 | 5 | 4,5 | 5 |
+| Legibilidade | 20% | 4 | 4 | 4 | 4 |
+| Desempenho | 15% | 5 | 5 | 3,5 | 4 |
+| Manutenção | 10% | 4 | 4 | 3,5 | 3,5 |
+| Identidade | 10% | 2 | 3 | 5 | 4,5 |
+| **Total** | | **3,6** | **4,3** | **4,2** | **4,3** |
+
+**Metas para a homologação (11D):**
+- pelo menos 20 alertas visíveis em 1440x900 e nenhum inacessível, até 10 mil;
+- busca e seleção em até 100 ms;
+- atualização sem mudança não refaz linhas nem tira o foco ou a seleção;
+- contraste mínimo de 4,5:1 em todas as superfícies;
+- 60 minutos aberta sem crescimento contínuo de memória;
+- CPU do Nagstamon igual ou menor que a da tabela acima.
+
+O teste das bibliotecas com a política de conteúdo está em [web/README.md](../../web/README.md).
+
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Autorizar o 11A | antes de começar |
-| Aceitar a D48 (framework web) | fim do 11A |
-| Autorizar mudança no servidor para tempo real e preferências (B-170) | fim do 11A |
-| Guardar os arquivos gerados no repositório | fim do 11A |
+| Autorizar o 11C | depois de aprovar a amostra |
+| Autorizar mudança no servidor para tempo real e preferências (B-170) | recomendado depois do piloto |
+| Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes do B-172 |
 | Playwright como dependência de teste | 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |
 

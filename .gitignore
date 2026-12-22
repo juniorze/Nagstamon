@@ -51,3 +51,6 @@ cookies.db-*
 .env
 .env.*
 !.env.example
+
+# Packages to build the page of DashManage, see web/README.md
+/web/node_modules/

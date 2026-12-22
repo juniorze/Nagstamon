@@ -35,6 +35,31 @@ jobs:
       # -rs lists the skipped tests with their reasons
       - run: python -m pytest -q -rs tests
 
+  web:
+    # the same system as on the developer's machine, the built files are compared byte by byte
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: '26'
+      # nothing of the packages runs while they are installed
+      - run: npm ci --ignore-scripts --no-fund
+      # any known vulnerability fails the job, tools for building included
+      - run: npm audit
+      - run: npm audit signatures
+      - run: npm run check
+      - run: npm run build
+      # the files in the repository have to be the ones which the source gives
+      - run: git add -A ../Nagstamon/resources/web/next
+      - run: git diff --cached --exit-code --stat
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -306,10 +306,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
-## D48 — Framework web no DashManage: PROPOSTA (2026-12-21)
-- **Situação:** proposta, **não aceita**. Até o dono decidir, valem a D47 e o B-046 (sem framework web).
+## D48 — Framework web no DashManage (2026-12-22)
+- **Situação:** aceita pelo dono em 2026-12-22, com teste de cada biblioteca antes de adotar. Substitui, só no DashManage, a regra "sem framework web" da D47 e do B-046.
 - **Contexto:** o dono aprovou as funções do DashManage, mas não o visual, e pediu uma interface operacional para plantões de 8 a 12 horas ([especificação](DASHMANAGE-UI.md)). A D47 escolheu HTML, CSS e JavaScript simples, sem dependência.
-- **Decisão proposta:** React, TypeScript, Vite, Tailwind e shadcn/ui, compilados em arquivos locais e servidos pelo servidor atual.
+- **Decisão:** React, TypeScript, Vite e Tailwind, com componentes próprios no modelo do shadcn/ui sobre o Radix, compilados em arquivos locais e servidos pelo servidor atual. Os arquivos gerados ficam no repositório.
+- **Visual escolhido:** moldura calma com vidro seletivo (proposta C) e tabela densa e sólida (proposta B).
+- **Escolhas de implementação** (revisáveis pelo dono): nada com licença Apache 2.0, que não combina com a GPL v2; por isso o `class-variance-authority` ficou fora, e o ECharts precisa de decisão antes do uso. Lista suspensa e rolagem são as do navegador, porque as do Radix violam a política de conteúdo. O bloqueio de rolagem dos diálogos foi reescrito para respeitá-la.
 - **Alternativas:** evoluir a página atual sem framework; Svelte ou Vue, com menos componentes prontos; Electron ou Tauri, que só trocam a moldura.
 - **Benefícios:** componentes e temas reaproveitados; tabelas grandes, gráficos e mapas interativos sem escrever tudo do zero.
 - **Impactos:** Node.js para desenvolver e no CI; dependências do npm para atualizar e auditar; arquivos gerados guardados no repositório, para quem roda pelo código-fonte sem Node.js.

@@ -2,6 +2,13 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-22
+
+- **Base do visual novo do DashManage (11B: B-168), com a D48 aceita pelo dono:** pasta `web/` com React, TypeScript, Vite e Tailwind; temas claro e escuro, três densidades e menos efeitos; tabela que só desenha as linhas visíveis; diálogo, menu, estados e indicadores. Uma amostra com dados fictícios abre em `/next/`. Nenhuma página atual mudou, e usar o Nagstamon não exige Node.js.
+  - **Segurança:** política de conteúdo igual; só quatro arquivos novos na lista fixa do servidor; bibliotecas testadas com a política real antes de adotar; licenças, procedência e contraste conferidos por teste; o CI audita o npm e recusa arquivo gerado que não corresponda ao código.
+  - **Validação:** suíte completa com 1927 aprovados e 1 pulado (sem os 2 casos de tempo da bateria). Na primeira execução, uma das oito partes travou em `test_ended_session_is_renewed`, do Zabbix, que este pacote não toca; repetida, passou, e a trava não voltou em cinco execuções. A causa não foi achada. Amostra conferida no navegador pelo servidor real, sem violação da política: 10 mil alertas, teclado, foco do diálogo, texto malicioso, tema claro e tela estreita. Trabalho do CI simulado numa cópia limpa, com arquivos idênticos. Sem Firefox, leitor de tela nem monitor real.
+- **Diagnóstico e escolha visual (11A: B-167), autorizados pelo dono:** página atual medida com até 10 mil alertas, três propostas navegáveis e matriz. O dono escolheu a moldura calma com vidro seletivo e a tabela densa. Nada do produto mudou.
+
 ## 2026-12-21
 
 - **Visual novo do DashManage no roadmap, a pedido do dono:** pedido analisado contra o código e registrado como fase 11 (B-167 a B-173), com a D48 como proposta. Só documentação; nada implementado nem autorizado.

@@ -1,0 +1,38 @@
+# The new look of DashManage
+
+Source of the page below `/next/` of DashManage. For now it is only a sample of the components with made-up data; the current
+page is in `Nagstamon/resources/web/`.
+
+**Using Nagstamon does not need Node.js.** The built files are in the repository, in `Nagstamon/resources/web/next/`.
+Node.js 24 or later is only needed to change them:
+
+```
+cd web
+npm ci --ignore-scripts
+npm run check
+npm run build
+```
+
+Commit the built files together with the source, CI fails if they do not match.
+
+To see the sample: *Open DashManage* in Nagstamon, then add `next/` after the port in the address (`http://127.0.0.1:PORT/next/`).
+
+## Rules
+- The content security policy in `Nagstamon/web_panel.py` stays as it is. It refuses `<style>` elements, `style` attributes in
+  HTML, `data:` images, own fonts and everything from the internet. Styles set by scripts (`style={{...}}` in React) are fine.
+- Colors only in `src/tokens.css`. Severities have their own colors and shapes, which are never used for anything else.
+- `glass` is only for the frame of the page. Tables, logs and forms are `solid`.
+- Texts of monitors are shown as text, never as HTML.
+- Only licenses which fit to the GPL version 2, see `LICENSES` in `tests/test_web_next.py`. Apache-2.0 does not.
+- A new file in the build needs an entry in `FILES` of `Nagstamon/web_panel.py`, there is no access to the whole folder.
+
+## Packages tested with the policy (2026-12-22)
+
+| Package | Result |
+|---|---|
+| React, Radix (dialog, menu, hint, tabs, switch, checkbox, popover), lucide-react, TanStack Virtual, TanStack Table, cmdk, React Flow, react-grid-layout | work |
+| Radix dialog and modal menu | need `src/style-singleton.ts`, otherwise the page behind them can be scrolled |
+| Radix Select and ScrollArea | write a `<style>` element, use the controls of the browser |
+| ECharts | draws, but its default tooltip uses `style` attributes; license Apache-2.0, to be decided before it is used |
+| Motion | no violation, but the test did not show the animation working; CSS transitions are enough so far |
+| class-variance-authority | license Apache-2.0, not used |

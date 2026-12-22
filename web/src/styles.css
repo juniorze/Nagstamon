@@ -1,0 +1,63 @@
+@import 'tailwindcss' source('.');
+@import './tokens.css';
+
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-critical: var(--critical);
+  --color-high: var(--high);
+  --color-warning: var(--warning);
+  --color-unknown: var(--unknown);
+  --color-information: var(--information);
+  --color-ok: var(--ok);
+  --font-sans: 'Segoe UI', system-ui, sans-serif;
+  --font-mono: Consolas, ui-monospace, monospace;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { background: var(--background); color: var(--text); font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:not(:disabled), select, summary { cursor: pointer; }
+}
+
+/* still, and only behind the frame, never behind alerts */
+@utility glow {
+  background: radial-gradient(60% 55% at 12% 0, var(--glow), transparent), radial-gradient(50% 60% at 96% 100%, var(--glow), transparent),
+    var(--background);
+}
+
+/* for the frame of the page: menu, bar at the top, panel at the side, dialogs. Never for tables, logs and forms. */
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  backdrop-filter: blur(22px) saturate(1.15);
+}
+
+@utility solid {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* fewer effects: chosen in the page or by the settings of the operating system */
+[data-effects='reduced'] .glass { background: var(--raised); border-color: var(--line); backdrop-filter: none; }
+[data-effects='reduced'] .glow { background: var(--background); }
+[data-effects='reduced'] * { transition: none !important; }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--raised); border-color: var(--line); backdrop-filter: none; }
+  .glow { background: var(--background); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

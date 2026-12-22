@@ -51,7 +51,10 @@ from Nagstamon.shift_panel import FILTERS, get_rank
 
 FOLDER = Path(__file__).resolve().parent / 'resources' / 'web'
 FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), **{f'/{name}': (name, 'text/javascript') for name in
-                                                               ('app.js', 'actions.js', 'forms.js', 'pages.js')}}
+                                                               ('app.js', 'actions.js', 'forms.js', 'pages.js')},
+         # the new look, built from the folder web/, for now only a sample without real data
+         '/next/': ('next/index.html', 'text/html'), '/next/app.js': ('next/app.js', 'text/javascript'),
+         '/next/app.css': ('next/app.css', 'text/css'), '/next/licenses.txt': ('next/licenses.txt', 'text/plain')}
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; " \
          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 KEY_SECONDS = 60

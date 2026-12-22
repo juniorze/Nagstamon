@@ -206,6 +206,8 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 - Passwords, keys and tokens can be replaced or removed, but the page never shows them. If you change an address, enter its password or token again.
 - **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
 
+A new look of the page is being prepared. To see a sample with made-up alerts, open DashManage and add `next/` after the port in the address (`http://127.0.0.1:PORT/next/`). The page itself has not changed.
+
 The menu itself is short now: the other windows are under **Windows** and the web pages of the monitors under **Monitors**. The dashboard and the shift panel windows are opened in DashManage under **More**.
 
 The page works on this computer only and while Nagstamon is open. The link works once and for one minute, so its copy does not open the page in another browser; choose the menu entry again there or after a new start of Nagstamon.

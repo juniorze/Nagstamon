@@ -45,7 +45,7 @@ Para toda implementação futura:
 | Requisitos e critérios de aceite por item | `docs/fork/BACKLOG.md` |
 | Cobertura dos IDs de origem e referências de estudo | `docs/fork/RASTREABILIDADE.md` |
 | O que cada conector lê, escreve e exige | `docs/fork/CONECTORES.md` |
-| Visual novo do DashManage, proposto | `docs/fork/DASHMANAGE-UI.md` |
+| Visual novo do DashManage (11A e 11B feitos) | `docs/fork/DASHMANAGE-UI.md`; código e regras em `web/README.md` |
 | Como funciona cada sistema de chamados | `docs/fork/ITSM-CATALOGO.md` |
 | Resultado de referência dos testes | `docs/fork/BASELINE.md` |
 | Decisões | `docs/fork/DECISOES.md` |
