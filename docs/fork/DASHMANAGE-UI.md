@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** 11A e 11B feitos em 2026-12-22, autorizados pelo dono; 11C a 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A, 11B e a página piloto do 11C (B-169) feitos em 2026-12-22, autorizados pelo dono; B-170, 11D e 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 
@@ -76,11 +76,19 @@ Página atual, medida em 1440x900 com alertas fictícios, no Chromium do aplicat
 
 O teste das bibliotecas com a política de conteúdo está em [web/README.md](../../web/README.md).
 
+## Resultado do piloto (B-169, 2026-12-22)
+**Escolhas de quem implementou, para o dono confirmar no uso:**
+- **Lista parada durante o uso:** por 8 segundos depois de mexer na tabela, e no máximo 30, nada muda de lugar. O alerta que acabou fica riscado como *Over*; os totais e o aviso de novidades continuam ao vivo.
+- **Novidade:** *New* e *Worse* marcam só o que chegou ou piorou com a página aberta, até o operador olhar. A primeira resposta de um monitor não conta.
+- **Ações:** as nove de hoje, sempre com confirmação e com os alvos listados. Um alerta que acabou antes do envio fica de fora, com aviso.
+- **Bibliotecas:** só o `cmdk` (MIT) entrou. A ordenação e os grupos couberam em código próprio, sem TanStack Table.
+
+Medido no Chromium do aplicativo, com 10.002 alertas fictícios, em 1440x900: 681 elementos na página, 22 alertas visíveis, busca de 11 a 68 ms, ordenar e agrupar em até 30 ms, nenhuma tarefa acima de 50 ms em 20 segundos de consultas. O Nagstamon usou 13% de um núcleo numa medição única de 20 segundos, feita durante os testes; os 4,3% da tabela acima vieram de outra ferramenta, então os números não se comparam. O 11D mede as duas páginas do mesmo jeito.
+
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Autorizar o 11C | depois de aprovar a amostra |
-| Autorizar mudança no servidor para tempo real e preferências (B-170) | recomendado depois do piloto |
+| Autorizar mudança no servidor para tempo real e preferências (B-170) | depois de o dono usar o piloto |
 | Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes do B-172 |
 | Playwright como dependência de teste | 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |

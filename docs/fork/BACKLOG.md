@@ -2497,13 +2497,13 @@ Fase 11B · P2 · L · IMPLEMENTADO
 - **Risco de regressão:** médio: cadeia de dependências nova e mudança no servidor da página.
 - **Aceite:** os arquivos gerados abrem pelo servidor Python real, sem internet e sem erro de política de conteúdo; quem roda pelo código-fonte não precisa de Node.js; licenças e falhas conhecidas auditadas no CI; os arquivos gerados correspondem ao código.
 - **Testes futuros:** contraste sobre a superfície real, redução de movimento, build repetível e auditoria do npm.
-- **Evidência:** `web/` (código e regras em `web/README.md`), `Nagstamon/resources/web/next/` (arquivos gerados), `FILES` em `web_panel.py`, `tests/test_web_next.py`, `web/test/` e o trabalho `web` do `fork-ci`. A amostra abre em `/next/` do DashManage, só com dados fictícios. As preferências valem só enquanto a página está aberta, até o B-170. Conferida no Chromium do aplicativo; faltam Firefox, leitor de tela e a aprovação do dono.
+- **Evidência:** `web/` (código e regras em `web/README.md`), `Nagstamon/resources/web/next/` (arquivos gerados), `FILES` em `web_panel.py`, `tests/test_web_next.py`, `web/test/` e o trabalho `web` do `fork-ci`. A amostra com dados fictícios deu lugar à página do B-169. As preferências valem só enquanto a página está aberta, até o B-170. Conferida no Chromium do aplicativo; faltam Firefox, leitor de tela e a aprovação do dono.
 - **Origem:** pedido do dono em 2026-12-21, fase 2; seções 8 a 11, 19, 20 e 22 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11C — Página piloto de Alertas
 
 ### B-169 — Página piloto de Alertas
-Fase 11C · P2 · L · PROPOSTO
+Fase 11C · P2 · L · IMPLEMENTADO
 - **Problema:** a lista atual é uma tabela longa, e o detalhe abre por cima dela.
 - **Comportamento esperado:** resumo, filtros, tabela com agrupamento, colunas e densidade ajustáveis, painel ao lado com o detalhe, busca por comando com alternativa por clique, teclado e estado da comunicação e de cada fonte.
 - **Limites:** só a página de Alertas; as mesmas ações, confirmações e recusas de hoje; nenhum estado, métrica ou relação inventados; a página atual continua disponível para comparar e voltar.
@@ -2513,7 +2513,7 @@ Fase 11C · P2 · L · PROPOSTO
 - **Risco de regressão:** alto: é a tela por onde se age no monitor.
 - **Aceite:** tudo o que a página de Alertas atual faz continua possível; severidade identificável sem cor; dado velho ou fonte fora do ar nunca parece normal; 10 mil alertas fictícios utilizáveis por teclado.
 - **Testes futuros:** 100, 1.000 e 10.000 registros, rajadas, filtro e seleção durante a atualização, texto malicioso, zoom e leitor de tela.
-- **Evidência:** nenhuma ainda.
+- **Evidência:** `web/src/app.tsx`, `model.ts`, `feed.ts`, `commands.ts` e `components/`; testes em `web/test/` e `tests/test_web_next.py`. Abre em *Alerts, new look* no DashManage, com link de volta. Conferida no Chromium do aplicativo, pelo servidor real, com 42 e 10.002 alertas fictícios: teclado, seleção, filtros, grupos, pausa, mudança durante o uso, ação enviada e recusada, texto malicioso, tema claro, tela estreita e queda do Nagstamon. Faltam leitor de tela, zoom, Firefox, 60 minutos aberta e uso com monitor real (B-171). Largura de coluna não é ajustável; quais colunas aparecem, sim.
 - **Origem:** pedido do dono em 2026-12-21, fase 3; seções 5 a 7, 12 a 14, 18, 20 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ### B-170 — Atualização em tempo real e preferências do DashManage

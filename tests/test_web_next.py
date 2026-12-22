@@ -38,6 +38,23 @@ def test_source_is_safe():
         assert not re.search(r'dangerouslySetInnerHTML|innerHTML|Storage|eval\(|new Function|https?://', path.read_text(encoding='utf-8')), path
 
 
+def test_both_pages_lead_to_each_other():
+    assert '<a href="next/">' in (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')
+    source = (SOURCE / 'src' / 'app.tsx').read_text(encoding='utf-8')
+    assert 'href="/#alerts"' in source
+    # every page of the other look can be reached, a new one there must not be forgotten here
+    known = set(re.findall(r'<a href="#([a-z]+)"', (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')))
+    assert known and known <= set(re.findall(r"\['([a-z]+)', '", source))
+
+
+def test_commands_are_the_ones_of_the_other_page():
+    old = (web_panel.FOLDER / 'actions.js').read_text(encoding='utf-8')
+    new = (SOURCE / 'src' / 'commands.ts').read_text(encoding='utf-8')
+    entry = r"^  (\w+): \['([^']+)', '([^']+)'\],"
+    # what they are called and what the user is told before, without the entries of the menu
+    assert re.findall(entry, new, re.M) == re.findall(entry, old, re.M) and len(re.findall(entry, new, re.M)) == 9
+
+
 def test_size():
     assert (BUILT / 'app.js').stat().st_size < 450_000
     assert (BUILT / 'app.css').stat().st_size < 60_000
@@ -51,7 +68,7 @@ def test_licenses():
     assert all(more['resolved'].startswith('https://registry.npmjs.org/') and more['integrity']
                for path, more in packages.items() if path and not more.get('inBundle'))
     notices = (BUILT / 'licenses.txt').read_text(encoding='utf-8')
-    for name in ('react', 'react-dom', 'lucide-react', '@tanstack/react-virtual', 'tailwindcss'):
+    for name in ('react', 'react-dom', 'lucide-react', '@tanstack/react-virtual', 'cmdk', 'tailwindcss'):
         assert re.search(rf'^{re.escape(name)} \d', notices, re.M), name
 
 

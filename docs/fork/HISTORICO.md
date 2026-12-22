@@ -4,6 +4,10 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **Página piloto de Alertas no visual novo (11C: B-169), pedida pelo dono:** *Alerts, new look* no DashManage abre resumo, filtros, tabela com ordem, grupos e colunas à escolha, detalhe ao lado, seleção de vários, busca por Ctrl+K, pausa e estado da conexão e de cada monitor. A página anterior continua sendo a padrão. O servidor não mudou: mesma sessão, mesmas rotas e mesmas recusas.
+  - **Falha achada na validação e corrigida antes do commit:** a barra de seleção aparecia acima da tabela e empurrava as linhas, e o clique seguinte podia cair em outro alerta. Agora fica embaixo.
+  - **Texto corrigido na página anterior:** *Take over* dizia que a etapa vira "In progress"; o nome dela é "Working on it".
+  - **Validação:** suíte completa com 1933 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 16 testes da página e nenhuma vulnerabilidade conhecida no npm. Conferida no navegador pelo servidor real, com 42 e 10.002 alertas fictícios. Sem monitor real, leitor de tela, zoom, Firefox nem teste prolongado.
 - **Três correções, autorizadas pelo dono:**
   - **Piscar de alerta novo:** com a janela aberta, cada consulta com novidade somava mais um ciclo de piscar, até acabar o limite do Windows (16 temporizadores precisos por programa), com avisos `Failed to create a precise timer` no terminal. Agora a barra de status, o ícone da bandeja e a verificação do mouse têm um temporizador cada, que recomeça. O defeito vinha do Nagstamon original.
   - **Recheck de alerta que acabou de sair da lista:** falhava com `KeyError` e não era enviado. Agora é enviado, porque o monitor ainda conhece o serviço.

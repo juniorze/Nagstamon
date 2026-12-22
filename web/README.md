@@ -1,7 +1,7 @@
 # The new look of DashManage
 
-Source of the page below `/next/` of DashManage. For now it is only a sample of the components with made-up data; the current
-page is in `Nagstamon/resources/web/`.
+Source of the page below `/next/` of DashManage. For now it is only the page of the alerts, all others are in
+`Nagstamon/resources/web/`.
 
 **Using Nagstamon does not need Node.js.** The built files are in the repository, in `Nagstamon/resources/web/next/`.
 Node.js 24 or later is only needed to change them:
@@ -15,13 +15,22 @@ npm run build
 
 Commit the built files together with the source, CI fails if they do not match.
 
-To see the sample: *Open DashManage* in Nagstamon, then add `next/` after the port in the address (`http://127.0.0.1:PORT/next/`).
+To see it: *Open DashManage* in Nagstamon, then *Alerts, new look*.
+
+| File | What it does |
+|---|---|
+| `src/model.ts` | everything made of the alerts: search, order, groups, news; no React, tested |
+| `src/commands.ts` | what may be sent, one after the other and never twice; tested |
+| `src/feed.ts` | asks Nagstamon every 5 seconds while the page is visible |
+| `src/app.tsx` | the page and its state |
+| `src/components/` | table, details, dialogs, search |
 
 ## Rules
 - The content security policy in `Nagstamon/web_panel.py` stays as it is. It refuses `<style>` elements, `style` attributes in
   HTML, `data:` images, own fonts and everything from the internet. Styles set by scripts (`style={{...}}` in React) are fine.
 - Colors only in `src/tokens.css`. Severities have their own colors and shapes, which are never used for anything else.
 - `glass` is only for the frame of the page. Tables, logs and forms are `solid`.
+- Nothing may appear above the table by a click there: the lines would move away from the mouse.
 - Texts of monitors are shown as text, never as HTML.
 - Only licenses which fit to the GPL version 2, see `LICENSES` in `tests/test_web_next.py`. Apache-2.0 does not.
 - A new file in the build needs an entry in `FILES` of `Nagstamon/web_panel.py`, there is no access to the whole folder.

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CircleAlert, CircleCheck, Inbox, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, Inbox, LoaderCircle, TriangleAlert } from 'lucide-react'
 import { getSeverity, type Severity } from '../severity.ts'
 import { cn } from './ui.tsx'
 
@@ -26,11 +26,13 @@ export function StatusBadge({ status, handled = false }: { status: string, handl
   const severity = getSeverity(status)
   return <span className={cn('inline-flex min-w-0 items-center gap-1.5 text-[12.5px]', TEXT[severity], !handled && 'font-semibold')}>
     <SeverityMark severity={severity} /><span className="truncate">{status}</span>
+    {handled && <Check size={13} role="img" aria-label="handled" className="shrink-0" />}
   </span>
 }
 
-export type Connection = 'live' | 'reconnecting' | 'disconnected' | 'paused'
+export type Connection = 'loading' | 'live' | 'reconnecting' | 'disconnected' | 'paused'
 const CONNECTIONS: Record<Connection, [string, string]> = {
+  loading: ['Connecting', 'border-2 border-muted'],
   live: ['Live', 'bg-ok'],
   reconnecting: ['Reconnecting', 'border-2 border-warning'],
   disconnected: ['Disconnected', 'border-2 border-critical'],
@@ -38,7 +40,7 @@ const CONNECTIONS: Record<Connection, [string, string]> = {
 }
 
 /** Between the page and Nagstamon only. It tells nothing about the monitors. */
-export function ConnectionStatus({ state, detail }: { state: Connection, detail: string }) {
+export function ConnectionStatus({ state, detail }: { state: Connection, detail: ReactNode }) {
   const [text, dot] = CONNECTIONS[state]
   return <span className="inline-flex items-center gap-2 whitespace-nowrap">
     <span aria-hidden className={cn('size-2.5 rounded-full', dot)} />{text}<span className="text-muted">{detail}</span>

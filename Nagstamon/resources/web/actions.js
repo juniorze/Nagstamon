@@ -7,7 +7,7 @@ const COMMANDS = {
   recheck: ['Recheck', 'The monitor checks it again as soon as possible.'],
 };
 const NOTES = {
-  take: ['Take over', 'You get responsible and the stage gets "In progress". Only this Nagstamon knows it.'],
+  take: ['Take over', 'You get responsible and the stage gets "Working on it". Only this Nagstamon knows it.'],
   responsible: ['Responsible', 'Without a name nobody is responsible anymore. Only this Nagstamon knows it.'],
   stage: ['Stage', 'Only this Nagstamon knows it, nothing is sent to the monitor.'],
   snooze: ['Snooze', 'Hidden for a while, only in this Nagstamon. You are not notified about it meanwhile, critical ones too.'],

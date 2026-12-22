@@ -206,7 +206,11 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 - Passwords, keys and tokens can be replaced or removed, but the page never shows them. If you change an address, enter its password or token again.
 - **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
 
-A new look of the page is being prepared. To see a sample with made-up alerts, open DashManage and add `next/` after the port in the address (`http://127.0.0.1:PORT/next/`). The page itself has not changed.
+**Alerts, new look** in the menu of the page opens the alerts in a new design, a pilot beside the page you know. It has the same alerts and the same actions; **Former look** leads back.
+- **List and details** are side by side. Click a column to sort, choose states, a monitor or a group, and which columns are shown under **View**, together with theme, density and fewer effects. These choices are kept until the page is closed.
+- **Nothing moves while you use the list**, for up to 30 seconds. An alert which ended meanwhile is shown as *Over*. **Pause view** stops the list until you resume it and tells what is waiting.
+- **New** and **Worse** mark what came or got worse while the page was open, until you select it.
+- **Keyboard:** arrows, Page Up/Down, Home and End move, Space selects, Shift+Space selects a range, Ctrl+A selects all listed ones, Enter goes to the details and Ctrl+K searches alerts, pages and settings.
 
 The menu itself is short now: the other windows are under **Windows** and the web pages of the monitors under **Monitors**. The dashboard and the shift panel windows are opened in DashManage under **More**.
 

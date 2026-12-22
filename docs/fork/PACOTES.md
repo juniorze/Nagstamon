@@ -569,7 +569,7 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** dependências vulneráveis ou incompatíveis; apagar a pasta do frontend e seguir com a página atual.
 - **Cenários de teste:** sem internet, política de conteúdo, contraste e auditoria.
 - **Resultado demonstrável:** amostra dos componentes aberta pelo Nagstamon real.
-- **Autorização:** dada pelo dono em 2026-12-22, com a D48. Implementado no mesmo dia; falta o dono aprovar a amostra.
+- **Autorização:** dada pelo dono em 2026-12-22, com a D48. Implementado no mesmo dia.
 
 ### 11C — Página piloto de Alertas
 - **Objetivo:** Triagem no visual novo, ao lado da página atual.
@@ -580,7 +580,7 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** ação no alerta errado durante a atualização; voltar à página atual.
 - **Cenários de teste:** 10 mil alertas, rajadas, queda de conexão, teclado e texto malicioso.
 - **Resultado demonstrável:** as duas páginas abertas com os mesmos alertas.
-- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+- **Autorização:** B-169 pedido pelo dono em 2026-12-22 e implementado no mesmo dia. O B-170 continua sem autorização, porque muda o servidor.
 
 ### 11D — Homologação do visual novo
 - **Objetivo:** Provar que o visual novo serve ao plantão.

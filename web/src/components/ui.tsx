@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { Dialog as Base, DropdownMenu, Tooltip } from 'radix-ui'
-import { X } from 'lucide-react'
+import { DropdownMenu, Popover, Tooltip } from 'radix-ui'
 
 export function cn(...names: (string | false | undefined)[]) {
   return names.filter(Boolean).join(' ')
@@ -57,25 +56,17 @@ export function Menu({ trigger, items }: { trigger: ReactNode, items: { text: st
   </DropdownMenu.Root>
 }
 
-type DialogProps = { trigger: ReactNode, title: string, description: string, children?: ReactNode, confirm: string, onConfirm: () => void }
+/** Not modal, the list behind it stays readable. */
+export function Panel({ trigger, title, children }: { trigger: ReactNode, title: string, children: ReactNode }) {
+  return <Popover.Root>
+    <Popover.Trigger asChild>{trigger}</Popover.Trigger>
+    <Popover.Portal>
+      <Popover.Content align="end" sideOffset={6} collisionPadding={10} aria-label={title}
+        className="z-30 max-h-[80vh] w-72 overflow-auto rounded-xl border border-line bg-raised p-4 text-text">{children}</Popover.Content>
+    </Popover.Portal>
+  </Popover.Root>
+}
 
-export function ActionDialog({ trigger, title, description, children, confirm, onConfirm }: DialogProps) {
-  return <Base.Root>
-    <Base.Trigger asChild>{trigger}</Base.Trigger>
-    <Base.Portal>
-      <Base.Overlay className="fixed inset-0 z-40 bg-background/70" />
-      <Base.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(28rem,92vw)] -translate-1/2 overflow-auto rounded-xl border
-        border-line bg-raised p-5">
-        <Base.Title className="pr-10 text-[17px] font-semibold">{title}</Base.Title>
-        <Base.Description className="mt-1 text-muted">{description}</Base.Description>
-        {children}
-        <div className="mt-5 flex justify-end gap-2">
-          <Base.Close asChild><Button>Cancel</Button></Base.Close>
-          <Base.Close asChild><Button look="primary" onClick={onConfirm}>{confirm}</Button></Base.Close>
-        </div>
-        {/* the last one, so the dialog begins with its first field */}
-        <Base.Close asChild><Button look="quiet" aria-label="Close" className="absolute top-4 right-4 px-1.5"><X size={16} aria-hidden /></Button></Base.Close>
-      </Base.Content>
-    </Base.Portal>
-  </Base.Root>
+export function Check({ children, ...more }: ComponentProps<'input'>) {
+  return <label className="flex items-center gap-2"><input type="checkbox" {...more} className="size-4 accent-accent" />{children}</label>
 }
