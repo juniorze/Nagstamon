@@ -56,7 +56,7 @@ class RulesError(Exception):
 def parse(text, is_yaml):
     try:
         data = yaml.safe_load(text) if is_yaml else json.loads(text or '{}')
-    except (ValueError, yaml.YAMLError if YAML_AVAILABLE else ValueError) as error:
+    except (ValueError, yaml.YAMLError if YAML_AVAILABLE else ValueError) as error:  # noqa: B030 - both are classes
         raise RulesError(f'The file of the rules can not be read: {error}') from error
     data = {} if data is None else data
     if not isinstance(data, dict) or not isinstance(data.get('rules') or [], list) or \

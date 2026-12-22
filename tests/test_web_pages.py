@@ -176,10 +176,10 @@ def test_marks_only_for_known_alerts(world):
     assert marks.get_stage(*alert) == 'waiting' and marks.get_responsible(*alert)
     do(world, do='responsible', alerts=[alert], value='')
     assert not marks.get_responsible(*alert)
-    for alerts in (None, [], [alert] * 201, [['nagios1', 'web02']], [['nagios1', 'gone', '']], [['x', 'web02', '']],
+    for wrong in (None, [], [alert] * 201, [['nagios1', 'web02']], [['nagios1', 'gone', '']], [['x', 'web02', '']],
                    [[1, 2, 3]]):
         with pytest.raises(Refused):
-            do(world, do='take', alerts=alerts)
+            do(world, do='take', alerts=wrong)
     with pytest.raises(Refused):
         do(world, do='stage', alerts=[alert], value='nonsense')
     # nothing of this is told to the monitor

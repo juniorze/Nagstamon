@@ -27,7 +27,6 @@ from pathlib import Path
 import random
 import re
 import socket
-import threading
 import time
 
 import pytest

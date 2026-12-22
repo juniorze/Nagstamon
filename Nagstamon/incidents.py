@@ -534,7 +534,7 @@ class Incidents:
         # the first alert of the incident
         first = min(incident['members'], key=lambda member: member['started'])
         if len(incident['members']) > 1 and first['service'] == '' and first['status'] in DOWN_STATES:
-            add(f'{first["host"]} went down first', 'possible', [f'its alert is the oldest of the incident'],
+            add(f'{first["host"]} went down first', 'possible', ['its alert is the oldest of the incident'],
                 ['the first alert seen need not be the cause'])
         # what was found before
         for entry in self.find_similar(identifier, catalog, 3):

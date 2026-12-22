@@ -31,7 +31,7 @@ def alert(identifier='1', status='CRITICAL', **others):
     return {'id': identifier, 'host': 'h1', 'service': 'Backup', 'status': status, 'message': 'failed', **others}
 
 
-def message(*alerts, number=[0], **others):
+def message(*alerts, number=[0], **others):  # noqa: B006 - counts the messages
     number[0] += 1
     return {'schema': 1, 'id': f'm{number[0]}', 'source': 'backup', 'alerts': list(alerts), **others}
 

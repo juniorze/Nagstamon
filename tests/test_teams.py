@@ -26,7 +26,6 @@ import json
 import pytest
 
 from Nagstamon.deliveries import DeliveryError
-from Nagstamon import teams
 from Nagstamon.teams import find_problem, make_card, TeamsSender, MAX_BYTES
 
 URL = 'https://prod-1.westeurope.logic.azure.com:443/workflows/abc/triggers/manual/paths/invoke?sig=SECRET'

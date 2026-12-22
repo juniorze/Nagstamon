@@ -21,7 +21,6 @@
 start and end the services which run beside the collection, with or without a window
 """
 
-import threading
 
 from Nagstamon.log_sanitizer import print_exc
 

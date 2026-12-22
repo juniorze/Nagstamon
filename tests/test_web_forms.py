@@ -24,7 +24,6 @@ Forms of DashManage: what comes back is checked like in the windows, and a wrong
 import json
 
 import pytest
-from test_history import alerts
 from test_web_pages import do, read, world  # noqa: F401
 
 from Nagstamon import catalog, triage, web_forms, web_pages

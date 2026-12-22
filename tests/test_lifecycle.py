@@ -14,10 +14,9 @@ from pathlib import Path
 import pytest
 
 from Nagstamon import agent_api, automation
-from Nagstamon.helpers import quit_process
 from Nagstamon.objects import Result
 from test_agent_api import DEFAULTS
-from test_source_state import engine, make_server, poll
+from test_source_state import engine, make_server, poll  # noqa: F401 - fixture
 
 ROOT = str(Path(__file__).parent.parent)
 

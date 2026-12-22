@@ -21,7 +21,6 @@
 B-152 control room: what the wall shows, never "all fine" with old data, rotation stops for a new critical
 """
 
-from types import SimpleNamespace
 
 from Nagstamon.control_room import is_critical, make_views, Rotation, summarize
 

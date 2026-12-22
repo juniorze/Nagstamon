@@ -62,6 +62,7 @@ Para toda implementação futura:
 ## Comandos (a partir desta pasta, com o venv em `..\.venv`)
 ```powershell
 ..\.venv\Scripts\python.exe -m pytest -q tests
+..\.venv\Scripts\ruff.exe check .    # instalar: pip install ruff==0.17.8
 ..\.venv\Scripts\python.exe nagstamon.py C:\Users\<usuario>\.nagstamon-teste
 ```
 - O fork roda só pelo código-fonte. Os scripts de build e instalador foram removidos; a compilação é o último passo (decisão D23).

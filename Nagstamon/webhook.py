@@ -63,7 +63,7 @@ def find_problem(url):
     """
     try:
         parts = urlsplit(url)
-        parts.port
+        parts.port  # noqa: B018 - reading it raises ValueError when the port is not valid
     except ValueError:
         return 'The address of the webhook is not valid.'
     if parts.scheme not in ('http', 'https') or not parts.hostname or any(char.isspace() for char in url):

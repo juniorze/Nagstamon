@@ -489,7 +489,7 @@ Fase 2E · P1 · M · IMPLEMENTADO
 ## Fase 3A — Testes, CI e cadeia de suprimentos
 
 ### B-003 — CI executar os testes do fork
-Fase 3A · P1 · M · PARCIAL
+Fase 3A · P1 · M · IMPLEMENTADO
 - **Problema:** o workflow usa `unittest`, que não coleta testes no estilo `pytest`. Ele também publica imagens no registro do projeto oficial, o que pode falhar no fork.
 - **Comportamento esperado:** o CI do fork roda a mesma suíte usada localmente, com permissões mínimas.
 - **Limites:** fora do escopo: publicar pacotes ou releases.
@@ -499,7 +499,7 @@ Fase 3A · P1 · M · PARCIAL
 - **Risco de regressão:** baixo; não altera o aplicativo.
 - **Aceite:** a contagem de testes do CI confere com a local, descontados os pulos documentados por plataforma.
 - **Testes futuros:** execução do workflow em branch.
-- **Evidência:** `fork-ci.yml`. Primeira execução em 2026-12-16 (commit `0c1c3bcd`): auditoria aprovada; testes com 986 aprovados, 1 pulado e 1 falha, um teste que pesquisava o histórico antes de o disco terminar. O teste foi corrigido, e a execução seguinte (commit `f0038261`) passou inteira, com a mesma contagem local: 1056 aprovados e 1 pulado. Falta decidir sobre o `ruff`.
+- **Evidência:** `fork-ci.yml`. Primeira execução em 2026-12-16 (commit `0c1c3bcd`): auditoria aprovada; testes com 986 aprovados, 1 pulado e 1 falha, um teste que pesquisava o histórico antes de o disco terminar. O teste foi corrigido, e a execução seguinte (commit `f0038261`) passou inteira, com a mesma contagem local: 1056 aprovados e 1 pulado. `ruff` adotado em 2026-12-22, por decisão do dono: `ruff.toml` e o trabalho `lint` do CI.
 - **Complemento do catálogo:** inclui lint existente, `pip check`, varredura de CVEs e revisão das actions, com fixtures determinísticas. Falha crítica derruba o pipeline; pulos são documentados; testes não mudam para esconder erro.
 - **Origem:** T16
 
@@ -2589,7 +2589,7 @@ Fase BR-A · P2 · L · BLOQUEADO
 - **Risco de regressão:** nenhum, pois não altera o aplicativo.
 - **Aceite:** parecer especializado registrado, domínios e namespaces verificados, e decisão do dono em [DECISOES.md](DECISOES.md).
 - **Testes futuros:** não se aplica.
-- **Evidência:** decisão [D12](DECISOES.md).
+- **Evidência:** decisão [D12](DECISOES.md). Em 2026-12-22, a pedido do dono: verificação técnica de domínios e namespaces e [roteiro para o especialista](MARCA.md#roteiro-da-liberação-b-014). Faltam a pesquisa em bases oficiais, o parecer e a decisão.
 - **Complemento do catálogo:** este item cobre só a liberação: INPI, USPTO, EUIPO, WIPO e TMview, classes 9 e 42, variantes, domínios por RDAP e namespaces, com avaliação especializada. Sem registro ou compra nesta etapa. A migração técnica passou para B-129, e a comunicação, para B-130.
 - **Origem:** BR02
 
@@ -2606,7 +2606,7 @@ Fase BR-B · P2 · M · BLOQUEADO
 - **Risco de regressão:** baixo.
 - **Aceite:** contraste conferido e aprovação do dono.
 - **Testes futuros:** revisão de acessibilidade.
-- **Evidência:** proposta em [MARCA.md](MARCA.md#identidade-visual-futura-proposta).
+- **Evidência:** [diretrizes propostas](MARCA.md#diretrizes-visuais-e-verbais-b-128-proposta), com contraste calculado, em 2026-12-22. Falta a aprovação do dono; adoção bloqueada até o B-014.
 - **Origem:** BR03
 
 ### B-129 — Migração técnica do nome
@@ -2620,7 +2620,7 @@ Fase BR-B · P2 · L · BLOQUEADO
 - **Risco de regressão:** alto; perda de perfil e senhas.
 - **Aceite:** perfil antigo abre na versão nova e volta à anterior.
 - **Testes futuros:** atualização e retorno com perfil descartável.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** [inventário e plano](MARCA.md#plano-de-migração-do-nome-b-129-só-plano) escritos em 2026-12-22. Nenhum nome foi trocado; a execução depende do B-014 e do B-030.
 - **Auditoria de cobertura:** plano em BR-B; execução só em BR-C, após parecer e autorização.
 - **Origem:** BR04
 
@@ -2637,7 +2637,7 @@ Fase BR-C · P2 · M · BLOQUEADO
 - **Risco de regressão:** médio; links quebrados.
 - **Aceite:** redirecionamentos e atualização validados antes.
 - **Testes futuros:** lista de links e canais conferida.
-- **Evidência:** nenhuma implementação localizada na inspeção por leitura.
+- **Evidência:** [plano](MARCA.md#plano-do-repositório-e-da-comunicação-b-130-só-plano) escrito em 2026-12-22. Nada foi renomeado nem anunciado.
 - **Origem:** BR05
 
 ## Transversal

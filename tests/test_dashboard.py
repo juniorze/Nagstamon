@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 
 from Nagstamon.dashboard import Alert, count_alerts, make_heatmap, make_overview, make_trend, pick, split_hours
 from test_history import DAY, DISK, MINUTE, clock, history, observe  # noqa: F401 - fixtures
-from test_reports import CPU, HOUR, make, occurrences, Settings, summary, table
+from test_reports import CPU, HOUR, make, occurrences, Settings, summary
 
 UTC = timezone.utc
 

@@ -99,7 +99,7 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Ações clicadas na janela, com Zabbix | B-006 | teste manual do dono |
 | Dynatrace, GLPI, Rundeck, AWX, Jira e Teams reais | B-012, B-092, B-114, B-072, B-075 | ambiente de teste |
 | Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
-| Adotar `ruff` | B-003 | decisão do dono, por ser dependência nova |
+| Contratar a pesquisa e o parecer da marca, com o [roteiro](MARCA.md#roteiro-da-liberação-b-014), e aprovar as diretrizes visuais | B-014, B-128 | dono e especialista |
 | Proteger a branch padrão no GitHub: exigir PR e os jobs `test` e `audit` | B-033 | dono ativar no repositório |
 | Fazer o roteiro da homologação em [DASHMANAGE-UI.md](DASHMANAGE-UI.md) e dizer o que ajustar | B-171 | uso real do dono |
 | Remover o laboratório local de contêineres | B-006 | fim do 2E |

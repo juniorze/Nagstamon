@@ -22,13 +22,10 @@ B-153 demonstration: a throwaway profile with synthetic data, nothing leaves the
 """
 
 import configparser
-import os
-import socket
 import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 
 from Nagstamon import demo
 

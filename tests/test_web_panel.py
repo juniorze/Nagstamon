@@ -24,7 +24,6 @@ DashManage, the page in the browser: who gets in, what is told and what may be c
 import http.client
 import json
 import os
-from pathlib import Path
 import re
 
 import pytest

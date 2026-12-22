@@ -1,0 +1,33 @@
+# Finds defects, not style: ruff check .
+# Files inherited from upstream are not reformatted, so its changes can still be merged.
+required-version = "==0.17.8"
+extend-exclude = ["Nagstamon/thirdparty"]
+
+[lint]
+# syntax errors, pyflakes (names which do not exist, unused ones) and likely bugs
+select = ["E9", "F", "B"]
+# unused loop variable, cause of a raised exception and zip() without strict: no defects by themselves
+ignore = ["B007", "B904", "B905"]
+
+[lint.per-file-ignores]
+# they import names for the other modules
+"Nagstamon/qui/__init__.py" = ["F401"]
+"Nagstamon/qui/dialogs/__init__.py" = ["F401"]
+"Nagstamon/qui/qt.py" = ["F401"]
+"Nagstamon/servers/__init__.py" = ["F401"]
+# inherited from upstream and harmless
+"nagstamon.py" = ["F401", "F841"]
+"Nagstamon/config.py" = ["F401", "F841"]
+"Nagstamon/qui/constants.py" = ["F401"]
+"Nagstamon/qui/globals.py" = ["F401"]
+"Nagstamon/qui/dialogs/acknowledge.py" = ["B006"]
+"Nagstamon/qui/dialogs/action.py" = ["F401"]
+"Nagstamon/qui/dialogs/authentication.py" = ["F401"]
+"Nagstamon/qui/dialogs/dialog.py" = ["F401"]
+"Nagstamon/qui/dialogs/downtime.py" = ["B006"]
+"Nagstamon/qui/widgets/draggables.py" = ["F401"]
+"Nagstamon/servers/Generic.py" = ["F401", "F811"]
+"Nagstamon/servers/Zabbix.py" = ["F401"]
+"Nagstamon/servers/ZabbixProblemBased.py" = ["B006"]
+# a fixture taken from another test file has the name of the argument which uses it
+"tests/*" = ["F811"]

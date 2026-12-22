@@ -25,7 +25,6 @@ from Nagstamon.catalog import Catalog, CatalogError, check, CRITICALITIES, descr
 from Nagstamon.catalog_check import describe_check, get_open_alerts
 from Nagstamon.config import conf
 from Nagstamon.health import write_file
-from Nagstamon.history import format_time
 from Nagstamon.qui.dialogs.dialog import Dialog
 from Nagstamon.qui.qt import (QComboBox,
                               QFileDialog,

@@ -306,6 +306,12 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D49 — `ruff` para achar defeitos (2026-12-22)
+- **Contexto:** o B-003 previa lint, e o `ruff` esperava a decisão do dono por ser dependência nova.
+- **Decisão:** adotado, só como ferramenta de desenvolvimento e do CI; não vai no aplicativo. Licença MIT, versão fixa.
+- **Escolha de implementação** (revisável pelo dono): só regras que apontam defeito (sintaxe, `F` e `B`). Estilo e formatação ficam de fora, e os arquivos herdados do oficial têm exceções no `ruff.toml` em vez de mudanças, para continuar recebendo atualizações sem conflito.
+- **Consequência:** `ruff.toml` e o trabalho `lint` no `fork-ci`.
+
 ## D48 — Framework web no DashManage (2026-12-22)
 - **Situação:** aceita pelo dono em 2026-12-22, com teste de cada biblioteca antes de adotar. Substitui, só no DashManage, a regra "sem framework web" da D47 e do B-046.
 - **Contexto:** o dono aprovou as funções do DashManage, mas não o visual, e pediu uma interface operacional para plantões de 8 a 12 horas ([especificação](DASHMANAGE-UI.md)). A D47 escolheu HTML, CSS e JavaScript simples, sem dependência.

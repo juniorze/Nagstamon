@@ -15,7 +15,7 @@ import pytest
 from Nagstamon import agent_api, health
 from Nagstamon.objects import GenericHost, GenericService, Result
 from test_agent_api import DEFAULTS
-from test_source_state import engine, make_server, poll
+from test_source_state import engine, make_server, poll  # noqa: F401 - fixture
 
 ROOT = str(Path(__file__).parent.parent)
 ACK = {'action': 'acknowledge', 'server': 'fake', 'host': 'db01', 'service': 'Disk'}

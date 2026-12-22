@@ -4,6 +4,9 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **`ruff` adotado (B-003):** aponta defeitos no código a cada envio, em um trabalho novo do CI. Nenhum defeito foi achado no aplicativo; saíram importações sem uso em arquivos do fork e um teste deixou de reaproveitar o nome de uma importação.
+  - **Validação:** suíte completa com 1980 aprovados e 1 pulado (sem os 2 casos de tempo da bateria).
+- **Marca (B-014, B-128 a B-130), só documentos:** roteiro para o especialista, diretrizes visuais e verbais, inventário e plano de migração e plano de comunicação em [MARCA.md](MARCA.md). Nada foi renomeado, registrado nem publicado com o nome novo; a adoção segue bloqueada até o parecer.
 - **Página anterior do DashManage retirada, por decisão do dono:** fica só o visual novo, no endereço principal. Saíram os seis arquivos antigos e os links entre as duas. Os testes que comparavam as páginas agora conferem a página com o servidor. Última versão com a anterior: commit `0c90e9fc`.
   - **Validação:** suíte completa com 1980 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 46 testes da página e as funções repetidas no navegador com dados fictícios.
 - **Desenhos, gráfico e temas no DashManage (11E: segunda parte do B-172):** *Systems* e *Maps* desenhados na página, árvore de alertas que abre e fecha, novos alertas e ACKs por dia no *Dashboard* e os temas *Night shift* e *High contrast*. Sem biblioteca nova. Três leituras novas no servidor, sem gravação. Detalhes em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).

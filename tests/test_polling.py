@@ -2,7 +2,6 @@
 a monitor which is broken, slow or answers strange things must neither block itself forever nor any other one
 """
 import http.server
-import json
 import os
 import subprocess
 import sys
@@ -16,7 +15,7 @@ from Nagstamon import http_session
 from Nagstamon.config import conf
 from Nagstamon.objects import Result
 from Nagstamon.servers import Generic
-from test_source_state import EMPTY_TABLE, TYPES, assert_alert_is_kept, engine, make_server, poll, valid_empty
+from test_source_state import EMPTY_TABLE, TYPES, assert_alert_is_kept, engine, make_server, poll, valid_empty  # noqa: F401 - fixture
 
 REFUSED = Result(result='ERROR', error='requests.exceptions.ConnectionError: refused', status_code=-1)
 

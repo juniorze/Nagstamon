@@ -32,7 +32,7 @@ Cada pacote é a menor unidade que o dono pode autorizar. **Autorizados até 202
 | `..\.venv\Scripts\python.exe -m pytest -q tests` | comando oficial do fork |
 | `..\.venv\Scripts\python.exe -m pip check` | disponível com o pip |
 | `pylint` | há `.pylintrc`; uso atual A VERIFICAR |
-| `ruff` | não configurado no projeto; adoção depende de decisão em 3A |
+| `..\.venv\Scripts\ruff.exe check .` | regras em `ruff.toml`; obrigatório no CI (decisão D49) |
 | `pip-audit` | só no CI (decisão D22) |
 | smoke no Windows e revisão visual | manual, em perfil descartável |
 
