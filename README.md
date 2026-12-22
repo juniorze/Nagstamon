@@ -121,6 +121,7 @@ Existing profiles can be reused. Entries for connectors that are unavailable in 
 - Optional webhook with every change of an alert as signed JSON. Messages which could not be delivered are tried again, also after a restart.
 - Optional reminders of alerts nobody acknowledged, and grouping of bursts.
 - Responsible for an alert and shift handover with next steps, kept on this computer.
+- The GMUD or deploy which was going on when an alert began, and the hypotheses already ruled out, kept in its history and shown when it comes back.
 - Optional catalog of systems with owners, contacts, dependencies, tags and changes, and incidents which put alerts of several monitors together.
 - Checklists, reviews and approved messages for incidents, kept on this computer.
 - A map of systems and what they depend on, and new versions of services in the timeline.

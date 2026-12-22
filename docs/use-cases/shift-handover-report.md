@@ -6,7 +6,7 @@
 1. Keep Nagstamon open during the shift. The history is on by default.
 2. Choose **Windows → Reports...**, then **Shift report**, the monitor and the period of your shift.
 3. Look at **observed**: it tells how much of the period Nagstamon was watching.
-4. Choose **Hand over...**. Enter who hands over and who takes over, and double-click **Next step** and **Due** where there is something to tell.
+4. Choose **Hand over...**. Every open alert is listed with the GMUD or deploy it began with and the hypotheses which were ruled out. Enter who hands over and who takes over, and double-click **Next step** and **Due** where there is something to tell.
 5. Choose **Save and export...** and give the file to the next shift.
 
 The report alone can also be copied into an e-mail or a chat with **Copy**.

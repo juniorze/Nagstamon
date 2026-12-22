@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 173 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 e o B-166 (interfaces pedidas pelo dono, 2026-12-21), além de B-167 a B-173 ([visual novo do DashManage](DASHMANAGE-UI.md), 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 175 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 e o B-166 (interfaces pedidas pelo dono, 2026-12-21), além de B-167 a B-173 ([visual novo do DashManage](DASHMANAGE-UI.md), 2026-12-21) e do B-174 e B-175 (comentário no LinkedIn, 2026-12-22). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -2141,6 +2141,34 @@ Fase 8C · P2 · M · IMPLEMENTADO
 - **Testes futuros:** modelos com campos ausentes e sensíveis.
 - **Evidência:** aba *Message*: três públicos, prévia e bloqueio de nome de host, IP, endereço, senha e campo ausente. Copia ou envia ao Telegram só depois da aprovação, com registro em `agent_actions.log`.
 - **Origem:** B38 · Estudo: RM09, RM11
+
+### B-174 — Origem do alerta no histórico (GMUD ou deploy)
+Fase 8C · P1 · M · IMPLEMENTADO
+- **Problema:** quando um alerta volta, "o que mudou logo antes?" depende da memória.
+- **Comportamento esperado:** ao começar, o alerta guarda no próprio histórico a GMUD, a mudança do catálogo ou o deploy em curso ou terminado até 2 horas antes, como *From GMUD* ou *From deploy*.
+- **Limites:** é coincidência no tempo, e o texto diz isso (*same time, no proof*); só o que está no catálogo, nas regras de GMUD ou foi informado por deploy; alertas anteriores a este recurso não são completados.
+- **UX mínima:** linha do tempo, detalhes na página, histórico pesquisável pelo número da GMUD e coluna na passagem de turno.
+- **Valor:** resposta imediata na recorrência, mesmo depois de a mudança ser apagada.
+- **Dependências:** B-057, B-095, B-096.
+- **Risco de regressão:** médio: roda a cada coleta; uma falha aqui não interrompe o histórico.
+- **Aceite:** a origem fica gravada uma vez por ocorrência e aparece quando o alerta volta.
+- **Testes futuros:** GMUD, catálogo e deploys reais.
+- **Evidência:** `Nagstamon/alert_evidence.py`, evento `change` em `history.py`, sem mudar o banco; `tests/test_alert_evidence.py` e `tests/test_alert_evidence_window.py`. A regra de GMUD não tem início, então só vale para alerta que começou até 2 horas antes de ser visto.
+- **Origem:** comentário recebido pelo dono no LinkedIn, 2026-12-22
+
+### B-175 — Hipóteses descartadas por alerta
+Fase 8C · P1 · S · IMPLEMENTADO
+- **Problema:** o turno seguinte repete testes já feitos.
+- **Comportamento esperado:** registrar a hipótese descartada e, se quiser, como foi descartada, com autor e hora.
+- **Limites:** só neste computador; só para alerta aberto e com o histórico ligado; não é apagada nem editada.
+- **UX mínima:** *Ruled out...* no menu do alerta, no painel de detalhes e na página.
+- **Valor:** menos retrabalho na troca de turno e na recorrência.
+- **Dependências:** B-057, B-102.
+- **Risco de regressão:** baixo.
+- **Aceite:** aparece na linha do tempo, na passagem de turno e de novo quando o alerta volta.
+- **Testes futuros:** uso em turno real.
+- **Evidência:** ação `ruled_out` em `history.py`, `qui/dialogs/ruled_out.py` e `POST /api/do`; senhas e tokens no texto são mascarados como no resto do histórico; os mesmos testes do B-174 e `tests/test_web_pages.py`.
+- **Origem:** comentário recebido pelo dono no LinkedIn, 2026-12-22
 
 ## Fase 8D — Plantão e escalonamento
 

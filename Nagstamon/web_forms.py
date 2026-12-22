@@ -720,7 +720,8 @@ def find_open_alerts(conf, identifier):
 
 def read_handover(conf, identifier):
     found = find_open_alerts(conf, identifier)
-    shown = ('priority', 'monitor', 'host', 'service', 'status', 'responsible', 'last_action', 'next_step', 'due')
+    shown = ('priority', 'monitor', 'host', 'service', 'status', 'responsible', 'last_action', 'origin', 'ruled_out',
+             'next_step', 'due')
     entry = rows('items', 'Open alerts', found['items'], [(key, title) for key, title in COLUMNS if key in shown], closed=True)
     for column in entry['columns']:
         column['fixed'] = column['name'] not in ('next_step', 'due')

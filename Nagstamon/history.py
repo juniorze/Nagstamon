@@ -71,6 +71,8 @@ TOO_SLOW = 'The history can not be written fast enough.'
 INCIDENT = ('id', 'monitor', 'site', 'host', 'service', 'native', 'status', 'worst', 'message', 'remembered',
             'revisions', 'updated', 'acknowledged', 'downtime', 'started', 'ended')
 EVENT = ('incident', 'kind', 'observed', 'not_before', 'source_time', 'status', 'previous', 'text', 'author', 'outcome')
+# both tables have a status
+EVENT_COLUMNS = ', '.join(f'events.{name}' for name in EVENT)
 # of the first version
 TABLES = ('events', 'incidents', 'monitors')
 
@@ -128,9 +130,13 @@ CASE_EVENTS = f"(kind IN {CASE_KINDS} OR kind = 'action' AND previous = 'priorit
 
 ACTIONS = {'acknowledge': 'Acknowledge', 'downtime': 'Downtime', 'recheck': 'Recheck', 'snooze': 'Snooze',
            'snooze_end': 'End of snooze', 'priority': 'Priority', 'responsible': 'Responsible', 'stage': 'Stage',
-           'submit': 'Submit check result', 'ticket': 'Ticket', 'ticket_state': 'Ticket changed'}
+           'submit': 'Submit check result', 'ticket': 'Ticket', 'ticket_state': 'Ticket changed',
+           'ruled_out': 'Ruled out'}
 # told by the ticket system, nothing the team did about the alert
 DONE = "kind = 'action' AND previous != 'ticket_state'"
+# what helps when the alert comes back
+EVIDENCE = "(kind = 'change' OR kind = 'action' AND previous = 'ruled_out')"
+MAX_EVIDENCE = 20
 
 
 class HistoryError(Exception):
@@ -362,9 +368,10 @@ class History:
 
     # --- collecting
 
-    def observe(self, monitor, hosts, observed=None):
+    def observe(self, monitor, hosts, observed=None, explain=None):
         """
         compare a successful collection with the one before, returns the keys of alerts with a changed message
+        explain gets (monitor, host, service), begin and observation of a new alert and tells where it may come from
         """
         items = collect_alerts(hosts)
         with self.lock:
@@ -387,11 +394,33 @@ class History:
                 # the clock was wrong before
                 last = None
             still_open, changed, events, revised = compare(monitor, known, items, now, last)
+            if explain:
+                events = self.explain(events, still_open, explain)
             self.states[monitor] = now, still_open
             self.follow(events)
             self.mark(items, still_open, now)
             self.put({'monitor': (monitor, now), 'incidents': changed, 'events': events})
             return revised
+
+    @staticmethod
+    def explain(events, still_open, explain):
+        """
+        what was going on when an alert began belongs right after its begin
+        """
+        incidents, result = {incident['id']: incident for incident in still_open.values()}, []
+        for event in events:
+            result.append(event)
+            if event['kind'] in ('opened', 'replaced'):
+                incident, now = incidents[event['incident']], event['observed']
+                started = now if event['source_time'] is None else event['source_time']
+                try:
+                    texts = explain((incident['monitor'], incident['host'], incident['service']), started, now)
+                except Exception:
+                    # the history itself is more important
+                    print_exc(file=sys.stdout)
+                    texts = ()
+                result.extend(make_event(incident, 'change', now, text=shorten(text)) for text in texts)
+        return result
 
     def forget_states(self):
         """
@@ -639,6 +668,26 @@ class History:
         return [dict(zip(EVENT, row)) for row in
                 self.read(f'SELECT {", ".join(EVENT)} FROM events WHERE incident = ? ORDER BY number', (identifier,))]
 
+    def evidence(self, monitor, host, service):
+        """
+        where an alert may come from and what was ruled out, now and the times before, the newest first:
+        [(event, whether it belongs to the open incident)]
+        """
+        return [(dict(zip(EVENT, row)), row[-1] is None) for row in self.read(
+            f'SELECT {EVENT_COLUMNS}, ended FROM events JOIN incidents ON id = incident WHERE monitor = ? AND '
+            f'host = ? AND service = ? AND {EVIDENCE} ORDER BY number DESC LIMIT {MAX_EVIDENCE}',
+            (monitor, host, service))]
+
+    def open_evidence(self, until):
+        """
+        the same for all incidents which were open: {incident: [event]}, the oldest first
+        """
+        found = {}
+        for row in self.read(f'SELECT {EVENT_COLUMNS} FROM events JOIN incidents ON id = incident WHERE {EVIDENCE} '
+                             'AND observed <= ? AND (ended IS NULL OR ended > ?) ORDER BY number', (until, until)):
+            found.setdefault(row[0], []).append(dict(zip(EVENT, row)))
+        return found
+
     def coverage(self, since, until, monitor=''):
         """
         when the monitors were observed within this time: {monitor: [(begin, end)]}
@@ -774,6 +823,8 @@ def describe(event):
     one entry of the timeline - what was not observed is told and not guessed
     """
     kind = event['kind']
+    if kind == 'change':
+        return f'{format_time(event["observed"])}  {" ".join(event["text"].split())}'
     if kind == 'action':
         text = ACTIONS.get(event['previous'], event['previous'])
         if event['author']:

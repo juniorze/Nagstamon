@@ -105,6 +105,17 @@ Choose **Windows → History...** in the main menu, or **History** in the menu o
 
 The history is the file `alert_history.sqlite3` in the configuration folder and never leaves your computer. Passwords and tokens found in messages are masked, but host names and messages are stored as they are, so treat copies accordingly. It does not work if the configuration folder is on a network drive.
 
+### Where an alert comes from, and what it is not
+
+When an alert begins, Nagstamon looks for a GMUD, a change of the catalog of systems or a deploy which was going on or ended up to two hours before. It writes *From GMUD: ...* or *From deploy: ...* into the history of the alert, where it stays even if the change is deleted later. Both only fit in time, so they are a hint and **no proof**.
+
+- Changes and deploys need the system of the alert in **Windows → Systems...**. The GMUDs of the settings count for alerts which fit to their monitor and keywords.
+- Search the history for the number of a GMUD to see every alert which began with it.
+
+Choose **Ruled out...** in the menu of an alert, or on the page of DashManage, to tell which hypothesis is wrong and how you found out. It can not be changed afterwards, and passwords and tokens in it are masked.
+
+When the alert comes back, the timeline of the details begins with **When it was there before**: the origin and the ruled out hypotheses of the earlier times. Only this computer knows them, and only while the history keeps the earlier alerts.
+
 ## Reports
 
 Choose **Windows → Reports...** in the main menu, then the report, the monitor and the period.
@@ -120,9 +131,9 @@ Nagstamon only knows what it has seen while it was running. Every report tells h
 
 ### Hand over a shift
 
-Choose the **Shift report**, the period of your shift, and **Hand over...**. The window lists every alert which is open now with its responsible and the last action. Tell who hands over and who takes over, double-click **Next step** and **Due** where there is something to tell, and choose **Save and export...**.
+Choose the **Shift report**, the period of your shift, and **Hand over...**. The window lists every alert which is open now with its responsible, the last action, its origin and what was ruled out. Tell who hands over and who takes over, double-click **Next step** and **Due** where there is something to tell, and choose **Save and export...**.
 
-The handover is kept in `handovers.json` in the configuration folder. The next one begins with the steps agreed before, as long as the same problem is open. Other computers do not see it, so give the exported file to the next shift. Comments of actions are not part of it.
+The handover is kept in `handovers.json` in the configuration folder. The next one begins with the steps agreed before, as long as the same problem is open. Other computers do not see it, so give the exported file to the next shift. Comments of actions are not part of it, but ruled out hypotheses are.
 
 ## Dashboard
 

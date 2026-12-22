@@ -28,6 +28,7 @@ Python 3.14 e PyQt6 6.12 no Windows 11, que é a plataforma principal. Roda pelo
 | Entregas e webhook | IMPLEMENTADO | `deliveries.py`, `webhook.py`, `notifier.py`, `test_deliveries.py` | Entrega ao menos uma vez; testado só com servidor local simulado |
 | Plantão e escalonamento | IMPLEMENTADO | `oncall.py`, `notifier.py`, `test_oncall.py` | Só local; avisos só testados com fila simulada |
 | Passos encadeados | IMPLEMENTADO | `chains.py`, `test_chains.py` | Só testado com monitor simulado |
+| Origem do alerta e hipóteses descartadas | IMPLEMENTADO | `alert_evidence.py`, `history.py`, `test_alert_evidence.py` | Só coincidência no tempo, nunca causa |
 | Deploys e mapa de sistemas | IMPLEMENTADO | `deploys.py`, `system_map.py`, `test_inbound.py`, `test_system_map.py` | Só o que está no catálogo |
 | Sistemas e incidentes | IMPLEMENTADO | `catalog.py`, `incidents.py`, `incident_documents.py`, `incident_context.py`, `catalog_check.py`, `test_catalog.py`, `test_incidents.py`, `test_incident_documents.py` | Só local; agrupa apenas o que está no catálogo |
 | Execução sem janela | IMPLEMENTADO | `headless.py`, `nagstamon_headless.py`, `test_headless.py` | Só testado no Windows e com monitores simulados; a configuração é feita no desktop |

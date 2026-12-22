@@ -33,6 +33,7 @@ import time
 from urllib.parse import urlsplit
 
 from Nagstamon import agent_api, mail, notifier, slack, teams, telegram_bot, tickets, triage, web_forms, webhook
+from Nagstamon.alert_evidence import describe_known, EvidenceError, rule_out
 from Nagstamon.alert_marks import get_marks, MAX_SNOOZE_SECONDS, NEW, SEEN, STAGE_NAMES, STAGES, WORKING
 from Nagstamon.auto_tickets import get_auto_tickets
 from Nagstamon.automation import get_engine
@@ -472,6 +473,11 @@ def read_events(conf, query):
             'Nothing is known about this alert anymore.'}
 
 
+def read_evidence(conf, query):
+    now, before = describe_known(read_history(conf), *(query.get(key, '') for key in ('monitor', 'host', 'service')))
+    return {'now': now, 'before': before}
+
+
 def read_report(conf, query):
     kind = query.get('kind', 'shift')
     if kind not in REPORTS:
@@ -532,6 +538,8 @@ def read(conf, servers, path, query):
         return search_history(conf, query)
     if path == '/api/events':
         return read_events(conf, query)
+    if path == '/api/evidence':
+        return read_evidence(conf, query)
     if path == '/api/report':
         return read_report(conf, query)
     if path == '/api/text':
@@ -697,6 +705,9 @@ def do_something(conf, servers, request):
     try:
         if do in ('take', 'responsible', 'stage', 'snooze', 'pin', 'priority'):
             mark(conf, servers, do, request)
+        elif do == 'rule_out':
+            rule_out(conf, get_alerts(servers, request), str(request.get('value') or ''), str(request.get('reason') or ''),
+                     getuser())
         elif do in ('incident_seen', 'incident_stage', 'incident_working', 'incident_open', 'incident_close'):
             change_incident(conf, do, identifier, request.get('value'))
         elif do in ('triage_on', 'triage_off'):
@@ -724,7 +735,7 @@ def do_something(conf, servers, request):
             get_deliveries(conf.configdir).retry([identifier])
         else:
             raise Refused('unknown request')
-    except (IncidentError, CatalogError, HistoryError, sqlite3.Error, triage.TriageError) as error:
+    except (EvidenceError, IncidentError, CatalogError, HistoryError, sqlite3.Error, triage.TriageError) as error:
         raise Refused(str(error)) from error
     except OSError as error:
         raise Refused('This could not be stored.') from error

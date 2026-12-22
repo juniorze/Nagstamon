@@ -440,14 +440,14 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 
 ### 8C — Gestão local do incidente
 - **Objetivo:** Acompanhar, passar o turno e documentar.
-- **Itens:** B-102, B-103, B-099, B-104, B-105
+- **Itens:** B-102, B-103, B-099, B-104, B-105, B-174, B-175
 - **Complexidade:** L
 - **Exclusões:** estado compartilhado.
 - **Pré-requisitos:** 5A; 5C; 6B para comunicados.
 - **Risco e rollback:** parecer compartilhado; aviso de modo local.
 - **Cenários de teste:** reinício, versão do checklist e conteúdo sensível.
 - **Resultado demonstrável:** passagem de turno exportada com as pendências.
-- **Autorização:** em 2026-12-16 o dono pediu as próximas atividades já definidas que não dependessem dele; implementados B-099 e B-102. Em 2026-12-17, nas mesmas condições, B-103, B-104 e B-105, o que conclui o pacote.
+- **Autorização:** em 2026-12-16 o dono pediu as próximas atividades já definidas que não dependessem dele; implementados B-099 e B-102. Em 2026-12-17, nas mesmas condições, B-103, B-104 e B-105, o que conclui o pacote. Em 2026-12-22, B-174 e B-175, a partir de um comentário no LinkedIn.
 
 ### 8D — Plantão e escalonamento
 - **Objetivo:** Avisar a pessoa certa no prazo.

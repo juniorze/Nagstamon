@@ -1066,6 +1066,7 @@ class TreeView(QTreeView):
                    ('responsible', 'Responsible...', self.action_responsible,
                     is_shown(conf.table_columns, 'responsible')),
                    ('stage', 'Stage...', self.action_stage, is_shown(conf.table_columns, 'stage')),
+                   ('rule_out', 'Ruled out...', self.action_rule_out, conf.history_enabled is True),
                    ('incident', 'Incident...', self.action_incident,
                     conf.incidents_enabled is True and count == 1),
                    ('runbook', 'Runbook...', self.action_runbook, count == 1),
@@ -1281,6 +1282,14 @@ class TreeView(QTreeView):
         rows = sorted({index.row() for index in self.selectedIndexes()})
         if rows:
             dialog = self.parent_statuswindow.injected_dialogs.stage
+            dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
+            dialog.show()
+
+    @action_response_decorator
+    def action_rule_out(self):
+        rows = sorted({index.row() for index in self.selectedIndexes()})
+        if rows:
+            dialog = self.parent_statuswindow.injected_dialogs.ruled_out
             dialog.initialize(self.server, [self.model().get_alert(row) for row in rows])
             dialog.show()
 

@@ -43,7 +43,8 @@ MAX_TEXT = 500
 DUE_FORMAT = '%Y-%m-%d %H:%M'
 COLUMNS = (('priority', 'Priority'), ('monitor', 'Monitor'), ('host', 'Host'), ('service', 'Service'),
            ('status', 'Status'), ('since', 'Since'), ('acknowledged', 'Acknowledged'), ('downtime', 'Downtime'),
-           ('responsible', 'Responsible'), ('last_action', 'Last action'), ('next_step', 'Next step'), ('due', 'Due'))
+           ('responsible', 'Responsible'), ('last_action', 'Last action'), ('origin', 'Origin'),
+           ('ruled_out', 'Ruled out'), ('next_step', 'Next step'), ('due', 'Due'))
 
 
 class HandoverError(Exception):
@@ -78,13 +79,16 @@ def prepare(history, since, until, monitor, conf, marks, config_dir):
     """
     rules, coverage = load_rules(conf.priority_rules), history.coverage(since, until, monitor)
     cases = [case for case in history.cases(since, until, monitor) if not case['ended']]
-    actions = history.last_actions(until)
+    actions, evidence = history.last_actions(until), history.open_evidence(until)
     # a newer one wins
     agreed = {item.get('incident'): item for entry in load_handovers(config_dir) for item in entry['items']}
     items = []
     for case in sorted(cases, key=lambda case: (get_priority(case, rules), case['start'], get_alert(case))):
         alert, before = get_alert(case), agreed.get(case['incident'], {})
         moment, action, author = actions.get(case['incident'], (None, '', ''))
+        texts = {'change': [], 'action': []}
+        for event in evidence.get(case['incident'], ()):
+            texts[event['kind']].append(event['text'])
         items.append({
             'incident': case['incident'], 'priority': f'P{get_priority(case, rules)}', 'monitor': alert[0],
             'host': alert[1], 'service': alert[2], 'status': case['states'][-1][1],
@@ -93,6 +97,7 @@ def prepare(history, since, until, monitor, conf, marks, config_dir):
             'downtime': 'yes' if case['downtimes'] and case['downtimes'][-1][1] is None else 'no',
             'responsible': marks.get_responsible(*alert),
             'last_action': f'{ACTIONS.get(action, action)} by {author}, {format_minute(moment)}' if action else '',
+            'origin': '; '.join(texts['change']), 'ruled_out': '; '.join(texts['action']),
             'next_step': str(before.get('next_step', '')), 'due': str(before.get('due', ''))})
     return {'since': since, 'until': until, 'monitor': monitor, 'items': items,
             'coverage': describe_coverage(coverage, since, until), 'observed': observed_table(coverage, since, until)}

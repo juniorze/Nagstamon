@@ -62,9 +62,10 @@ def test_what_reaches_everybody_or_ends_the_page_is_asked_first():
     assert set(re.findall(r'^  (\w+): ', more[more.index('const CONFIRM'):more.index('export function')], re.M)) == {'recheck', 'exit'}
     commands = (SOURCE / 'src' / 'commands.ts').read_text(encoding='utf-8')
     told = dict(re.findall(r"^  (\w+): \['[^']+', '([^']+)'\],", commands, re.M))
-    assert set(told) == {'acknowledge', 'downtime', 'recheck', 'take', 'responsible', 'stage', 'snooze', 'pin', 'priority'}
+    assert set(told) == {'acknowledge', 'downtime', 'recheck', 'take', 'responsible', 'stage', 'snooze', 'pin', 'priority',
+                         'rule_out'}
     assert all('monitor' in told[name] for name in ('acknowledge', 'downtime', 'recheck'))
-    assert all('this Nagstamon' in told[name] for name in ('take', 'responsible', 'stage', 'snooze', 'pin', 'priority'))
+    assert all('this Nagstamon' in told[name] for name in ('take', 'responsible', 'stage', 'snooze', 'pin', 'priority', 'rule_out'))
 
 
 def test_size():

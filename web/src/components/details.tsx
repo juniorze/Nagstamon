@@ -1,10 +1,32 @@
-import type { Ref } from 'react'
+import { useEffect, useState, type Ref } from 'react'
+import { explain } from '../api.ts'
 import type { Action } from '../commands.ts'
-import type { Alert, Status } from '../model.ts'
+import { read } from '../feed.ts'
+import { getKey, type Alert, type Status } from '../model.ts'
+import { useTools } from '../tools.ts'
 import { Actions } from './actions.tsx'
 import { StaleNotice, StateMessage, StatusBadge } from './status.tsx'
 
 type Props = { alert: Alert | null, status: Status, isOpen: boolean, isListed: boolean, run: (name: Action) => void, ref: Ref<HTMLElement> }
+
+type Known = { now: string[], before: string[] }
+
+/** Where it may come from and what was ruled out: the history knows it, the list of alerts does not. */
+function Evidence({ alert }: { alert: Alert }) {
+  const { version } = useTools()
+  const [known, setKnown] = useState<Known | null>(null), [problem, setProblem] = useState('')
+  const { monitor, host, service, status } = alert
+  useEffect(() => {
+    let isCurrent = true
+    read<Known>(`/api/evidence?${new URLSearchParams({ monitor, host, service })}`).then(
+      answer => { if (isCurrent) { setKnown(answer); setProblem('') } }, error => { if (isCurrent) setProblem(explain(error)) })
+    return () => { isCurrent = false }
+  }, [monitor, host, service, status, version])
+  if (problem) return <p className="mt-4 text-muted">The history could not be read: {problem}</p>
+  return ([['Origin and ruled out', known?.now], ['When it was there before', known?.before]] as const).map(([title, lines]) => !!lines?.length &&
+    <section key={title} className="mt-4"><h3 className="font-semibold">{title}</h3>
+      <ul className="mt-1 flex flex-col gap-1">{lines.map((line, index) => <li key={index} className="wrap-anywhere">{line}</li>)}</ul></section>)
+}
 
 export function Details({ alert, status, isOpen, isListed, run, ref }: Props) {
   const source = status.monitors.find(monitor => monitor.name === alert?.monitor)
@@ -25,6 +47,7 @@ export function Details({ alert, status, isOpen, isListed, run, ref }: Props) {
           ['Responsible', alert.responsible || 'Nobody'], ['SLA', alert.sla], ['Tickets', alert.tickets.join(', ')],
           ['Incident', alert.incident === null ? '' : String(alert.incident)], ['Comment', alert.comment]] as const).filter(([, value]) => value).map(([name, value]) =>
           <div key={name} className="contents"><dt className="text-muted">{name}</dt><dd className="wrap-anywhere">{value}</dd></div>)}
-      </dl></>}
+      </dl>
+      <Evidence key={getKey(alert)} alert={alert} /></>}
   </aside>
 }

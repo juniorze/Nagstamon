@@ -16,6 +16,7 @@ export const NOTES = {
   stage: ['Stage', 'Only this Nagstamon knows it, nothing is sent to the monitor.'],
   snooze: ['Snooze', 'Hidden for a while, only in this Nagstamon. You are not notified about it meanwhile, critical ones too.'],
   pin: ['Pin', 'Pinned alerts stay at the top, only in this Nagstamon.'],
+  rule_out: ['Ruled out', 'Kept in the history of the alert, shown again when it comes back, and part of the shift handover. Only this Nagstamon knows it.'],
   priority: ['Priority', 'Without an adjusted priority the rules decide again. Only this Nagstamon knows it.'],
 } as const
 export type Command = keyof typeof COMMANDS

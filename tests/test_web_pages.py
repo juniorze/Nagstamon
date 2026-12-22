@@ -283,3 +283,23 @@ def test_history_pages_events_and_reports(world, monkeypatch):
                   {'period': '86400', 'format': 'exe'}):
         with pytest.raises(Refused):
             web_pages.read(conf, servers, '/api/report', query)
+
+
+def test_ruled_out_on_the_page(world):
+    conf, servers, server = world
+    alert = ['nagios1', 'web02', 'HTTP']
+    history = get_history(conf.configdir)
+    request = {'alerts': [alert], 'value': 'dns', 'reason': 'resolves'}
+    # the history has not seen it yet
+    with pytest.raises(Refused, match='does not know'):
+        do(world, do='rule_out', **request)
+    history.observe('nagios1', alerts(('web02', 'HTTP', 'CRITICAL', 'refused')), explain=lambda *_: ['From GMUD: CHG1'])
+    do(world, do='rule_out', **request)
+    with pytest.raises(Refused, match='Tell which'):
+        do(world, do='rule_out', **{**request, 'value': ''})
+    query = {'monitor': 'nagios1', 'host': 'web02', 'service': 'HTTP'}
+    found = ask(world, '/api/evidence', **query)
+    assert found['before'] == [] and 'dns - resolves' in found['now'][0] and 'From GMUD: CHG1' in found['now'][1]
+    assert ask(world, '/api/evidence', monitor='nagios1', host='x') == {'now': [], 'before': []}
+    # nothing of this is told to the monitor
+    assert not server.calls

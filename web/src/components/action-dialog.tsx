@@ -35,6 +35,9 @@ function Fields({ name, alerts, status }: { name: Action, alerts: Alert[], statu
     case 'responsible': return <Field label="Name" name="value" maxLength={100} defaultValue={only ? only.responsible : user} />
     case 'stage': return <Select label="Stage" name="value" options={stages} defaultValue={alerts[0]?.stage} />
     case 'pin': return <Select label="Pinned" name="value" options={[['yes', 'yes, at the top'], ['no', 'no']]} />
+    case 'rule_out': return <>
+      <Field label="Hypothesis, what it is not" name="value" maxLength={300} required />
+      <Field label="How it was ruled out, optional" name="reason" maxLength={300} /></>
     case 'priority': return <>
       <Select label="Priority" name="value" options={[['automatic', 'by the rules'], ...[1, 2, 3, 4, 5].map(number => [`P${number}`, `P${number}`] as const)]} />
       <Field label="Reason, needed for an adjusted one" name="reason" maxLength={300} /></>

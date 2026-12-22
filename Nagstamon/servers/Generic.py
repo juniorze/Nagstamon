@@ -38,6 +38,8 @@ import requests
 from Nagstamon import cmdb, ticket_sync
 from Nagstamon.client_cert import session_cert
 from Nagstamon.auto_tickets import get_auto_tickets
+from Nagstamon.alert_evidence import find_origins
+from Nagstamon.catalog import load as load_catalog
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.alert_occurrences import NON_ALERT_STATES, record_alert_occurrences
 from Nagstamon import flapping
@@ -1391,7 +1393,9 @@ class GenericServer:
         history.days, history.megabytes = conf.history_days, conf.history_megabytes
         # nobody is missed as long as it is just the next collection
         history.gap = max(GAP_SECONDS, 2.5 * int(conf.update_interval_seconds))
-        return history.observe(self.name, self.new_hosts)
+        catalog = load_catalog(conf.configdir)
+        return history.observe(self.name, self.new_hosts,
+                               explain=lambda *alert: find_origins(*alert, conf, catalog))
 
     def get_events_to_renew(self, revised):
         """

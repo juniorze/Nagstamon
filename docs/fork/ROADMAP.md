@@ -44,7 +44,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 7E — Mapas importados e dependências nativas | Aproveitar mapas e relações que já existem. | 7C; B-151 | — | B-148, B-149, B-150 |
 | 8A — Runbooks, simulação e aprovação | Preparar a ação com segurança, sem executar. | 1C; 2D | B-011, B-106, B-108, B-115 | B-107 |
 | 8B — Execução governada e validação | Executar com limites e provar a recuperação. | 1B; 5A; 8A | B-110, B-111, B-112, B-113 | B-062, B-109, B-114 |
-| 8C — Gestão local do incidente | Acompanhar, passar o turno e documentar. | 5A; 5C; 6B para comunicados | B-102, B-103 | B-099, B-104, B-105 |
+| 8C — Gestão local do incidente | Acompanhar, passar o turno e documentar. | 5A; 5C; 6B para comunicados | B-102, B-103, B-174, B-175 | B-099, B-104, B-105 |
 | 8D — Plantão e escalonamento | Avisar a pessoa certa no prazo. | 6B; 7C | — | B-100, B-101 |
 | 8E — Triagem operacional e clientes | Mostrar em que etapa está cada problema, por cliente. | 5D; 7A; 8C | B-145, B-151 | B-146, B-165, B-166 |
 | 9A — Governança, modelo e conhecimento locais | IA local com evidência e controle. | 1B; 1C; 8A | B-121 | B-117, B-120 |

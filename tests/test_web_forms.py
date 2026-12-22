@@ -202,7 +202,7 @@ def test_handover_only_takes_what_may_be_written(world, monkeypatch):  # noqa: F
     conf = world[0]
     found = {'items': [], 'coverage': 'all', 'observed': {'title': 'Observed', 'headers': (), 'rows': []}, 'monitor': '', 'since': 1.7e9, 'until': 1.7e9 + 28800}
     row = dict.fromkeys(('priority', 'monitor', 'host', 'service', 'status', 'since', 'acknowledged', 'downtime',
-                         'responsible', 'last_action', 'next_step', 'due'), '')
+                         'responsible', 'last_action', 'origin', 'ruled_out', 'next_step', 'due'), '')
     monkeypatch.setattr(web_forms, 'prepare', lambda *_: {**found, 'items': [{**row, 'host': 'web02'}]})
     items = get_values(conf, 'handover', [28800, ''])['items']
     people = {'from': 'Ana', 'to': 'Bia'}

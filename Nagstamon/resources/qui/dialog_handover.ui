@@ -128,6 +128,16 @@
      </column>
      <column>
       <property name="text">
+       <string>Origin</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
+       <string>Ruled out</string>
+      </property>
+     </column>
+     <column>
+      <property name="text">
        <string>Next step</string>
       </property>
      </column>

@@ -32,7 +32,7 @@ No GUI imports here: this module must stay importable without Qt.
 """
 
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -42,10 +42,11 @@ import threading
 import time
 import uuid
 
+from Nagstamon.alert_evidence import count_minutes, find_changes, find_deploys
 from Nagstamon.alert_marks import get_marks, is_worse
 from Nagstamon.automatic_downtime import load_gmud_rules
 from Nagstamon.catalog import describe, DOWN_STATES, load, TIME_FORMAT
-from Nagstamon.deploys import describe as describe_deploy, get_deploys
+from Nagstamon.deploys import describe as describe_deploy
 from Nagstamon.health import write_file
 from Nagstamon.history import collect_alerts, compare
 from Nagstamon.log_sanitizer import print_exc
@@ -57,8 +58,6 @@ MAX_INCIDENTS, MAX_MEMBERS = 500, 1000
 STATES = ('new', 'open', 'acknowledged', 'in treatment', 'resolved', 'closed')
 # seconds in which the alerts of a storm are counted
 STORM_SECONDS = 300
-# a change might still be the cause for a while
-CHANGE_SECONDS = 2 * 3600
 INHIBIT_SECONDS = 3600
 # an alert of the cause may be found a little later
 CAUSE_SECONDS = 300
@@ -461,21 +460,13 @@ class Incidents:
         begin = datetime.fromtimestamp(min(member['started'] for member in incident['members']))
         systems = {incident['system'], *catalog.causes(incident['system'])}
         found = []
-        for change in catalog.changes:
-            start, end = (datetime.strptime(change[key], TIME_FORMAT) for key in ('start', 'end'))
-            touched = [describe(catalog.by_id[name]) for name in change['systems'] if name in systems and
-                       name in catalog.by_id and catalog.by_id[name]['environment'] == incident['environment']]
-            if touched and start <= begin <= end + timedelta(seconds=CHANGE_SECONDS):
-                when = 'during it' if begin <= end else f'{int((begin - end).total_seconds() // 60)} min after the end'
-                found.append(f'{change["number"]}, {change["start"]} to {change["end"]}, {", ".join(touched)}: '
-                             f'the incident began {when}. This is a coincidence in time and no proof.')
-        for deploy, system in get_deploys(self.config_dir).of_systems(catalog, systems):
-            moment = datetime.fromtimestamp(deploy['time'])
-            if system['environment'] == incident['environment'] and \
-                    moment <= begin <= moment + timedelta(seconds=CHANGE_SECONDS):
-                found.append(f'{moment:{TIME_FORMAT}} {describe_deploy(deploy)}: the incident began '
-                             f'{int((begin - moment).total_seconds() // 60)} min later. This is a coincidence in time '
-                             'and no proof.')
+        for change, touched, end in find_changes(catalog, systems, incident['environment'], begin):
+            when = 'during it' if begin <= end else f'{count_minutes(begin, end)} min after the end'
+            found.append(f'{change["number"]}, {change["start"]} to {change["end"]}, {", ".join(touched)}: '
+                         f'the incident began {when}. This is a coincidence in time and no proof.')
+        for deploy, moment in find_deploys(self.config_dir, catalog, systems, incident['environment'], begin):
+            found.append(f'{moment:{TIME_FORMAT}} {describe_deploy(deploy)}: the incident began '
+                         f'{count_minutes(begin, moment)} min later. This is a coincidence in time and no proof.')
         for rule in load_gmud_rules(conf.gmud_downtime_rules):
             if rule.enabled and rule.validate() and begin <= rule.deadline and any(
                     member['monitor'] == rule.server and

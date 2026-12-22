@@ -33,7 +33,8 @@ from Nagstamon.qui.qt import (QDialogButtonBox,
 from Nagstamon.qui.widgets.history_reader import HistoryReader
 from Nagstamon.reports import format_minute
 
-COLUMNS = ('priority', 'monitor', 'host', 'service', 'status', 'responsible', 'last_action', 'next_step', 'due')
+COLUMNS = ('priority', 'monitor', 'host', 'service', 'status', 'responsible', 'last_action', 'origin', 'ruled_out',
+           'next_step', 'due')
 EDITABLE = ('next_step', 'due')
 
 

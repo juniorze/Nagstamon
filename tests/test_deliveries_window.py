@@ -151,6 +151,8 @@ dialog = dialogs.handover
 window = dialog.window
 wait(lambda: window.table_alerts.rowCount() == 2)
 assert window.isVisible() and window.lineedit_from.text() and dialog.button_save.isEnabled()
+titles = [window.table_alerts.horizontalHeaderItem(column).text() for column in range(window.table_alerts.columnCount())]
+assert len(titles) == len(module.COLUMNS) and titles[7:10] == ['Origin', 'Ruled out', 'Next step']
 host, step = module.COLUMNS.index('host'), module.COLUMNS.index('next_step')
 assert not window.table_alerts.item(0, host).flags() & Qt.ItemFlag.ItemIsEditable
 names = [window.table_alerts.item(row, host).text() for row in range(2)]

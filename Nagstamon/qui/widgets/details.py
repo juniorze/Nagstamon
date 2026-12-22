@@ -25,11 +25,11 @@ import time
 
 from Nagstamon import cmdb
 from Nagstamon.ticket_links import get_links
+from Nagstamon.alert_evidence import CHANGE_SECONDS, describe_known
 from Nagstamon.catalog import load
 from Nagstamon.config import conf
 from Nagstamon.deploys import describe as describe_deploy, get_deploys
 from Nagstamon.history import describe, format_time
-from Nagstamon.incidents import CHANGE_SECONDS
 from Nagstamon.qui.constants import (COLORS,
                                      HEADERS_KEYS_COLUMNS,
                                      ROW_PINNED,
@@ -242,7 +242,8 @@ class DetailsPanel(QWidget):
             return
         monitor, (host, service) = self.table.server.name, self.alert
         if conf.history_enabled is True:
-            self.reader.ask((monitor, host, service), lambda history: history.timeline(monitor, host, service)[1])
+            self.reader.ask((monitor, host, service), lambda history: (
+                history.timeline(monitor, host, service)[1], describe_known(history, monitor, host, service)[1]))
         else:
             self.set_timeline('The history is switched off in the settings.')
 
@@ -254,7 +255,10 @@ class DetailsPanel(QWidget):
         if isinstance(answer, Exception):
             self.set_timeline(f'The history is not available: {answer}')
         else:
-            lines = [(event['observed'], describe(event)) for event in answer]
+            events, before = answer
+            lines = [(event['observed'], describe(event)) for event in events]
+            # what came with the begin is told there
+            told = ' '.join(event['text'] for event in events if event['kind'] == 'change')
             # the ones since it began or shortly before
             catalog = load(conf.configdir)
             system, _ = catalog.find(*question)
@@ -262,9 +266,13 @@ class DetailsPanel(QWidget):
             lines += [(deploy['time'], f'{format_time(deploy["time"])}  {describe_deploy(deploy)}, a coincidence in '
                                        'time is no proof') for deploy, _ in
                       (get_deploys(conf.configdir).of_systems(catalog, {system['id']}) if system else ())
-                      if deploy['time'] >= since]
+                      if deploy['time'] >= since and
+                      f'From deploy: {deploy["service"]} {deploy["version"]} ({deploy["environment"]})' not in told]
             lines.sort(key=lambda line: line[0])
-            self.set_timeline('\n'.join(text for _, text in lines) or 'Nothing is known yet.')
+            text = '\n'.join(text for _, text in lines) or 'Nothing is known yet.'
+            if before:
+                text = '\n'.join(['When it was there before:', *before, '', 'Now:', text])
+            self.set_timeline(text)
 
     def set_timeline(self, text):
         # keep the position while reading
