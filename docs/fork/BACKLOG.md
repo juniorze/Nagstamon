@@ -2,7 +2,7 @@
 
 Requisitos detalhados, um item canônico por capacidade. Ordem, dependências entre fases e gates ficam no [ROADMAP.md](ROADMAP.md), que também define prioridades e estados. **Estar aqui não autoriza implementar** (ver [governança](../../FORK.md#governança)).
 
-**Escopo:** 166 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 e o B-166 (interfaces pedidas pelo dono, 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
+**Escopo:** 173 itens: 132 consolidados e auditados em 2026-12-14, mais o B-133, B-134 a B-139 (laboratório do B-006) B-140 a B-157 ([benchmark complementar](RASTREABILIDADE.md#nv--benchmark-complementar), 2026-12-17) e B-158 a B-164 ([catálogo de chamados](ITSM-CATALOGO.md), 2026-12-18), e o B-165 e o B-166 (interfaces pedidas pelo dono, 2026-12-21), além de B-167 a B-173 ([visual novo do DashManage](DASHMANAGE-UI.md), 2026-12-21). Os 132 vieram do roadmap anterior, da inspeção do código e do catálogo do dono. A correspondência com cada ID de origem está em [RASTREABILIDADE.md](RASTREABILIDADE.md).
 
 ## Regras
 - O ID `B-nnn` é permanente e não muda com fase, prioridade ou estado. Não reutilizar IDs.
@@ -2467,6 +2467,114 @@ Fase 10C · P3 · L · PROPOSTO
 - **Testes futuros:** tentativa de publicar sem aprovação.
 - **Evidência:** nenhuma implementação localizada na inspeção por leitura.
 - **Origem:** B39 · Estudo: RM09, RM11
+
+## Fase 11A — Diagnóstico e decisão visual
+
+### B-167 — Diagnóstico e decisão visual do DashManage
+Fase 11A · P2 · M · PROPOSTO
+- **Problema:** o dono aprovou as funções da página, mas não o visual, e a base tecnológica ainda não foi escolhida.
+- **Comportamento esperado:** fases 0 e 1 do pedido: diagnóstico de uso e de arquitetura, capturas e medições da página atual (carga, latência, CPU, memória), conferência das divergências listadas na especificação e comparação das propostas A, B e C pela matriz de pesos do pedido.
+- **Limites:** não altera arquivos do produto; nada de React instalado; segurança, integridade, uso offline e funções atuais eliminam proposta, não somam pontos.
+- **UX mínima:** três propostas mostradas com dados fictícios antes de qualquer código.
+- **Valor:** decisão com evidência, e não por gosto.
+- **Dependências:** B-166.
+- **Risco de regressão:** nenhum.
+- **Aceite:** recomendação com matriz preenchida, orçamentos de desempenho, critérios de homologação e a D48 pronta para o dono aceitar ou recusar.
+- **Testes futuros:** repetir as medições nas mesmas condições na homologação.
+- **Evidência:** nenhuma ainda; as divergências já achadas por leitura do código estão na especificação.
+- **Origem:** pedido do dono em 2026-12-21, fases 0 e 1 da [especificação](DASHMANAGE-UI.md)
+
+## Fase 11B — Base do frontend e Design System
+
+### B-168 — Base do frontend e Design System
+Fase 11B · P2 · L · PROPOSTO
+- **Problema:** a página atual é HTML, CSS e JavaScript simples, sem componentes nem temas.
+- **Comportamento esperado:** estrutura React, TypeScript e Vite com Tailwind e shadcn/ui; tokens semânticos; temas Operational Dark e Soft Light no início; superfícies sólida, fosca e de vidro seletivo; componentes essenciais; arquivos prontos servidos pelo Nagstamon.
+- **Limites:** Node.js só para desenvolver; nada da internet; só as dependências usadas; a política de conteúdo não é afrouxada; a página atual continua sendo a padrão.
+- **UX mínima:** densidade, tema e redução de efeitos ajustáveis.
+- **Valor:** uma base visual única e fácil de manter.
+- **Dependências:** B-167 e D48 aceita.
+- **Risco de regressão:** médio: cadeia de dependências nova e mudança no servidor da página.
+- **Aceite:** os arquivos gerados abrem pelo servidor Python real, sem internet e sem erro de política de conteúdo; quem roda pelo código-fonte não precisa de Node.js; licenças e falhas conhecidas auditadas no CI; os arquivos gerados correspondem ao código.
+- **Testes futuros:** contraste sobre a superfície real, redução de movimento, build repetível e auditoria do npm.
+- **Evidência:** nenhuma ainda.
+- **Origem:** pedido do dono em 2026-12-21, fase 2; seções 8 a 11, 19, 20 e 22 da [especificação](DASHMANAGE-UI.md)
+
+## Fase 11C — Página piloto de Alertas
+
+### B-169 — Página piloto de Alertas
+Fase 11C · P2 · L · PROPOSTO
+- **Problema:** a lista atual é uma tabela longa, e o detalhe abre por cima dela.
+- **Comportamento esperado:** resumo, filtros, tabela com agrupamento, colunas e densidade ajustáveis, painel ao lado com o detalhe, busca por comando com alternativa por clique, teclado e estado da comunicação e de cada fonte.
+- **Limites:** só a página de Alertas; as mesmas ações, confirmações e recusas de hoje; nenhum estado, métrica ou relação inventados; a página atual continua disponível para comparar e voltar.
+- **UX mínima:** atualização não rouba foco nem seleção e não move a linha em uso; pausa da tela com aviso e contagem do que chegou.
+- **Valor:** triagem mais rápida e com menos esforço.
+- **Dependências:** B-168; funciona com a consulta periódica atual, sem esperar o B-170.
+- **Risco de regressão:** alto: é a tela por onde se age no monitor.
+- **Aceite:** tudo o que a página de Alertas atual faz continua possível; severidade identificável sem cor; dado velho ou fonte fora do ar nunca parece normal; 10 mil alertas fictícios utilizáveis por teclado.
+- **Testes futuros:** 100, 1.000 e 10.000 registros, rajadas, filtro e seleção durante a atualização, texto malicioso, zoom e leitor de tela.
+- **Evidência:** nenhuma ainda.
+- **Origem:** pedido do dono em 2026-12-21, fase 3; seções 5 a 7, 12 a 14, 18, 20 e 25 da [especificação](DASHMANAGE-UI.md)
+
+### B-170 — Atualização em tempo real e preferências do DashManage
+Fase 11C · P2 · M · PROPOSTO
+- **Problema:** a página pergunta tudo de novo a cada 5 segundos, e o que o navegador guardasse se perderia, porque a porta muda a cada abertura.
+- **Comportamento esperado:** eventos do servidor para a página, com identificador, sinal de vida, volta ao ponto perdido e cópia completa quando não der; preferências visuais guardadas pelo Nagstamon, com botão de restaurar.
+- **Limites:** muda o servidor da página, então exige autorização própria; mantém sessão, `Origin` e limites; sem segredo nem dado de monitor nas preferências; chaves novas na configuração, nenhuma renomeada.
+- **UX mínima:** conectado, reconectando, desconectado e dado velho são estados diferentes, separados da saúde das fontes.
+- **Valor:** mudança visível em menos tempo e com menos trabalho repetido.
+- **Dependências:** B-167; B-123 como referência, pois a API local já envia eventos.
+- **Risco de regressão:** médio: conexões longas prendem uma thread cada.
+- **Aceite:** nenhuma mudança perdida nem duplicada após queda, suspensão do computador ou reinício do Nagstamon; sem conexão nova, a página volta à consulta periódica e avisa.
+- **Testes futuros:** queda, ordem trocada, aba escondida, várias abas e cliente lento.
+- **Evidência:** `/v1/events` em `Nagstamon/agent_api.py` já tem identificador, sinal de vida e cópia completa, mas recusa navegadores de propósito.
+- **Origem:** pedido do dono em 2026-12-21, seções 4, 15 e 23 da [especificação](DASHMANAGE-UI.md)
+
+## Fase 11D — Homologação do visual novo
+
+### B-171 — Homologação do visual novo
+Fase 11D · P2 · M · PROPOSTO
+- **Problema:** bonito não prova que serve ao plantão.
+- **Comportamento esperado:** comparar a página atual e a nova nas mesmas condições: tempo para achar um incidente, passos até o detalhe, erros, legibilidade, acessibilidade, consumo e uso sem internet; evidência das dez heurísticas nas jornadas principais.
+- **Limites:** teste curto nunca é relatado como longo; sem ganho de desempenho declarado sem medição comparável.
+- **UX mínima:** roteiro curto para o dono.
+- **Valor:** troca só com prova.
+- **Dependências:** B-169.
+- **Risco de regressão:** baixo.
+- **Aceite:** critérios do B-167 atendidos; WCAG 2.2 AA conferida; 60 minutos de operação sem crescimento de memória; teste de 8 a 12 horas feito ou registrado como não feito; dono aprova ou volta à página atual.
+- **Testes futuros:** o próprio item; ferramenta de teste no navegador a decidir, por ser dependência nova.
+- **Evidência:** nenhuma ainda.
+- **Origem:** pedido do dono em 2026-12-21, fase 4; seções 21, 24 e 25 da [especificação](DASHMANAGE-UI.md)
+
+## Fase 11E — Expansão e janela
+
+### B-172 — Expansão do visual novo às demais páginas
+Fase 11E · P3 · L · PROPOSTO
+- **Problema:** duas aparências na mesma central confundem.
+- **Comportamento esperado:** levar o Design System a Dashboard, turno, incidentes, relatórios, sistemas, plantão, runbooks, Settings e cadastros; gráficos e mapas interativos onde já houver dados; temas Night Shift e High Contrast; retirar a página antiga ao final.
+- **Limites:** uma página por vez, cada uma aprovada pelo dono; painéis arrastáveis só se fizerem falta; nenhuma relação ou métrica inventada; toda informação de gráfico e mapa também em texto ou tabela.
+- **UX mínima:** Settings com busca.
+- **Valor:** uma aparência só em toda a central.
+- **Dependências:** B-171 aprovado; B-094 e B-148 para mapas.
+- **Risco de regressão:** alto: são muitos formulários que gravam.
+- **Aceite:** cada página faz tudo o que a atual faz, com os mesmos testes de recusa; a antiga só sai depois da aprovação.
+- **Testes futuros:** os de `tests/test_web_*.py` em cada página trocada.
+- **Evidência:** nenhuma ainda.
+- **Origem:** pedido do dono em 2026-12-21, fase 5; seções 10, 16 e 17 da [especificação](DASHMANAGE-UI.md)
+
+### B-173 — Mesma visão na janela do Nagstamon
+Fase 11E · P3 · L · PROPOSTO
+- **Problema:** a janela em Qt e a página teriam aparências diferentes, e cada mudança seria feita duas vezes.
+- **Comportamento esperado:** mostrar a página nova dentro da janela pelo Qt WebEngine, que já é dependência; barra flutuante, menu e ícone continuam em Qt, com as mesmas cores e ícones.
+- **Limites:** opção desligada por padrão; a janela atual continua como reserva; sem Electron; bandeja e avisos continuam do sistema.
+- **UX mínima:** abrir ao passar o mouse, tamanho, atalhos e menu do botão direito como hoje.
+- **Valor:** uma tela só para manter.
+- **Dependências:** B-171 aprovado; D2.
+- **Risco de regressão:** alto: é a tela principal do aplicativo.
+- **Aceite:** memória e tempo de abertura medidos e aceitos pelo dono; se o navegador embutido falhar, a janela atual aparece e nenhum alerta some.
+- **Testes futuros:** falha do WebEngine, vários monitores de vídeo, escala e modo flutuante.
+- **Evidência:** `Nagstamon/qui/dialogs/weblogin.py` já usa o WebEngine no login web.
+- **Origem:** pergunta do dono em 2026-12-21; não faz parte do pedido de interface
 
 ## Fase BR-A — Liberação do nome
 

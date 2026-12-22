@@ -306,6 +306,17 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D48 — Framework web no DashManage: PROPOSTA (2026-12-21)
+- **Situação:** proposta, **não aceita**. Até o dono decidir, valem a D47 e o B-046 (sem framework web).
+- **Contexto:** o dono aprovou as funções do DashManage, mas não o visual, e pediu uma interface operacional para plantões de 8 a 12 horas ([especificação](DASHMANAGE-UI.md)). A D47 escolheu HTML, CSS e JavaScript simples, sem dependência.
+- **Decisão proposta:** React, TypeScript, Vite, Tailwind e shadcn/ui, compilados em arquivos locais e servidos pelo servidor atual.
+- **Alternativas:** evoluir a página atual sem framework; Svelte ou Vue, com menos componentes prontos; Electron ou Tauri, que só trocam a moldura.
+- **Benefícios:** componentes e temas reaproveitados; tabelas grandes, gráficos e mapas interativos sem escrever tudo do zero.
+- **Impactos:** Node.js para desenvolver e no CI; dependências do npm para atualizar e auditar; arquivos gerados guardados no repositório, para quem roda pelo código-fonte sem Node.js.
+- **Riscos:** cadeia de suprimentos maior; biblioteca que não respeita a política de conteúdo; duas páginas para manter durante a migração.
+- **Migração:** piloto só com Alertas, ao lado da página atual; as demais depois da homologação, uma por vez.
+- **Volta atrás:** a página atual fica até a aprovação; os pacotes 11B e 11C não mudam o que ela usa.
+
 ## D47 — Central web DashManage (2026-12-21)
 - **Contexto:** o menu tem muitas entradas, cada uma com a sua janela. O dono pediu uma página única. Isto muda a parte da D36 que mantinha a interface só em Qt.
 - **Decisão do dono:** central web local, aberta por *Open DashManage*, em etapas; a primeira é só leitura.

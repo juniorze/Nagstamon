@@ -545,6 +545,65 @@ Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 20
 - **Cenários de teste:** concorrência, isolamento, acesso negado e queda.
 - **Resultado demonstrável:** dois usuários no mesmo incidente, sem conflito perdido.
 
+## Fase 11
+
+Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAGE-UI.md](DASHMANAGE-UI.md).
+
+### 11A — Diagnóstico e decisão visual
+- **Objetivo:** Escolher o caminho visual e a tecnologia com evidência.
+- **Itens:** B-167
+- **Complexidade:** M
+- **Exclusões:** qualquer mudança no produto; instalar dependências.
+- **Pré-requisitos:** B-166 aprovado pelo dono.
+- **Risco e rollback:** decidir por estética; a matriz dá 10% à identidade visual.
+- **Cenários de teste:** medições da página atual, com dados fictícios.
+- **Resultado demonstrável:** três propostas, matriz e D48 para o dono decidir.
+- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+
+### 11B — Base do frontend e Design System
+- **Objetivo:** Ter a base visual pronta, sem trocar nenhuma página.
+- **Itens:** B-168
+- **Complexidade:** L
+- **Exclusões:** trocar a página padrão; afrouxar a política de conteúdo; exigir Node.js de quem usa.
+- **Pré-requisitos:** 11A; D48 aceita.
+- **Risco e rollback:** dependências vulneráveis ou incompatíveis; apagar a pasta do frontend e seguir com a página atual.
+- **Cenários de teste:** sem internet, política de conteúdo, contraste e auditoria.
+- **Resultado demonstrável:** amostra dos componentes aberta pelo Nagstamon real.
+- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+
+### 11C — Página piloto de Alertas
+- **Objetivo:** Triagem no visual novo, ao lado da página atual.
+- **Itens:** B-169, B-170
+- **Complexidade:** L
+- **Exclusões:** demais páginas; ações novas; mudar estado de monitor.
+- **Pré-requisitos:** 11B; autorização própria para o B-170, que muda o servidor.
+- **Risco e rollback:** ação no alerta errado durante a atualização; voltar à página atual.
+- **Cenários de teste:** 10 mil alertas, rajadas, queda de conexão, teclado e texto malicioso.
+- **Resultado demonstrável:** as duas páginas abertas com os mesmos alertas.
+- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+
+### 11D — Homologação do visual novo
+- **Objetivo:** Provar que o visual novo serve ao plantão.
+- **Itens:** B-171
+- **Complexidade:** M
+- **Exclusões:** expandir antes da aprovação.
+- **Pré-requisitos:** 11C.
+- **Risco e rollback:** aprovar sem uso real; manter as duas páginas até o dono decidir.
+- **Cenários de teste:** comparação nas mesmas condições e operação prolongada.
+- **Resultado demonstrável:** relatório com medições e o que não foi testado.
+- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+
+### 11E — Expansão e janela
+- **Objetivo:** Uma aparência só em toda a central e, por opção, na janela.
+- **Itens:** B-172, B-173
+- **Complexidade:** L
+- **Exclusões:** trocar várias páginas de uma vez; retirar a janela atual.
+- **Pré-requisitos:** 11D aprovado.
+- **Risco e rollback:** perder função em formulário; cada página volta sozinha.
+- **Cenários de teste:** os testes atuais das páginas, falha do WebEngine e memória.
+- **Resultado demonstrável:** cada página aprovada pelo dono.
+- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+
 ## BR — Identidade e marca
 
 ### BR-A — Liberação do nome

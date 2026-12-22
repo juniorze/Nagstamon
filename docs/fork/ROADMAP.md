@@ -54,6 +54,11 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 10A — Núcleo headless e API | Coletar e servir dados sem interface. | 2C; 5A; 6B | — | B-122, B-123 |
 | 10B — Grafana, serviço e contêiner | Formas opcionais de execução. | 2D; 10A | — | B-124, B-125, B-154 |
 | 10C — Centralização e multiusuário | Estado compartilhado com autoridade central. | 8C; 10A; demanda confirmada | — | B-126, B-127, B-155 |
+| 11A — Diagnóstico e decisão visual | Escolher o caminho visual e a tecnologia com evidência. | B-166 | — | B-167 |
+| 11B — Base do frontend e Design System | Ter a base visual pronta, sem trocar nenhuma página. | 11A; D48 aceita | — | B-168 |
+| 11C — Página piloto de Alertas | Triagem no visual novo, ao lado da página atual. | 11B; autorização própria para o B-170 | — | B-169, B-170 |
+| 11D — Homologação do visual novo | Provar que o visual novo serve ao plantão. | 11C | — | B-171 |
+| 11E — Expansão e janela | Uma aparência só em toda a central e, por opção, na janela. | 11D aprovado | — | B-172, B-173 |
 | 3B — Build, instalador e distribuição | Pacote Windows verificável e reversível. **Último passo, adiado pelo dono (D23).** | 3A; demais fases escolhidas testadas pelo código-fonte | B-008, B-029, B-030, B-031 | — |
 | BR-A — Liberação do nome | Saber se o nome pode ser adotado. | autorização para a pesquisa e especialista | — | B-014 |
 | BR-B — Diretrizes e plano de migração | Planejar a troca sem executá-la. | BR-A; 3B para o plano de migração | — | B-128, B-129 |
@@ -96,6 +101,7 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
 | Adotar `ruff` | B-003 | decisão do dono, por ser dependência nova |
 | Proteger a branch padrão no GitHub: exigir PR e os jobs `test` e `audit` | B-033 | dono ativar no repositório |
+| Autorizar o 11A (só diagnóstico e propostas) e, depois dele, aceitar ou recusar o framework web | B-167, D48 | decisão do dono |
 | Remover o laboratório local de contêineres | B-006 | fim do 2E |
 
 **Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
@@ -156,12 +162,15 @@ Regras gerais de entrada e saída: [PACOTES.md](PACOTES.md#regras-de-todo-pacote
 | 8 | Nenhuma escrita fora da política; resultado desconhecido não vira sucesso |
 | 9 | Dados protegidos, resposta com evidência, núcleo no controle das ações |
 | 10 | Desktop local compatível; concorrência e isolamento demonstrados |
+| 11 | Nenhuma função, proteção ou informação perdida; a página atual fica disponível até o dono aprovar a nova |
 | BR | Liberação jurídica e autorização do dono |
 
 ### Interface
 Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos temas NOC e Classic. Medições no [histórico](HISTORICO.md#2026-12-21).
 
 Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046). A central web DashManage (B-166) tem HTML simples e já cobre todas as opções do menu; comandos, programas, arquivos e desenho dos mapas ainda abrem a janela.
+
+**Visual novo (fase 11, proposto em 2026-12-21, sem autorização para executar):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Se a [D48](DECISOES.md#d48--framework-web-no-dashmanage-proposta-2026-12-21) for aceita, a regra "sem framework web" deixa de valer para o DashManage; até lá, continua valendo.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

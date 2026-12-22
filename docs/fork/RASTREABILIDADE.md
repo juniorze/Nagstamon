@@ -228,7 +228,7 @@ Tabela do dono, de 2026-12-18, com dez sistemas. O funcionamento de cada um est�
 **Cobertura:** 10 de 10: 7 itens novos e 3 extensões.
 
 ### Itens sem origem no catálogo
-Vêm do roadmap anterior ou da inspeção do código: B-002 (Resultado confiável das ações), B-004 (Canal de segurança do fork), B-007 (Variáveis no tooltip de ações), B-013 (Telegram com bot real). B-133 (Limites de resposta e redirecionamentos) veio da conferência do B-001.
+Vêm do roadmap anterior ou da inspeção do código: B-002 (Resultado confiável das ações), B-004 (Canal de segurança do fork), B-007 (Variáveis no tooltip de ações), B-013 (Telegram com bot real). B-133 (Limites de resposta e redirecionamentos) veio da conferência do B-001. B-165 e B-166 (interfaces) e B-167 a B-173 (visual novo do DashManage, [especificação](DASHMANAGE-UI.md)) vieram de pedidos do dono em 2026-12-21.
 
 ## Auditoria de cobertura (2026-12-14)
 Cada ID foi comparado com o item canônico por significado, prioridade e critério de aceite.

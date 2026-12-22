@@ -4,6 +4,7 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-21
 
+- **Visual novo do DashManage no roadmap, a pedido do dono:** pedido analisado contra o código e registrado como fase 11 (B-167 a B-173), com a D48 como proposta. Só documentação; nada implementado nem autorizado.
 - **DashManage, Settings completo e cadastros (8E: B-166), a pedido do dono:** as opções do fork em Settings (colunas, atalhos, histórico, prioridade e SLA, integrações, automação, GMUD e os campos novos das abas antigas) não estavam na página. Agora todas as abas estão, com monitores, ações e os cadastros das demais janelas. Ficam só na janela comandos, programas e o que depende de arquivos deste computador.
   - **Falhas achadas na validação e corrigidas antes do commit:** salvar pela página sem nunca ter aberto Settings apagaria as GMUDs e a regra de downtime automático; monitor novo era recusado por causa da senha de fábrica. Há teste para as duas.
   - **Validação:** suíte completa com 1920 aprovados e 1 pulado (sem os 2 casos de tempo da bateria). Um teste antigo travou nela e foi corrigido; ele e os testes da página foram repetidos depois das últimas correções. Todas as abas e todos os formulários abertos no navegador com dados fictícios. Sem monitor nem integração real.
