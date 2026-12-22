@@ -21,7 +21,9 @@ To see it: *Open DashManage* in Nagstamon, then *Alerts, new look*.
 |---|---|
 | `src/model.ts` | everything made of the alerts: search, order, groups, news; no React, tested |
 | `src/commands.ts` | what may be sent, one after the other and never twice; tested |
-| `src/feed.ts` | asks Nagstamon every 5 seconds while the page is visible |
+| `src/feed.ts` | the connection: gets changes by a stream while the page is visible, asks every 5 seconds when there is none |
+| `src/stream.ts` | reads the events of `web_events.py` and puts a change into the list; tested |
+| `src/view.ts` | what Nagstamon keeps for the next time; the allowed values are in `web_view.py` |
 | `src/app.tsx` | the page and its state |
 | `src/components/` | table, details, dialogs, search |
 

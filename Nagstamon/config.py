@@ -264,6 +264,8 @@ class Config:
         self.saved_filters = ''
         self.workspaces = ''
         self.workspace = 'Default'
+        # look of DashManage in the browser, see Nagstamon/web_view.py - empty means default
+        self.dashmanage_view = ''
         # changed keyboard shortcuts, see Nagstamon/shortcuts.py
         self.shortcuts = ''
         # JSON list of monitors which are not shown in the window, but still asked

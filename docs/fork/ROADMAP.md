@@ -56,7 +56,7 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 | 10C — Centralização e multiusuário | Estado compartilhado com autoridade central. | 8C; 10A; demanda confirmada | — | B-126, B-127, B-155 |
 | 11A — Diagnóstico e decisão visual | Escolher o caminho visual e a tecnologia com evidência. | B-166 | — | B-167 |
 | 11B — Base do frontend e Design System | Ter a base visual pronta, sem trocar nenhuma página. | 11A; D48 aceita | — | B-168 |
-| 11C — Página piloto de Alertas | Triagem no visual novo, ao lado da página atual. | 11B; autorização própria para o B-170 | — | B-169, B-170 |
+| 11C — Página piloto de Alertas | Triagem no visual novo, ao lado da página atual. | 11B | — | B-169, B-170 |
 | 11D — Homologação do visual novo | Provar que o visual novo serve ao plantão. | 11C | — | B-171 |
 | 11E — Expansão e janela | Uma aparência só em toda a central e, por opção, na janela. | 11D aprovado | — | B-172, B-173 |
 | 3B — Build, instalador e distribuição | Pacote Windows verificável e reversível. **Último passo, adiado pelo dono (D23).** | 3A; demais fases escolhidas testadas pelo código-fonte | B-008, B-029, B-030, B-031 | — |
@@ -101,7 +101,7 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Ativar e testar o relato privado de falhas no GitHub | B-004 | dono ativar no repositório |
 | Adotar `ruff` | B-003 | decisão do dono, por ser dependência nova |
 | Proteger a branch padrão no GitHub: exigir PR e os jobs `test` e `audit` | B-033 | dono ativar no repositório |
-| Usar *Alerts, new look* no DashManage e dizer o que mudar; decidir sobre o B-170 | B-169, B-170 | decisão do dono |
+| Usar *Alerts, new look* em plantão e autorizar a homologação (11D) | B-171 | decisão do dono |
 | Remover o laboratório local de contêineres | B-006 | fim do 2E |
 
 **Equivalência:** os IDs `B-nnn` não mudaram. 1A a 1D e 6A a 6E mantêm o tema; B-022 passou de 1D para 2D. As fases 0, 2, 3, 4, 5, 7, 8 e 9 foram divididas em pacotes. 10A a 10C não mudaram. BR virou BR-A (liberação), BR-B (plano) e BR-C (execução).
@@ -170,7 +170,7 @@ Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos 
 
 Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046), exceto no DashManage (D48). A central web DashManage (B-166) tem HTML simples e já cobre todas as opções do menu; comandos, programas, arquivos e desenho dos mapas ainda abrem a janela.
 
-**Visual novo (fase 11; 11A, 11B e o B-169 feitos em 2026-12-22, os demais sem autorização):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Com a [D48](DECISOES.md#d48--framework-web-no-dashmanage-2026-12-22) aceita, a regra "sem framework web" deixou de valer para o DashManage.
+**Visual novo (fase 11; 11A, 11B e 11C feitos em 2026-12-22, os demais sem autorização):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Com a [D48](DECISOES.md#d48--framework-web-no-dashmanage-2026-12-22) aceita, a regra "sem framework web" deixou de valer para o DashManage.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

@@ -65,6 +65,8 @@ KEYS = Qt.ItemDataRole.UserRole
 class DialogShiftPanel(Dialog):
     # stages or responsibles have changed
     changed = Signal()
+    # the same alerts are different now, also told while the window is closed
+    news = Signal()
     # monitor, host and service whose events should be shown
     alert_wanted = Signal(str, str, str)
 
@@ -157,6 +159,7 @@ class DialogShiftPanel(Dialog):
         """
         a monitor has new data or something was changed in another window
         """
+        self.news.emit()
         if self.window.isVisible() and not self.timer_news.isActive():
             self.timer_news.start()
 

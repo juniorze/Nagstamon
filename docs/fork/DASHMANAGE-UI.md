@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** 11A, 11B e a página piloto do 11C (B-169) feitos em 2026-12-22, autorizados pelo dono; B-170, 11D e 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D e 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 
@@ -21,8 +21,8 @@ Achadas por leitura do código em 2026-12-21; o 11A confirma.
 
 | O pedido supõe | Como é hoje | Consequência |
 |---|---|---|
-| O DashManage usa SSE, que deve ser preservado | A página consulta `/api/status` a cada 5 segundos. O SSE existe só na API local (`/v1/events`), que recusa navegadores de propósito | Tempo real exige mudar o servidor da página: B-170, com autorização própria. O piloto não depende dele |
-| Preferências no navegador | A porta muda a cada abertura, e o navegador separa os dados por porta; a regra atual proíbe `localStorage` | Preferências teriam de ficar no Nagstamon: B-170 |
+| O DashManage usa SSE, que deve ser preservado | A página consulta `/api/status` a cada 5 segundos. O SSE existe só na API local (`/v1/events`), que recusa navegadores de propósito | Tempo real exigia mudar o servidor da página: feito no B-170, com `/api/events` próprio. A página anterior continua perguntando a cada 5 segundos |
+| Preferências no navegador | A porta muda a cada abertura, e o navegador separa os dados por porta; a regra atual proíbe `localStorage` | Preferências ficam no Nagstamon: feito no B-170 |
 | Fontes locais empacotadas | A política de conteúdo não libera fontes (`default-src 'none'`, sem `font-src`) | Fonte do sistema no piloto; fonte própria exigiria `font-src 'self'`, a autorizar |
 | Bibliotecas compatíveis com a política de conteúdo | `style-src 'self'` recusa blocos `<style>` e atributos `style` criados por HTML | Testar Motion, ECharts, React Flow e os componentes de base antes de adotar; trocar a que não funcionar |
 | Arquivos gerados pelo Vite servidos direto | O servidor só entrega uma lista fixa de arquivos | A lista passa a vir do build, sem abrir a pasta inteira |
@@ -85,10 +85,21 @@ O teste das bibliotecas com a política de conteúdo está em [web/README.md](..
 
 Medido no Chromium do aplicativo, com 10.002 alertas fictícios, em 1440x900: 681 elementos na página, 22 alertas visíveis, busca de 11 a 68 ms, ordenar e agrupar em até 30 ms, nenhuma tarefa acima de 50 ms em 20 segundos de consultas. O Nagstamon usou 13% de um núcleo numa medição única de 20 segundos, feita durante os testes; os 4,3% da tabela acima vieram de outra ferramenta, então os números não se comparam. O 11D mede as duas páginas do mesmo jeito.
 
+## Tempo real e preferências (B-170, 2026-12-22)
+O fluxo usa `fetch`, não `EventSource`, que não consegue enviar o cabeçalho próprio exigido em todas as rotas. São no máximo 4 fluxos, porque o navegador abre 6 conexões por página; a quinta página visível consulta a cada 5 segundos. Aba escondida solta o fluxo e, ao voltar, recebe só o que perdeu.
+
+Medido com 10.002 alertas fictícios, no mesmo computador, uma vez cada:
+
+| | Consulta a cada 5 s | Fluxo |
+|---|---|---|
+| Alerta novo na tela | até 5 s | 0,1 a 0,7 s |
+| Dados por mudança de um alerta | 4,9 MB, a lista toda | 465 bytes |
+| Dados sem mudança | 4,9 MB a cada 5 s | 32 bytes a cada 10 s; a lista toda, no máximo a cada 30 s, se só os horários mudarem |
+| CPU do Nagstamon, sem mudança (2,6% de um núcleo sem página) | 5,5% | 2,6% e 3,6% |
+
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Autorizar mudança no servidor para tempo real e preferências (B-170) | depois de o dono usar o piloto |
 | Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes do B-172 |
 | Playwright como dependência de teste | 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |

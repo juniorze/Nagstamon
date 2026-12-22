@@ -576,11 +576,11 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Itens:** B-169, B-170
 - **Complexidade:** L
 - **Exclusões:** demais páginas; ações novas; mudar estado de monitor.
-- **Pré-requisitos:** 11B; autorização própria para o B-170, que muda o servidor.
+- **Pré-requisitos:** 11B.
 - **Risco e rollback:** ação no alerta errado durante a atualização; voltar à página atual.
 - **Cenários de teste:** 10 mil alertas, rajadas, queda de conexão, teclado e texto malicioso.
 - **Resultado demonstrável:** as duas páginas abertas com os mesmos alertas.
-- **Autorização:** B-169 pedido pelo dono em 2026-12-22 e implementado no mesmo dia. O B-170 continua sem autorização, porque muda o servidor.
+- **Autorização:** B-169 pedido pelo dono em 2026-12-22 e implementado no mesmo dia. B-170 autorizado pelo dono no mesmo dia, depois de usar o piloto, e implementado.
 
 ### 11D — Homologação do visual novo
 - **Objetivo:** Provar que o visual novo serve ao plantão.

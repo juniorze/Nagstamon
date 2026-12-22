@@ -4,6 +4,9 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **Tempo real e preferências na página nova (11C: B-170), autorizados pelo dono depois de testar o piloto:** o servidor do DashManage envia as mudanças por um fluxo próprio, só as diferenças, com volta ao ponto perdido e cópia completa quando não der. Se o fluxo falhar, a página volta sozinha à consulta a cada 5 segundos. Tema, densidade, colunas, ordem e grupo ficam em `dashmanage_view`, chave nova na configuração; busca e filtros nunca são guardados.
+  - **Diferença em relação ao pedido:** sem `EventSource`, que não envia o cabeçalho exigido pela página; o formato dos eventos é o mesmo.
+  - **Validação:** suíte completa com 1968 aprovados e 1 pulado (sem os 2 casos de tempo da bateria) e 27 testes da página. No navegador, pela janela real e com dados fictícios: alerta novo em 0,1 a 0,7 s, janela bloqueada por 35 s, Nagstamon encerrado com a página aberta e preferências mantidas ao recarregar. Sem monitor real nem suspensão do computador.
 - **Página piloto de Alertas no visual novo (11C: B-169), pedida pelo dono:** *Alerts, new look* no DashManage abre resumo, filtros, tabela com ordem, grupos e colunas à escolha, detalhe ao lado, seleção de vários, busca por Ctrl+K, pausa e estado da conexão e de cada monitor. A página anterior continua sendo a padrão. O servidor não mudou: mesma sessão, mesmas rotas e mesmas recusas.
   - **Falha achada na validação e corrigida antes do commit:** a barra de seleção aparecia acima da tabela e empurrava as linhas, e o clique seguinte podia cair em outro alerta. Agora fica embaixo.
   - **Texto corrigido na página anterior:** *Take over* dizia que a etapa vira "In progress"; o nome dela é "Working on it".

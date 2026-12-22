@@ -769,6 +769,8 @@ class StatusWindow(QWidget):
             # the dashboard and the shift panel show the same alerts
             server_vbox.table.model().model_data_array_filled.connect(self.injected_dialogs.dashboard.expect_news)
             server_vbox.table.model().model_data_array_filled.connect(self.injected_dialogs.shift_panel.expect_news)
+            # a monitor which stops answering fills no table
+            server_vbox.table.worker.show_error.connect(self.injected_dialogs.shift_panel.expect_news)
             self.injected_dialogs.weblogin.page_loaded.connect(server_vbox.table.worker.get_status)
 
             # listen if statuswindow cries for event history clearance

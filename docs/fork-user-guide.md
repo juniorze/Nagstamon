@@ -207,7 +207,8 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 - **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
 
 **Alerts, new look** in the menu of the page opens the alerts in a new design, a pilot beside the page you know. It has the same alerts and the same actions; **Former look** leads back.
-- **List and details** are side by side. Click a column to sort, choose states, a monitor or a group, and which columns are shown under **View**, together with theme, density and fewer effects. These choices are kept until the page is closed.
+- **List and details** are side by side. Click a column to sort, choose states, a monitor or a group, and which columns are shown under **View**, together with theme, density and fewer effects. Nagstamon keeps the look, the columns, the order and the group for the next time; **Back to the defaults** resets them. The search and the filters always start empty, so no alert is hidden by a choice of yesterday.
+- **Changes come at once** instead of every 5 seconds. When that does not work, the page asks every 5 seconds again by itself. Up to 4 visible pages get changes at once.
 - **Nothing moves while you use the list**, for up to 30 seconds. An alert which ended meanwhile is shown as *Over*. **Pause view** stops the list until you resume it and tells what is waiting.
 - **New** and **Worse** mark what came or got worse while the page was open, until you select it.
 - **Keyboard:** arrows, Page Up/Down, Home and End move, Space selects, Shift+Space selects a range, Ctrl+A selects all listed ones, Enter goes to the details and Ctrl+K searches alerts, pages and settings.

@@ -325,6 +325,35 @@ assert {monitor['name'] for monitor in answer['monitors']} == {'fake', 'other'}
 status, answer, _ = ask('GET', '/api/overview?monitor=fake&period=604800', **token)
 assert status == 200 and answer['heatmaps']['new']['utc'], answer
 assert ask('GET', '/api/overview?monitor=nobody', **token)[0] == 400
+# what changes in the tables is told by itself
+from Nagstamon import web_events
+seen = []
+def listen():
+    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
+    connection.request('GET', '/api/events', headers=token)
+    response = connection.getresponse()
+    while line := response.readline():
+        if line.startswith((b'event', b'data')):
+            seen.append(line.decode().strip().partition(': ')[2])
+threading.Thread(target=listen, daemon=True).start()
+wait(lambda: len(seen) >= 2)
+assert seen[0] == 'snapshot' and len(json.loads(seen[1])['alerts']) == 3
+del seen[:]
+# not found by looking now and then
+web_events.LOOK_SECONDS = 1000
+collect(A)
+wait(lambda: 'change' in seen and len(seen) > seen.index('change') + 1)
+told = json.loads(seen[seen.index('change') + 1])
+assert told['count'] == 2 and not [part for part in told['parts'] if isinstance(part, dict)], told
+# the look is kept for the next start
+assert ask('GET', '/api/view', **token)[1] == {}
+view = {'theme': 'light', 'columns': ['status', 'host']}
+own = dict(token, Origin=f'http://127.0.0.1:{port}', **{'Content-Type': 'application/json'})
+assert ask('POST', '/api/view', json.dumps({'view': view}), **own, **{'X-Request-Id': 'v1'})[:2] == (200, view)
+assert ask('POST', '/api/view', json.dumps({'view': {'token': 'x'}}), **own, **{'X-Request-Id': 'v2'})[0] == 400
+assert ask('GET', '/api/view', **token)[1] == view
+from pathlib import Path
+assert '"theme": "light"' in Path(conf.configfile).read_text()
 # the second time the same page is used with a new key
 action.trigger()
 assert bridge.web.panel.port == port and len(set(links)) == 2

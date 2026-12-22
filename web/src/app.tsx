@@ -9,14 +9,16 @@ import { ConnectionStatus, Kpi, SeverityMark, StaleNotice, StateMessage } from '
 import { Button, Check, Choice, cn, Panel } from './components/ui.tsx'
 import type { Action } from './commands.ts'
 import type { Density } from './density.ts'
-import { Feed, post } from './feed.ts'
+import { Feed, getView, post } from './feed.ts'
 import { arrange, compare, countStates, EVERYTHING, FILTERS, getKey, GROUPS, search, type Alert, type Item, type Question, type Sorting, type Status } from './model.ts'
 import { getSeverity } from './severity.ts'
+import { makeView, type View } from './view.ts'
 
 const root = document.documentElement
 const feed = new Feed()
 // ms: nothing moves in the table right after the user did something there, but new alerts must not wait forever
-const IN_USE = 8000, MAX_HELD = 30000, NOTE_SHOWN = 12000
+const IN_USE = 8000, MAX_HELD = 30000, NOTE_SHOWN = 12000, SAVE_AFTER = 1000
+const USUAL: Required<View> = { theme: 'dark', density: 'comfortable', reduced: false, columns: DEFAULT_COLUMNS, sorting: { column: '', down: false }, group: '' }
 const THEMES = { dark: 'Dark', light: 'Light' }
 const DENSITIES = { compact: 'Compact', comfortable: 'Comfortable', expanded: 'Expanded' }
 // the other pages still have the former look
@@ -40,13 +42,13 @@ function Age({ since }: { since: number }) {
 export function App() {
   const { status: live, memory, connection, problem } = useSyncExternalStore(feed.subscribe, feed.read)
   const [frozen, setFrozen] = useState<Status | null>(null)
-  const [theme, setTheme] = useState<keyof typeof THEMES>('dark')
-  const [density, setDensity] = useState<Density>('comfortable')
-  const [isReduced, setReduced] = useState(false)
-  const [columns, setColumns] = useState(DEFAULT_COLUMNS)
+  const [theme, setTheme] = useState(USUAL.theme)
+  const [density, setDensity] = useState(USUAL.density)
+  const [isReduced, setReduced] = useState(USUAL.reduced)
+  const [columns, setColumns] = useState(USUAL.columns)
   const [question, setQuestion] = useState<Question>(EVERYTHING)
-  const [sorting, setSorting] = useState<Sorting>({ column: '', down: false })
-  const [group, setGroup] = useState('')
+  const [sorting, setSorting] = useState<Sorting>(USUAL.sorting)
+  const [group, setGroup] = useState(USUAL.group)
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
   const [active, setActive] = useState<string | null>(null)
   const [last, setLast] = useState<Alert | null>(null)
@@ -56,10 +58,37 @@ export function App() {
   const [told, setTold] = useState('')
   const [isSearching, setSearching] = useState(false)
   const [reveal, setReveal] = useState<{ key: string } | null>(null)
+  // what Nagstamon keeps, null as long as it is not known
+  const [kept, setKept] = useState<string | null>(null)
+  const [keeping, setKeeping] = useState('')
   const panel = useRef<HTMLElement>(null), used = useRef(0)
   const status = frozen ?? live
 
   useEffect(feed.start, [])
+  const use = (view: Required<View>) => {
+    setTheme(view.theme)
+    setDensity(view.density)
+    setReduced(view.reduced)
+    setColumns(view.columns)
+    setSorting(view.sorting)
+    setGroup(view.group)
+  }
+  useEffect(() => {
+    getView().then(view => {
+      use({ ...USUAL, ...view })
+      setKept(JSON.stringify(makeView({ ...USUAL, ...view }, USUAL)))
+    }, () => setKeeping('What you choose here is only kept until this page is closed, Nagstamon did not tell the last view.'))
+  }, [])
+  const view = JSON.stringify(makeView({ theme, density, reduced: isReduced, columns, sorting, group }, USUAL))
+  useEffect(() => {
+    if (kept === null || kept === view) return
+    const timer = setTimeout(() => {
+      // the same is not tried again and again, the next choice is
+      setKept(view)
+      post('/api/view', { view: JSON.parse(view) }).then(() => setKeeping(''), error => setKeeping(`The view could not be kept: ${(error as Error).message}.`))
+    }, SAVE_AFTER)
+    return () => clearTimeout(timer)
+  }, [view, kept])
   useEffect(() => {
     Object.assign(root.dataset, { theme, density, effects: isReduced ? 'reduced' : 'full' })
   }, [theme, density, isReduced])
@@ -149,7 +178,7 @@ export function App() {
     { group: 'View', text: 'Only alerts which are not handled', run: () => change({ unhandled: true }) },
     ...Object.entries(FILTERS).map(([filter, text]) => ({ group: 'Show', text, run: () => change({ filter }) })),
     ...Object.entries(GROUPS).map(([key, text]) => ({ group: 'Group by', text, run: () => setGroup(key) })),
-    ...Object.entries(THEMES).map(([key, text]) => ({ group: 'Theme', text, run: () => setTheme(key as keyof typeof THEMES) })),
+    ...Object.entries(THEMES).map(([key, text]) => ({ group: 'Theme', text, run: () => setTheme(key as typeof theme) })),
     ...Object.entries(DENSITIES).map(([key, text]) => ({ group: 'Density', text, run: () => setDensity(key as Density) })),
     ...[...PAGES, ...MORE_PAGES].map(([page, text]) => ({ group: 'Pages', text, run: () => location.assign(`/#${page}`) })),
   ]
@@ -180,15 +209,16 @@ export function App() {
         <Button onClick={() => setSearching(true)} aria-keyshortcuts="Control+K"><CommandIcon size={14} aria-hidden />Go to... <kbd className="font-sans text-[12px] text-muted">Ctrl+K</kbd></Button>
         <Panel title="View" trigger={<Button><SlidersHorizontal size={14} aria-hidden />View</Button>}>
           <div className="flex flex-col gap-3">
-            <Choice label="Theme" value={theme} options={THEMES} onChange={event => setTheme(event.target.value as keyof typeof THEMES)} />
+            <Choice label="Theme" value={theme} options={THEMES} onChange={event => setTheme(event.target.value as typeof theme)} />
             <Choice label="Density" value={density} options={DENSITIES} onChange={event => setDensity(event.target.value as Density)} />
             <Check checked={isReduced} onChange={event => setReduced(event.target.checked)}>Fewer effects</Check>
             <fieldset className="flex flex-col gap-1.5 border-t border-line pt-3"><legend className="sr-only">Columns</legend><span aria-hidden className="text-muted">Columns</span>
               {Object.entries(COLUMNS).map(([id, { name }]) => <Check key={id} checked={columns.includes(id)} disabled={FIXED.includes(id)}
                 onChange={event => setColumns(Object.keys(COLUMNS).filter(other => other === id ? event.target.checked : columns.includes(other)))}>{name}</Check>)}
             </fieldset>
-            <Button onClick={() => { setTheme('dark'); setDensity('comfortable'); setReduced(false); setColumns(DEFAULT_COLUMNS) }}>Back to the defaults</Button>
-            <p className="text-[13px] text-muted">Kept until this page is closed.</p>
+            <Button onClick={() => use(USUAL)}>Back to the defaults</Button>
+            <p role="status" className={cn('text-[13px]', keeping ? 'text-warning' : 'text-muted')}>
+              {keeping || 'Nagstamon keeps this, the order and the group for the next time. The search and the filters start empty.'}</p>
           </div>
         </Panel>
       </div>

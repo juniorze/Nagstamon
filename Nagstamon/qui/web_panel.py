@@ -42,7 +42,7 @@ from Nagstamon.qui.qt import (QMessageBox,
 from Nagstamon.qui.widgets.details import describe_source
 from Nagstamon.qui import web_monitors, web_settings
 from Nagstamon.servers import servers
-from Nagstamon import web_forms, web_pages
+from Nagstamon import web_forms, web_pages, web_view
 from Nagstamon.web_panel import make_status, prepare_overview, WebPanel
 
 # seconds: several tabs share an answer, and a blocked window must not keep the page waiting
@@ -70,6 +70,8 @@ class WebBridge(QObject):
         self.panel = None
         self.lock, self.lock_overview = Lock(), Lock()
         self.status, self.read_at = None, 0
+        # another object whenever an answer from before is too old
+        self.news = self.news_read = None
         self.wanted.connect(self.answer, Qt.ConnectionType.QueuedConnection)
         self.changed.connect(self.tell_change, Qt.ConnectionType.QueuedConnection)
         self.entry_wanted.connect(self.trigger, Qt.ConnectionType.QueuedConnection)
@@ -83,6 +85,7 @@ class WebBridge(QObject):
                 self.panel = WebPanel(self.get_status, self.get_overview,
                                       self.get_page,
                                       self.write).start()
+                dialogs.shift_panel.news.connect(self.expect_news)
             webbrowser_open(self.panel.make_link())
         except Exception as error:
             QMessageBox.warning(None, 'DashManage', f'DashManage could not be opened: {error}')
@@ -90,15 +93,18 @@ class WebBridge(QObject):
     def stop(self):
         panel, self.panel = self.panel, None
         if panel:
+            dialogs.shift_panel.news.disconnect(self.expect_news)
             panel.stop()
 
     # --- threads of the server
 
     def get_status(self):
         with self.lock:
-            if self.status is None or monotonic() - self.read_at > SHARED:
+            # news which come while the window is read are for the next time
+            news = self.news
+            if self.status is None or news is not self.news_read or monotonic() - self.read_at > SHARED:
                 self.status = self.do_in_window(self.read)
-                self.read_at = monotonic()
+                self.read_at, self.news_read = monotonic(), news
             return self.status
 
     def do_in_window(self, work):
@@ -113,6 +119,8 @@ class WebBridge(QObject):
         return question['answer']
 
     def get_page(self, path, query):
+        if path == '/api/view':
+            return web_view.read(conf)
         if path == '/api/settings':
             return self.do_in_window(web_settings.read)
         if path.startswith('/api/form/'):
@@ -145,11 +153,13 @@ class WebBridge(QObject):
             answer = web_pages.do_something(conf, servers, request)
             self.changed.emit()
             # what was just changed has to be in the next answer
-            self.read_at = 0
+            self.news = object()
             return answer
         if path == '/api/settings':
             return self.ask_first(lambda: {'note': self.do_in_window(
                 lambda: web_settings.change(request.get('values'), self.get_confirmed(request)))})
+        if path == '/api/view':
+            return self.do_in_window(lambda: web_view.change(conf, request.get('view')))
         if path == '/api/form':
             return self.ask_first(lambda: self.save_form(request))
         if path == '/api/delete':
@@ -213,6 +223,12 @@ class WebBridge(QObject):
         return {'ok': True}
 
     # --- thread of the window
+
+    @Slot()
+    def expect_news(self):
+        self.news = object()
+        if self.panel:
+            self.panel.log.expect_news()
 
     @Slot()
     def tell_change(self):

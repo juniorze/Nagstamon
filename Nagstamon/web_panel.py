@@ -28,6 +28,7 @@ DashManage: Nagstamon as a page in the browser of this computer
 - what the page may do is a fixed list, see web_pages.py; every command has an id which works only once
 - passwords, keys and tokens are never sent to the page, it may only replace or remove them
 - commands and programs which this computer starts are only changed in the windows
+- what changed is told by a stream too (web_events.py), with the same checks as everything else; it ends with the session
 - not the API of the agents (agent_api.py), which refuses browsers on purpose and has other tokens
 
 No GUI imports here, qui/web_panel.py connects this with the window.
@@ -48,6 +49,7 @@ from Nagstamon.agent_api import RateLimiter, REQUEST_ID
 from Nagstamon.alert_marks import STAGE_NAMES
 from Nagstamon.log_sanitizer import print_exc
 from Nagstamon.shift_panel import FILTERS, get_rank
+from Nagstamon import web_events
 
 FOLDER = Path(__file__).resolve().parent / 'resources' / 'web'
 FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), **{f'/{name}': (name, 'text/javascript') for name in
@@ -110,6 +112,7 @@ class WebPanel:
                  clock=time.monotonic):
         self.get_status, self.get_overview, self.clock = get_status, get_overview, clock
         self.get_page, self.write = get_page, write
+        self.log, self.stopped = web_events.StatusLog(get_status, clock), threading.Event()
         # of requests which were accepted already
         self.ids = OrderedDict()
         self.httpd = None
@@ -190,17 +193,39 @@ class WebPanel:
             def reply(self, code, body, kind='application/json', cookie=None):
                 if kind == 'application/json':
                     body = json.dumps(body, ensure_ascii=False, default=str).encode('utf-8', 'replace')
-                self.send_response(code)
-                for name, value in (('Content-Type', f'{kind}; charset=utf-8'), ('Content-Length', str(len(body))),
-                                    ('Content-Security-Policy', POLICY), ('X-Content-Type-Options', 'nosniff'),
-                                    ('Referrer-Policy', 'no-referrer'), ('Cache-Control', 'no-store'),
-                                    ('Cross-Origin-Resource-Policy', 'same-origin')):
-                    self.send_header(name, value)
+                self.send_head(code, kind)
+                self.send_header('Content-Length', str(len(body)))
                 if cookie:
                     self.send_header('Set-Cookie', f'{panel.cookie}={cookie}; Path=/api; HttpOnly; Secure; SameSite=Strict')
                 self.end_headers()
                 if self.command != 'HEAD':
                     self.wfile.write(body)
+
+            def send_head(self, code, kind):
+                self.send_response(code)
+                for name, value in (('Content-Type', f'{kind}; charset=utf-8'),
+                                    ('Content-Security-Policy', POLICY), ('X-Content-Type-Options', 'nosniff'),
+                                    ('Referrer-Policy', 'no-referrer'), ('Cache-Control', 'no-store'),
+                                    ('Cross-Origin-Resource-Policy', 'same-origin')):
+                    self.send_header(name, value)
+
+            def stream(self, last):
+                if not panel.log.streams.enter():
+                    self.reply(503, {'error': 'too many pages are open'})
+                    return
+                session = self.get_session()
+                try:
+                    self.close_connection = True
+                    self.connection.settimeout(web_events.SEND_SECONDS)
+                    self.send_head(200, 'text/event-stream')
+                    self.end_headers()
+                    panel.log.tell(last, lambda event: self.wfile.write(web_events.format_event(event)),
+                                   lambda: not panel.stopped.is_set() and panel.is_session(session), panel.stopped.wait)
+                except OSError:
+                    # the page is gone or does not read
+                    pass
+                finally:
+                    panel.log.streams.leave()
 
             def send_error(self, code, message=None, explain=None):
                 self.close_connection = True
@@ -234,6 +259,9 @@ class WebPanel:
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 query = {name: values[0] for name, values in parse_qs(url.query).items()}
+                if url.path == '/api/events':
+                    self.stream(query.get('last', ''))
+                    return
                 self.answer(lambda: panel.read(url.path, query))
 
             def is_signed_in(self):
@@ -323,6 +351,7 @@ class WebPanel:
         return self
 
     def stop(self):
+        self.stopped.set()
         with self.lock:
             self.keys.clear()
             self.sessions.clear()

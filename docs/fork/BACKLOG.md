@@ -2517,7 +2517,7 @@ Fase 11C · P2 · L · IMPLEMENTADO
 - **Origem:** pedido do dono em 2026-12-21, fase 3; seções 5 a 7, 12 a 14, 18, 20 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ### B-170 — Atualização em tempo real e preferências do DashManage
-Fase 11C · P2 · M · PROPOSTO
+Fase 11C · P2 · M · IMPLEMENTADO
 - **Problema:** a página pergunta tudo de novo a cada 5 segundos, e o que o navegador guardasse se perderia, porque a porta muda a cada abertura.
 - **Comportamento esperado:** eventos do servidor para a página, com identificador, sinal de vida, volta ao ponto perdido e cópia completa quando não der; preferências visuais guardadas pelo Nagstamon, com botão de restaurar.
 - **Limites:** muda o servidor da página, então exige autorização própria; mantém sessão, `Origin` e limites; sem segredo nem dado de monitor nas preferências; chaves novas na configuração, nenhuma renomeada.
@@ -2527,7 +2527,7 @@ Fase 11C · P2 · M · PROPOSTO
 - **Risco de regressão:** médio: conexões longas prendem uma thread cada.
 - **Aceite:** nenhuma mudança perdida nem duplicada após queda, suspensão do computador ou reinício do Nagstamon; sem conexão nova, a página volta à consulta periódica e avisa.
 - **Testes futuros:** queda, ordem trocada, aba escondida, várias abas e cliente lento.
-- **Evidência:** `/v1/events` em `Nagstamon/agent_api.py` já tem identificador, sinal de vida e cópia completa, mas recusa navegadores de propósito.
+- **Evidência:** `Nagstamon/web_events.py` e `/api/events` em `web_panel.py`: cópia completa na abertura, depois só as diferenças, com identificador que muda a cada início do Nagstamon, sinal de vida a cada 10 segundos, até 4 fluxos e fim junto com a sessão. `Nagstamon/web_view.py` e `/api/view`: aparência, colunas, ordem e grupo em `dashmanage_view`, só valores de uma lista fixa; busca, filtros e monitor não são guardados, para ninguém começar com alertas escondidos. Na página, `web/src/stream.ts`, `feed.ts` e `view.ts`. Testes: `tests/test_web_events.py` (inclui 300 rodadas de mudanças ao acaso com 4 leitores que somem e voltam, cliente que não lê e limite de fluxos), `web/test/feed.test.ts` e `stream.test.ts`. Só horários mudando são enviados juntos, a cada 30 segundos. Falta conferir a suspensão real do computador (B-171).
 - **Origem:** pedido do dono em 2026-12-21, seções 4, 15 e 23 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11D — Homologação do visual novo
