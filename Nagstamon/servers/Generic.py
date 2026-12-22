@@ -153,6 +153,7 @@ TLS_ERRORS = ('requests.exceptions.SSLError:',
 
 # answer of Nagios since 4.5.12 to a command without its cookie
 CSRF_REFUSAL = 'Invalid or missing CSRF cookie'
+PASSIVE_ONLY = 'recheck is not possible for passive checks'
 
 
 class BearerAuth(requests.auth.AuthBase):
@@ -576,7 +577,7 @@ class GenericServer:
             known = known.services.get(service) if known else None
             if known and known.is_passive_only():
                 # Do not check passive only checks
-                return Result(result='ERROR', error='recheck is not possible for passive checks')
+                return Result(result='ERROR', error=PASSIVE_ONLY)
         try:
             # get start time from Nagios as HTML to use same timezone setting like the locally installed Nagios
             result = self.fetch_url(
@@ -585,7 +586,7 @@ class GenericServer:
             if start_time_element is None:
                 # element missing usually means the user lacks permission to schedule rechecks
                 return Result(result='Recheck not permitted: missing start_time element (insufficient role permissions?)',
-                              error='start_time element not found')
+                              error='the monitor offers no recheck, maybe the user is not permitted to')
             self.start_time = dict(start_time_element.attrs)['value']
             # decision about host or service - they have different URLs
             if service == '':
@@ -662,15 +663,17 @@ class GenericServer:
         if sticky is True:
             cgi_data['sticky_ack'] = 'on'
 
-        response = self.send_command(host, cgi_data)
+        responses = [self.send_command(host, cgi_data)]
 
         # acknowledge all services on a host
         if all_services:
             for s in all_services:
                 cgi_data['cmd_typ'] = '34'
                 cgi_data['service'] = s
-                self.send_command(host, cgi_data)
-        return response
+                responses.append(self.send_command(host, cgi_data))
+        # one which was not accepted must not get lost between the others
+        return next((response for response in responses if response is None or not self.action_confirmed(response)),
+                    responses[0])
 
     def set_downtime(self, info_dict):
         """
@@ -719,12 +722,12 @@ class GenericServer:
         """
         start specific submission part
         """
-        self._set_submit_check_result(info_dict['host'],
-                                      info_dict['service'],
-                                      info_dict['state'],
-                                      info_dict['comment'],
-                                      info_dict['check_output'],
-                                      info_dict['performance_data'])
+        return self._set_submit_check_result(info_dict['host'],
+                                             info_dict['service'],
+                                             info_dict['state'],
+                                             info_dict['comment'],
+                                             info_dict['check_output'],
+                                             info_dict['performance_data'])
 
     def _set_submit_check_result(self, host, service, state, comment, check_output, performance_data):
         """
@@ -737,7 +740,7 @@ class GenericServer:
                         ('plugin_state', {'up': '0', 'down': '1', 'unreachable': '2'}[state]),
                         ('plugin_output', check_output),
                         ('performance_data', performance_data), ('btnSubmit', 'Commit')]
-            self.send_command(host, cgi_data)
+            return self.send_command(host, cgi_data)
 
         if service != '':
             # service @ host
@@ -746,7 +749,7 @@ class GenericServer:
                         ('plugin_output', check_output),
                         ('performance_data', performance_data), ('btnSubmit', 'Commit')]
             # running remote cgi command
-            self.send_command(host, cgi_data)
+            return self.send_command(host, cgi_data)
 
     def get_start_end(self, host):
         """

@@ -468,6 +468,8 @@ class Fake:
     answer = Result(result='ERROR', error='gone', status_code=-1)
     def error(self, info):
         pass
+    def action_confirmed(self, response):
+        return response.status_code == 200
     def set_recheck(self, info):
         self.rechecks.append(info)
         if isinstance(self.answer, Exception):

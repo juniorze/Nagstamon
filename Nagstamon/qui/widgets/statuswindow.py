@@ -63,6 +63,7 @@ from Nagstamon.qui.qt import (QCursor,
                               Signal,
                               Slot)
 from Nagstamon.qui.widgets.app import app
+from Nagstamon.qui.widgets.action_notice import ActionNotice
 from Nagstamon.qui.widgets.details import (DetailsPanel,
                                            HEIGHT as DETAILS_HEIGHT)
 from Nagstamon.qui.widgets.labels import LabelAllOK
@@ -199,7 +200,14 @@ class StatusWindow(QWidget):
         self.servers_scrollarea = QScrollArea(self.content)  # scrollable area for server vboxes
         self.details = DetailsPanel(self.content)
         self.details.setVisible(conf.details_panel is True)
-        content_layout.addWidget(self.servers_scrollarea, 1)
+        # commands which were not accepted, above the tables and never scrolled away
+        self.notice = ActionNotice(self.content)
+        self.notice.changed.connect(self.adjust_size)
+        tables_layout = QVBoxLayout()
+        tables_layout.setSpacing(0)
+        tables_layout.addWidget(self.notice)
+        tables_layout.addWidget(self.servers_scrollarea, 1)
+        content_layout.addLayout(tables_layout, 1)
         content_layout.addWidget(self.details)
         # avoid horizontal scrollbars
         self.servers_scrollarea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -1596,6 +1604,7 @@ class StatusWindow(QWidget):
         height = 0
         for vbox in self.servers_vbox.children():
             height += vbox.get_real_height()
+        height += self.notice.get_real_height(self.width())
         if not self.details.isHidden():
             # what the panel needs for all of its rows, never less than its usual height
             height = max(height, DETAILS_HEIGHT, self.details.sizeHint().height())

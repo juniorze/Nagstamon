@@ -92,6 +92,12 @@ To see more of long messages in the table itself, raise **Lines per alert** unde
 
 The **Timeline** tells what happened to the alert: when it was first seen, changes of status and message, acknowledgements, downtimes and what was done in Nagstamon, with author and result as far as known. *Sent* means the monitor got the command; the next refresh shows whether it followed. Times "according to the monitor" come from the monitor, all others are the moment Nagstamon noticed it. If Nagstamon did not look for a while, the timeline says so. Linked tickets are part of it too: who linked or changed them here, and changes of state and assignee read from the ticket system while the alert exists.
 
+## When a monitor does not accept an action
+
+If a monitor refuses an acknowledgement, a downtime, a recheck or a submitted result, a bar above the tables tells which one and why, for example *not authorized*. It stays until you choose **Close**; the newest one is shown, and the tooltip has the others.
+
+If it says that the monitor **did not confirm** the command, nobody knows whether it worked: look at the monitor before you try again. No bar means that the monitor accepted the command; the table shows the result after the next refresh.
+
 ## Search the history
 
 Choose **Windows → History...** in the main menu, or **History** in the menu of an alert. Search by text, monitor and period; the lower part shows the timeline of the selected alert. *Recovered or not reported anymore* is meant literally: the monitor does not tell why an alert is gone. A monitor which does not answer never ends an alert in the history.

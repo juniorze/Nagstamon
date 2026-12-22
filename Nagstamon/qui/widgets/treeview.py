@@ -22,6 +22,7 @@ from time import monotonic
 from subprocess import Popen
 from sys import stdout
 
+from Nagstamon.action_notice import describe as describe_refusal, judge
 from Nagstamon.alert_marks import get_marks, STAGE_NAMES
 from Nagstamon.alert_ranking import NOT_RANKED, Ranking
 from Nagstamon.alert_text import message_lines, wrap
@@ -100,6 +101,7 @@ from Nagstamon.qui.widgets.menu import MenuAtCursor
 from Nagstamon.qui.widgets.metric_chart import MetricWindow
 from Nagstamon.qui.widgets.model import Model
 from Nagstamon.servers import REMOVED_SERVER_TYPES, SERVER_TYPES, servers
+from Nagstamon.servers.Generic import PASSIVE_ONLY
 from Nagstamon.table_columns import is_shown, load_columns
 
 STATUS_INFORMATION_COLUMN = list(HEADERS).index('status_information')
@@ -1652,6 +1654,9 @@ class TreeView(QTreeView):
         # signal to be sent to slot "change" of ServerStatusLabel
         change_label_status = Signal(str, str)
 
+        # the monitor did not accept what the user did
+        action_refused = Signal(str)
+
         # signal to be sent to slot "restore" of ServerStatusLabel
         restore_label_status = Signal()
 
@@ -2008,14 +2013,21 @@ class TreeView(QTreeView):
 
         def perform(self, action, method, info_dict, services=()):
             """
-            send a command and tell the history about it - if the monitor followed shows the next refresh
+            send a command, tell the history about it and the user if the monitor did not accept it
             """
-            outcome = 'failed'
+            outcome, problem = 'failed', ''
             try:
-                result = method(info_dict)
-                failed = getattr(result, 'error', '') or getattr(result, 'status_code', 0) == -1
-                outcome = 'result unknown' if failed else 'sent'
+                outcome, problem = judge(self.server, method(info_dict))
+                if services and outcome == 'failed':
+                    # some of them may have been accepted
+                    outcome = 'result unknown'
+            except Exception as error:
+                problem = str(error) or type(error).__name__
+                raise
             finally:
+                if problem:
+                    self.action_refused.emit(describe_refusal(action, self.server.name, info_dict['host'],
+                                                              info_dict['service'], problem))
                 if conf.history_enabled is True:
                     history = get_history(conf.configdir)
                     for service in dict.fromkeys([info_dict['service'], *services]):
@@ -2129,13 +2141,20 @@ class TreeView(QTreeView):
             items = [(host.name, '') for hosts in nagitems_filtered['hosts'].values() for host in hosts]
             items += [(service.host, service.name)
                       for services in nagitems_filtered['services'].values() for service in services]
+            refused, reason = 0, ''
             for host, service in items:
                 if conf.debug_mode:
                     self.server.debug(server=self.server.name, debug=f'Rechecking {service} on host {host}')
                 result = self.server.set_recheck({'host': host, 'service': service})
+                problem = judge(self.server, result)[1]
+                if problem and problem != PASSIVE_ONLY:
+                    refused, reason = refused + 1, reason or problem
                 # polling has to wait meanwhile, so do not run into the timeout again and again
                 if not self.running or getattr(result, 'status_code', 0) == -1:
                     break
+            if refused:
+                self.action_refused.emit(f'{refused} of {len(items)} rechecks on {self.server.name} were not accepted: '
+                                         f'{reason}')
 
         @Slot(str, str)
         @command

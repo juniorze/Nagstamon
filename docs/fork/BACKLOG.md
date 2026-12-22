@@ -191,7 +191,8 @@ Fase 1D · P0 · M · IMPLEMENTADO
 - **Aceite:** recheck no Zabbix e qualquer ação no Zabbix ProblemBased são recusados com mensagem clara; resposta de erro do monitor nunca vira sucesso; a auditoria registra o resultado real.
 - **Testes futuros:** conectores simulados com ação suportada, não suportada, erro HTTP e resposta sem confirmação.
 - **Evidência:** `run_action()` recusa o que não está em `MENU_ACTIONS` e devolve `outcome`; cada conector diz como reconhece confirmação e recusa (`action_confirmed`, `action_refused`). A auditoria registra `outcome` (confirmed, failed, unknown ou cancelled), e `ok` só é verdadeiro com confirmação. Testes em `tests/test_action_results.py`, com monitores simulados.
-- **Limites conhecidos:** ações feitas pela janela não mostram o resultado, como antes. No reconhecimento de vários serviços de uma vez, só disponível na janela, vale a resposta do primeiro comando.
+- **Na janela (2026-12-22):** ação recusada, não enviada ou sem confirmação aparece em uma faixa acima das tabelas, que fica até ser fechada, com o motivo (`action_notice.py`, `qui/widgets/action_notice.py`, `tests/test_action_notice.py`). No reconhecimento de vários serviços, a primeira resposta sem confirmação é a que vale. *Recheck all* avisa uma vez, com a contagem, e não conta checks passivos.
+- **Limites conhecidos:** a faixa só é vista com a janela aberta. Reconhecimento no Zabbix com fechamento de eventos que não podem ser fechados usa dois pedidos, e só o resultado do segundo é avaliado.
 - **Complemento do catálogo:** a repetição segura e a reconciliação de resposta perdida ficam em B-022.
 - **Origem:** roadmap anterior ou inspeção de 2026-12-13
 

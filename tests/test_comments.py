@@ -206,7 +206,8 @@ def fail(items):
 server._get_comments = fail
 worker.poll()
 app.processEvents()
-assert {row[column] for row in model.data_array} == {'(unavailable)'}
+# a collection of the worker itself may still have been on its way
+wait(lambda: {row[column] for row in model.data_array} == {'(unavailable)'})
 ''', tmp_path)
 
 

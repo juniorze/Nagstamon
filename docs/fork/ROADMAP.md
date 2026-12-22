@@ -73,7 +73,6 @@ Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 | Pendência | Item | Depende de |
 |---|---|---|
 | Testar o Telegram com bot e perfil de teste | B-013 | dono executar o roteiro |
-| A janela não mostra quando o monitor recusa uma ação; o resultado só aparece na tabela após a coleta | a definir | decisão do dono, por ser mudança de interface |
 | Testar pesquisa, filtros e comentários na janela, com o Nagios em uso | B-046 | teste manual do dono |
 | Testar detalhes, snooze, fixação, favoritos, workspaces e atalhos na janela | 4B | teste manual do dono |
 | Testar histórico, timeline e marca de mensagem alterada com monitores reais | 5A | teste manual do dono |
