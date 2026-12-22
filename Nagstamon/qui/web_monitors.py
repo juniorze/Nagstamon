@@ -31,7 +31,7 @@ from Nagstamon.config import Action, conf, Server
 from Nagstamon.qui.dialogs import dialogs
 from Nagstamon.qui.dialogs.dialog import KEYRING_WARNING
 from Nagstamon.qui.qt import QGroupBox, QLineEdit
-from Nagstamon.qui.web_settings import has_secret, is_text, KINDS, refuse_open_window, SettingsError
+from Nagstamon.qui.web_settings import get_radio_group, has_secret, is_text, KINDS, refuse_open_window, SettingsError
 from Nagstamon.web_forms import Question
 
 # switches which only fold the window
@@ -97,7 +97,7 @@ def get_needs(dialog):
 def get_label(dialog, name, kind, widget):
     if name in LABELS:
         return LABELS[name]
-    if kind == 'check':
+    if kind in ('check', 'radio'):
         return widget.text().replace('&', '')
     label = dialog.window.__dict__.get(f'label_{name}')
     return label.text().rstrip(':').replace('&', '') if label else name.replace('_', ' ').capitalize()
@@ -111,7 +111,7 @@ def get_group(widget, window):
 
 
 def get_value(kind, widget):
-    if kind == 'check':
+    if kind in ('check', 'radio'):
         return widget.isChecked()
     if kind == 'choice':
         return widget.currentText()
@@ -127,6 +127,8 @@ def describe(dialog, name, kind, widget, needs):
         entry['choices'] = [[widget.itemText(number)] * 2 for number in range(widget.count())]
     elif kind == 'number':
         entry.update(min=widget.minimum(), max=widget.maximum())
+    elif kind == 'radio':
+        entry['set'] = get_radio_group(widget)
     elif kind == 'secret':
         entry['stored'] = bool(widget.text())
     elif isinstance(widget, QLineEdit):
@@ -145,14 +147,22 @@ def store_values(dialog, values):
         if name not in fields:
             raise SettingsError('unknown setting')
         kind, widget = fields[name]
-        fine = isinstance(value, bool) if kind == 'check' else widget.findText(value) >= 0 if kind == 'choice' and \
-            isinstance(value, str) else type(value) is int and widget.minimum() <= value <= widget.maximum() \
-            if kind == 'number' else is_text(value, kind == 'lines')
-        if not fine or kind == 'choice' and not isinstance(value, str):
+        if kind == 'check':
+            fine = isinstance(value, bool)
+        elif kind == 'radio':
+            # the others of its group are switched off by the chosen one
+            fine = value is True
+        elif kind == 'choice':
+            fine = isinstance(value, str) and widget.findText(value) >= 0
+        elif kind == 'number':
+            fine = type(value) is int and widget.minimum() <= value <= widget.maximum()
+        else:
+            fine = is_text(value, kind == 'lines')
+        if not fine:
             raise SettingsError(f'{get_label(dialog, name, kind, widget)}: this can not be used')
     for name, value in values.items():
         kind, widget = fields[name]
-        if kind == 'check':
+        if kind in ('check', 'radio'):
             widget.setChecked(value)
         elif kind == 'choice':
             widget.setCurrentText(value)

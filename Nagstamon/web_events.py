@@ -42,6 +42,9 @@ from Nagstamon.event_stream import Streams
 MAX_STREAMS = 4
 # seconds: between two looks, until a look without any news, between signs of life, and until a slow reader is dropped
 MIN_SECONDS, LOOK_SECONDS, ALIVE_SECONDS, SEND_SECONDS = 1, 10, 10, 10
+# reading many alerts takes the window some time, it needs most of it for itself; but nobody waits longer than with
+# the page which asks every 5 seconds
+MAX_SHARE, MAX_SECONDS = 0.05, 5
 # seconds: how old a time without any other change may get
 TIMES_SECONDS = 30
 TIMES = {'seconds', 'remaining', 'sla', 'duration', 'last_check'}
@@ -57,7 +60,7 @@ def is_same(one, other):
     """
     nothing but the time went on
     """
-    return one.keys() == other.keys() and all(one[name] == other[name] for name in one if name not in TIMES)
+    return one | {name: other[name] for name in TIMES if name in other} == other
 
 
 def make_parts(before, now):
@@ -94,10 +97,12 @@ class StatusLog:
         self.status = None
         # (change, number of alerts in it), the oldest first
         self.changes = deque()
-        self.looked_at = self.times_at = 0
+        self.looked_at = self.times_at = self.news_at = self.cost = 0
         self.error, self.failed_at = None, 0
 
     def expect_news(self):
+        if not self.news.is_set():
+            self.news_at = self.clock()
         self.news.set()
 
     def update(self):
@@ -110,8 +115,12 @@ class StatusLog:
             if self.error and now - self.failed_at < MIN_SECONDS:
                 raise self.error
             if self.status and not self.error:
-                due = MIN_SECONDS if self.news.is_set() else LOOK_SECONDS
-                if now - self.looked_at < due:
+                if self.news.is_set():
+                    # news come in pairs, so the first one waits for the other
+                    due = max(self.looked_at + max(MIN_SECONDS, min(self.cost / MAX_SHARE, MAX_SECONDS)), self.news_at + MIN_SECONDS / 2)
+                else:
+                    due = self.looked_at + LOOK_SECONDS
+                if now < due:
                     return
             # before looking: what comes while looking needs another look
             self.news.clear()
@@ -120,7 +129,7 @@ class StatusLog:
             except Exception as error:
                 self.error, self.failed_at = error, self.clock()
                 raise
-            self.error, self.looked_at = None, now
+            self.error, self.looked_at, self.cost = None, now, self.clock() - now
             self.compare(status, now)
 
     def compare(self, status, now):
@@ -182,4 +191,4 @@ class StatusLog:
                     events = [None]
                 if events:
                     told, quiet = '', self.clock()
-            wait(MIN_SECONDS)
+            wait(MIN_SECONDS / 2)

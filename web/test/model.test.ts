@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { arrange, compare, countStates, EVERYTHING, follow, getAge, getKey, search, type Alert, type Memory, type Status } from '../src/model.ts'
+import { arrange, arrangeShift, compare, countStates, EVERYTHING, follow, getAge, getKey, search, searchShift, type Alert, type Memory, type Status } from '../src/model.ts'
 
 function make(host: string, status = 'WARNING', more: Partial<Alert> = {}): Alert {
   return {
@@ -10,7 +10,7 @@ function make(host: string, status = 'WARNING', more: Partial<Alert> = {}): Aler
   }
 }
 function tell(alerts: Alert[], known = true): Status {
-  return { generated: 1, user: 'me', monitors: [{ name: 'm', type: 'Nagios', source: 'OK', actions: [], known, current: known }], alerts, hidden: 0, defaults: {}, stages: [] }
+  return { generated: 1, user: 'me', monitors: [{ name: 'm', type: 'Nagios', source: 'OK', actions: [], known, current: known }], alerts, hidden: 0, defaults: {}, stages: [], entries: [] }
 }
 const names = (alerts: Alert[]) => alerts.map(alert => alert.host)
 const empty: Memory = { states: new Map(), news: new Map(), monitors: new Set() }
@@ -83,4 +83,17 @@ test('the order of the states is the one of the other page', () => {
 
 test('the age is short and never made up', () => {
   assert.deepEqual([null, 0, 59, 300, 3600, 90061, 864000].map(getAge), ['', '0m', '0m', '5m', '1h 0m', '1d 1h', '10d 0h'])
+})
+
+test('the shift panel: every chosen filter has to fit, one of the chosen stages', () => {
+  const alerts = [make('a', 'CRITICAL', { stage: 'new', filters: ['nobody', 'risk'] }), make('b', 'CRITICAL', { stage: 'working', filters: ['nobody'] }), make('c', 'CRITICAL', { stage: 'new', filters: [] })]
+  const hosts = (stages: string[], filters: string[]) => searchShift(alerts, { stages, filters }).map(alert => alert.host).join('')
+  assert.deepEqual([hosts([], []), hosts(['new'], []), hosts(['new', 'working'], ['nobody']), hosts([], ['nobody', 'risk'])], ['abc', 'ac', 'ab', 'a'])
+})
+
+test('the shift panel only groups incidents of several alerts', () => {
+  const alerts = [make('a', 'WARNING', { incident: 7, priority: 3 }), make('b'), make('c', 'DOWN', { incident: 7, priority: 1 }), make('d', 'DOWN', { incident: 8 })]
+  const show = (folded: string[]) => arrangeShift(alerts, new Set(folded)).map(item => item.kind === 'group' ? `[${item.name} ${item.worst}]` : item.alert.host).join(' ')
+  assert.equal(show([]), '[P1, incident of 2 alerts DOWN] a c b d')
+  assert.equal(show(['7']), '[P1, incident of 2 alerts DOWN] b d')
 })

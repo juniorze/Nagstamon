@@ -289,6 +289,8 @@ async function openForm(kind, id, copied) {
   const parts = [];
   fillGroups(get('form-fields'), formAnswer.fields, entry => {
     const part = makeEntry(entry, entry.kind === 'secret' ? undefined : entry.value, value => {
+      // of radio buttons only the chosen one is sent
+      if (entry.kind === 'radio') for (const other of formAnswer.fields) if (other.set === entry.set) formChanges.delete(other.name);
       if (value === undefined || entry.kind !== 'secret' && same(value, entry.value)) formChanges.delete(entry.name);
       else formChanges.set(entry.name, value);
       showNeeded(parts);

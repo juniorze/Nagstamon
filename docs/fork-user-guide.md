@@ -195,18 +195,18 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 
 ### DashManage
 
-**Open DashManage** in the menu opens a page in your browser with everything the menu offers. Its alerts are the ones of the tables, so filters, snoozes and triage rules count here too, and it is updated every 5 seconds while its tab is visible. Click an alert to see its details and what can be done with it, or tick several ones. It tells when a monitor or Nagstamon itself does not answer.
+**Open DashManage** in the menu opens a page in your browser with everything the menu offers. Its alerts are the ones of the tables, so filters, snoozes and triage rules count here too, and it is kept up to date while its tab is visible. Click an alert to see its details and what can be done with it, or tick several ones. It tells when a monitor or Nagstamon itself does not answer.
 
 - **Acknowledge**, **Downtime** and **Recheck** go to the monitor, for everybody. The page shows the alerts and asks first; every command is written to `agent_actions.log`. If the result is not known, look at the monitor before you repeat it. **Take over**, **Responsible** and **Stage** are only known in this Nagstamon.
 - **History** and **Reports** search and count what was observed; reports can be copied or exported as CSV and JSON.
 - **Incidents**, **Systems**, **On call**, **Runbooks**, **Triage rules**, **Tree of alerts**, **Maps**, **Automation runs** and **Sent notifications** show what is known. What can be entered in the windows can be entered here too, with **New...** and **Edit**: systems, customers, checklists, changes, people, schedules, escalations, runbooks, triage rules and the review of an incident. Drawing maps, files to import or export, tickets and running runbook steps are in the windows, **Open the window** leads there.
 - **Snoozed alerts** and **Relations** have their own pages. Snooze, pin and change the priority of alerts with the buttons of the alerts.
-- **Settings** has every tab of the window. Nothing is stored before **Save**, and nothing at all if one value can not be used. Each tab names the few options which are only in the window, because they start a program or need a file of this computer.
+- **Settings** has every tab of the window. **Search all settings** finds an option without knowing its tab. Nothing is stored before **Save**, and nothing at all if one value can not be used. Each tab names the few options which are only in the window, because they start a program or need a file of this computer.
 - **Monitors** and **Custom actions** can be added, copied, changed and deleted. Actions which start a program are only changed in the window.
 - Passwords, keys and tokens can be replaced or removed, but the page never shows them. If you change an address, enter its password or token again.
 - **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
 
-**Alerts, new look** in the menu of the page opens the alerts in a new design, a pilot beside the page you know. It has the same alerts and the same actions; **Former look** leads back.
+**Former look** in the menu of the page leads to the pages as they were before, with the same alerts and actions; **New look** there leads back. This is how **Alerts** works:
 - **List and details** are side by side. Click a column to sort, choose states, a monitor or a group, and which columns are shown under **View**, together with theme, density and fewer effects. Nagstamon keeps the look, the columns, the order and the group for the next time; **Back to the defaults** resets them. The search and the filters always start empty, so no alert is hidden by a choice of yesterday.
 - **Changes come at once** instead of every 5 seconds. When that does not work, the page asks every 5 seconds again by itself. Up to 4 visible pages get changes at once.
 - **Nothing moves while you use the list**, for up to 30 seconds. An alert which ended meanwhile is shown as *Over*. **Pause view** stops the list until you resume it and tells what is waiting.

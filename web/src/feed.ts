@@ -21,6 +21,20 @@ export async function post(path: string, body: Record<string, unknown>): Promise
   return answer
 }
 
+/** What a page asks for once, without the alerts. */
+export async function read<T>(path: string): Promise<T> {
+  try {
+    return await get(path)
+  } catch (error) {
+    throw error instanceof SignedOut ? new Error(`this page is not connected. ${MENU}`) : error
+  }
+}
+
+/** The key works only once. The answer sets a cookie which no script can read. */
+export async function signIn(key: string) {
+  await fetch('/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })
+}
+
 async function get(path: string) {
   const response = await fetch(path, { headers: HEADERS, signal: AbortSignal.timeout(PATIENCE_SECONDS * 1000) })
   const answer = await response.json()
@@ -66,6 +80,9 @@ export class Feed {
     }
   }
 
+  /** After another login. */
+  connect = () => this.#restart()
+
   /** Something was just changed here. The stream tells it by itself. */
   refresh = async () => {
     if (!this.#stream) await this.#ask(this.#stop())
@@ -89,7 +106,7 @@ export class Feed {
     const stream = this.#stream = new AbortController(), startedAt = Date.now()
     let timer = setTimeout(() => stream.abort(), SILENT_SECONDS * 1000)
     try {
-      const response = await fetch(`/api/events?last=${encodeURIComponent(this.#last)}`, { headers: HEADERS, signal: stream.signal })
+      const response = await fetch(`/api/stream?last=${encodeURIComponent(this.#last)}`, { headers: HEADERS, signal: stream.signal })
       if (response.status === 401) throw new SignedOut()
       if (!response.ok || !response.body) throw new Error('no stream')
       const reader = new EventReader(), decoder = new TextDecoder(), body = response.body.getReader()

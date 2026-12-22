@@ -8,11 +8,11 @@ export type Alert = {
 export type Monitor = { name: string, type: string, source: string, actions: string[], known: boolean, current: boolean }
 export type Status = {
   generated: number, user: string, monitors: Monitor[], alerts: Alert[], hidden: number, defaults: Record<string, unknown>,
-  stages: [string, string][],
+  stages: [string, string][], entries: string[],
 }
 
 // the worst one first
-const STATES = ['DISASTER', 'DOWN', 'UNREACHABLE', 'CRITICAL', 'HIGH', 'AVERAGE', 'WARNING', 'UNKNOWN', 'INFORMATION']
+export const STATES = ['DISASTER', 'DOWN', 'UNREACHABLE', 'CRITICAL', 'HIGH', 'AVERAGE', 'WARNING', 'UNKNOWN', 'INFORMATION']
 export const FILTERS = { '': 'All alerts', mine: 'Mine', nobody: 'Nobody responsible', risk: 'SLA at risk', ticket: 'With ticket' }
 export const GROUPS = { '': 'None', host: 'Host', monitor: 'Monitor', status: 'Status', incident: 'Incident' }
 
@@ -38,6 +38,8 @@ function getRank(status: string) {
   const rank = STATES.indexOf(status)
   return rank < 0 ? STATES.indexOf('UNKNOWN') : rank
 }
+
+const getWorst = (alerts: Alert[]) => alerts.reduce((one, other) => getRank(other.status) < getRank(one.status) ? other : one).status
 
 export function search(alerts: Alert[], { words, monitor, filter, unhandled, states }: Question) {
   const wanted = words.toLowerCase().split(/\s+/).filter(Boolean)
@@ -87,9 +89,27 @@ export function arrange(alerts: Alert[], { column, down }: Sorting, group: strin
   }
   return [...groups].flatMap(([key, members]) => {
     const open = !folded.has(key)
-    const worst = members.reduce((one, other) => getRank(other.status) < getRank(one.status) ? other : one).status
+    const worst = getWorst(members)
     const name = group !== 'incident' ? key : key ? `Incident ${key}` : 'Without incident'
     return [{ kind: 'group' as const, key, name, alerts: members, worst, open }, ...open ? members.map(show) : []]
+  })
+}
+
+export type ShiftQuestion = { stages: string[], filters: string[] }
+
+export function searchShift(alerts: Alert[], { stages, filters }: ShiftQuestion) {
+  return alerts.filter(alert => (!stages.length || stages.includes(alert.stage)) && filters.every(filter => alert.filters.includes(filter)))
+}
+
+/** In the order of Nagstamon, an incident stands at the place of its most important alert. */
+export function arrangeShift(alerts: Alert[], folded: ReadonlySet<string>): Item[] {
+  const groups = Map.groupBy(alerts, alert => alert.incident === null ? getKey(alert) : String(alert.incident))
+  return [...groups].flatMap(([key, members]) => {
+    const items = members.map((alert): Item => ({ kind: 'alert', key: getKey(alert), alert }))
+    if (members.length < 2) return items
+    const open = !folded.has(key), worst = getWorst(members)
+    const name = `P${Math.min(...members.map(alert => alert.priority))}, incident of ${members.length} alerts`
+    return [{ kind: 'group' as const, key, name, alerts: members, worst, open }, ...open ? items : []]
   })
 }
 

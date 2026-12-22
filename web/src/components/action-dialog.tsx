@@ -3,7 +3,7 @@ import { Dialog } from 'radix-ui'
 import { X } from 'lucide-react'
 import { ACTIONS, getPossible, isCommand, MAX_TARGETS, sendCommands, type Action, type Send } from '../commands.ts'
 import { getKey, getName, type Alert, type Status } from '../model.ts'
-import { Button, Check } from './ui.tsx'
+import { Button, Check, useFocusBack } from './ui.tsx'
 
 const MAX_LISTED = 12
 const INPUT = 'mt-1 block w-full rounded-md border border-control bg-surface px-2.5 py-1.5 text-text'
@@ -94,10 +94,11 @@ export function ActionDialog({ order, status, send, onDone, onClose }: Props) {
   // nothing gets lost by a wrong key while something is on its way
   const close = () => { if (!sending.current) onClose() }
   const targets = problems?.length ? problems : possible.map(getName)
+  const giveFocusBack = useFocusBack()
   return <Dialog.Root open onOpenChange={open => { if (!open) close() }}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-40 bg-background/70" />
-      <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(30rem,92vw)] -translate-1/2 overflow-auto rounded-xl border border-line
+      <Dialog.Content onCloseAutoFocus={giveFocusBack} className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(30rem,92vw)] -translate-1/2 overflow-auto rounded-xl border border-line
         bg-raised p-5 text-text">
         <Dialog.Title className="pr-10 text-[17px] font-semibold">{title}</Dialog.Title>
         <Dialog.Description className="mt-1 text-muted">{text}{without > 0 && ` ${without} left out, their monitor does not offer it.`}

@@ -1,6 +1,9 @@
 @import 'tailwindcss' source('.');
 @import './tokens.css';
 
+/* a small window, or a large one with the page zoomed: the page scrolls, otherwise nothing would be left for the table */
+@custom-variant small (@media (width < 64rem) or (height < 40rem));
+
 @theme inline {
   --color-*: initial;
   --color-background: var(--background);
@@ -56,6 +59,11 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass { background: var(--raised); border-color: var(--line); backdrop-filter: none; }
   .glow { background: var(--background); }
+}
+
+/* high contrast of Windows takes the backgrounds away, which mark these */
+@media (forced-colors: active) {
+  [data-active='true'], [aria-pressed='true'], a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

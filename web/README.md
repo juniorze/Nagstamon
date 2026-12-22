@@ -1,6 +1,6 @@
 # The new look of DashManage
 
-Source of the page below `/next/` of DashManage. For now it is only the page of the alerts, all others are in
+Source of the pages below `/next/` of DashManage, which *Open DashManage* opens. The former look is still in
 `Nagstamon/resources/web/`.
 
 **Using Nagstamon does not need Node.js.** The built files are in the repository, in `Nagstamon/resources/web/next/`.
@@ -15,7 +15,7 @@ npm run build
 
 Commit the built files together with the source, CI fails if they do not match.
 
-To see it: *Open DashManage* in Nagstamon, then *Alerts, new look*.
+To see it: *Open DashManage* in Nagstamon.
 
 | File | What it does |
 |---|---|
@@ -24,7 +24,12 @@ To see it: *Open DashManage* in Nagstamon, then *Alerts, new look*.
 | `src/feed.ts` | the connection: gets changes by a stream while the page is visible, asks every 5 seconds when there is none |
 | `src/stream.ts` | reads the events of `web_events.py` and puts a change into the list; tested |
 | `src/view.ts` | what Nagstamon keeps for the next time; the allowed values are in `web_view.py` |
-| `src/app.tsx` | the page and its state |
+| `src/route.ts` | every page with its place in the menu |
+| `src/fields.ts` | what becomes of a field of a form or of the settings; tested |
+| `src/api.ts` | questions to Nagstamon, confirmations, files; tested |
+| `src/tools.ts`, `src/components/frame.tsx` | forms, details and questions every page can open |
+| `src/pages/` | all pages but alerts and shift panel, which are in `app.tsx` |
+| `src/app.tsx` | the frame, the list of alerts and its state |
 | `src/components/` | table, details, dialogs, search |
 
 ## Rules

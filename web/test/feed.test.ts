@@ -25,7 +25,7 @@ beforeEach(context => {
   Object.assign(globalThis, {
     document: page, fetch: async (path: string, { signal }: { signal: AbortSignal }) => {
       asked.push(path)
-      if (!path.startsWith('/api/events')) return answer()
+      if (!path.startsWith('/api/stream')) return answer()
       if (streamCode !== 200) return Response.json({ error: 'no' }, { status: streamCode })
       return new Response(new ReadableStream({
         start(controller) {
@@ -49,7 +49,7 @@ test('changes come by the stream, nothing is asked', async () => {
   await settle()
   assert.deepEqual([hosts(), feed.state.status!.generated], ['b', 9])
   await feed.refresh()
-  assert.deepEqual(asked, ['/api/events?last='])
+  assert.deepEqual(asked, ['/api/stream?last='])
 })
 
 test('a hidden page lets go and goes on where it was', async () => {
@@ -63,7 +63,7 @@ test('a hidden page lets go and goes on where it was', async () => {
   page.hidden = false
   page.dispatchEvent(new Event('visibilitychange'))
   await settle()
-  assert.deepEqual(asked, ['/api/events?last=', '/api/events?last=r-1'])
+  assert.deepEqual(asked, ['/api/stream?last=', '/api/stream?last=r-1'])
   assert.deepEqual([hosts(), feed.state.connection], ['a', 'live'])
 })
 
@@ -75,13 +75,13 @@ test('without a stream it asks every 5 seconds and tries again later', async con
     context.mock.timers.tick(5000)
     await settle()
   }
-  assert.deepEqual(asked, ['/api/events?last=', ...Array(4).fill('/api/status')])
+  assert.deepEqual(asked, ['/api/stream?last=', ...Array(4).fill('/api/status')])
   streamCode = 200
   for (let i = 0; i < 4; i++) {
     context.mock.timers.tick(5000)
     await settle()
   }
-  assert.equal(asked.at(-1), '/api/events?last=')
+  assert.equal(asked.at(-1), '/api/stream?last=')
 })
 
 test('a silent stream is given up', async context => {

@@ -3,6 +3,7 @@ import { Command } from 'cmdk'
 import { Dialog } from 'radix-ui'
 import { fits, getKey, type Alert } from '../model.ts'
 import { StatusBadge } from './status.tsx'
+import { useFocusBack } from './ui.tsx'
 
 const MAX_ALERTS = 30
 export type Entry = { group: string, text: string, run: () => void }
@@ -16,10 +17,11 @@ export function Palette({ alerts, entries, onAlert, onClose }: Props) {
   const item = 'flex min-h-8 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1 data-[selected=true]:bg-selected'
   // closed first, so the focus goes to where the entry puts it
   const go = (method: () => void) => () => { onClose(); setTimeout(method) }
+  const giveFocusBack = useFocusBack()
   return <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-40 bg-background/70" />
-      <Dialog.Content aria-describedby={undefined} className="fixed top-[12vh] left-1/2 z-50 w-[min(40rem,94vw)] -translate-x-1/2 rounded-xl border border-line bg-raised text-text">
+      <Dialog.Content onCloseAutoFocus={giveFocusBack} aria-describedby={undefined} className="fixed top-[12vh] left-1/2 z-50 w-[min(40rem,94vw)] -translate-x-1/2 rounded-xl border border-line bg-raised text-text">
         <Dialog.Title className="sr-only">Search alerts, pages and settings</Dialog.Title>
         <Command shouldFilter={false} loop label="Search alerts, pages and settings">
           <Command.Input value={text} onValueChange={setText} placeholder="Host, service, page or setting"

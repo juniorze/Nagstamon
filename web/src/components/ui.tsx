@@ -1,8 +1,25 @@
-import type { ComponentProps, ReactNode } from 'react'
-import { DropdownMenu, Popover, Tooltip } from 'radix-ui'
+import { useState, type ComponentProps, type ReactNode, type RefObject } from 'react'
+import { Dialog, DropdownMenu, Popover, Tooltip } from 'radix-ui'
+import { X } from 'lucide-react'
 
 export function cn(...names: (string | false | undefined)[]) {
   return names.filter(Boolean).join(' ')
+}
+
+/** For onCloseAutoFocus of dialogs which are opened without a trigger: who uses the keyboard goes on where it was. */
+export function useFocusBack() {
+  const [before] = useState(() => {
+    const element = document.activeElement
+    // an entry of a menu is gone by then, its button is not
+    return document.getElementById(element?.closest('[role=menu]')?.getAttribute('aria-labelledby') ?? '') ?? element
+  })
+  return (event: Event) => {
+    event.preventDefault()
+    // what was chosen in the dialog may have put it somewhere already
+    if (document.activeElement !== document.body) return
+    const target = before?.isConnected && before !== document.body ? before : document.querySelector('[role=grid]')
+    if (target instanceof HTMLElement) target.focus()
+  }
 }
 
 const BUTTONS = {
@@ -69,4 +86,28 @@ export function Panel({ trigger, title, children }: { trigger: ReactNode, title:
 
 export function Check({ children, ...more }: ComponentProps<'input'>) {
   return <label className="flex items-center gap-2"><input type="checkbox" {...more} className="size-4 accent-accent" />{children}</label>
+}
+
+type ModalProps = {
+  title: string, note?: ReactNode, wide?: boolean, footer?: ReactNode, onClose: () => void, children?: ReactNode,
+  /** Without it the first field or button gets the focus. */
+  focus?: RefObject<HTMLElement | null>,
+}
+
+/** What is in it scrolls, its title and its buttons are always seen. */
+export function Modal({ title, note, wide = false, footer, onClose, children, focus }: ModalProps) {
+  const giveFocusBack = useFocusBack()
+  return <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-40 bg-background/70" />
+      <Dialog.Content onCloseAutoFocus={giveFocusBack} aria-describedby={undefined} onOpenAutoFocus={event => { if (focus?.current) { event.preventDefault(); focus.current.focus() } }}
+        className={cn('fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] -translate-1/2 flex-col rounded-xl border border-line bg-raised text-text', wide ? 'w-[min(64rem,94vw)]' : 'w-[min(30rem,92vw)]')}>
+        <div className="px-5 pt-5 pb-3"><Dialog.Title className="pr-10 text-[17px] font-semibold wrap-anywhere">{title}</Dialog.Title>
+          {note && <p className="mt-1 text-muted wrap-anywhere">{note}</p>}</div>
+        {children && <div className="relative min-h-0 overflow-auto px-5 pb-4">{children}</div>}
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <Button look="quiet" aria-label="Close" onClick={onClose} className="absolute top-4 right-4 px-1.5"><X size={16} aria-hidden /></Button>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
 }

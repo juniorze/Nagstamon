@@ -92,7 +92,7 @@ def sign_in(panel, key=None, origin=None):
 def test_link_works_once_and_opens_a_session(panel):
     link = panel.make_link()
     # behind the # the key is never sent by the browser, nor written in any log
-    assert re.fullmatch(rf'http://127\.0\.0\.1:{panel.port}/#key=[\w-]{{40,}}', link)
+    assert re.fullmatch(rf'http://127\.0\.0\.1:{panel.port}/next/#key=[\w-]{{40,}}', link)
     key = link.split('=')[1]
     status, token = sign_in(panel, key)
     assert status == 200 and token and token != key
@@ -330,7 +330,7 @@ from Nagstamon import web_events
 seen = []
 def listen():
     connection = http.client.HTTPConnection('127.0.0.1', port, timeout=20)
-    connection.request('GET', '/api/events', headers=token)
+    connection.request('GET', '/api/stream', headers=token)
     response = connection.getresponse()
     while line := response.readline():
         if line.startswith((b'event', b'data')):

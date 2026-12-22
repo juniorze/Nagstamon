@@ -37,7 +37,9 @@ const getRowKey = (item: Item) => item.kind === 'group' ? `group ${item.key}` : 
 
 type Props = {
   items: Item[], open: ReadonlyMap<string, Alert>, news: ReadonlyMap<string, string>, stages: ReadonlyMap<string, string>,
-  columns: string[], density: Density, sorting: Sorting, onSort: (sorting: Sorting) => void, onFold: (key: string) => void,
+  columns: string[], density: Density, sorting: Sorting,
+  /** Without it the order is the one of Nagstamon. */
+  onSort?: (sorting: Sorting) => void, onFold: (key: string) => void,
   active: string | null, onActivate: (key: string, alert?: Alert) => void, selected: ReadonlySet<string>, onSelect: (keys: string[], on: boolean) => void,
   /** The user does something in the table, so nothing should move. */
   onUse: () => void, onEnter: () => void,
@@ -131,7 +133,7 @@ export function AlertTable({ items, open, news, stages, columns, density, sortin
   const visible = rows.getVirtualItems()
   return <div ref={box} role="grid" tabIndex={0} aria-label="Alerts" aria-multiselectable aria-rowcount={items.length + 1} aria-colcount={shown.length + 1}
     aria-activedescendant={visible.some(row => row.index === at) ? `alert-${at}` : undefined} onKeyDown={press} onPointerMove={onUse} onWheel={onUse}
-    className="min-h-0 flex-1 overflow-auto -outline-offset-2">
+    className="min-h-0 flex-1 overflow-auto -outline-offset-2 small:h-[max(200px,60vh)] small:flex-none">
     <div role="row" aria-rowindex={1} style={{ ...grid, ...width, height: HEAD }}
       className="sticky top-0 z-10 grid items-center gap-3 border-b border-l-3 border-line border-l-transparent bg-raised px-3.5 text-[12.5px] text-muted">
       <span role="columnheader" className="flex"><input type="checkbox" aria-label="Select all listed alerts" className="size-3.5 accent-accent" disabled={!listed.length}
@@ -142,7 +144,7 @@ export function AlertTable({ items, open, news, stages, columns, density, sortin
         // up, down, and back to the order of Nagstamon
         const next = !isSorted ? { column: id, down: false } : sorting.down ? { column: '', down: false } : { column: id, down: true }
         return <span key={id} role="columnheader" aria-sort={isSorted ? sorting.down ? 'descending' : 'ascending' : undefined} className="flex min-w-0">
-          {isSortable(id) ? <button type="button" onClick={() => onSort(next)} className={cn('flex min-h-6 min-w-0 items-center gap-1 hover:text-text', isSorted && 'text-text')}>
+          {onSort && isSortable(id) ? <button type="button" onClick={() => onSort(next)} className={cn('flex min-h-6 min-w-0 items-center gap-1 hover:text-text', isSorted && 'text-text')}>
             <span className="truncate">{name}</span>{isSorted && <Arrow size={13} aria-hidden className="shrink-0" />}</button> : <span className="truncate">{name}</span>}
         </span>
       })}
@@ -152,7 +154,7 @@ export function AlertTable({ items, open, news, stages, columns, density, sortin
       {visible.map(row => {
         const item = items[row.index]!, isActive = row.index === at
         const common = {
-          id: `alert-${row.index}`, role: 'row', 'aria-rowindex': row.index + 2, onClick: (event: MouseEvent) => click(event, row.index),
+          id: `alert-${row.index}`, role: 'row', 'data-active': isActive, 'aria-rowindex': row.index + 2, onClick: (event: MouseEvent) => click(event, row.index),
         }
         const place = { height: row.size, transform: `translateY(${row.start}px)` }
         const line = cn('absolute inset-x-0 top-0 grid cursor-pointer items-center gap-3 border-b border-l-3 border-b-line px-3.5 text-[length:var(--row-text)]',

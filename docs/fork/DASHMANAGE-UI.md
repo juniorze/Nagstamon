@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D e 11E propostos, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D em andamento: a parte automática está feita, falta o uso real. Do 11E, o B-172 levou as 20 páginas ao visual novo a pedido do dono; o B-173 segue proposto, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 
@@ -21,7 +21,7 @@ Achadas por leitura do código em 2026-12-21; o 11A confirma.
 
 | O pedido supõe | Como é hoje | Consequência |
 |---|---|---|
-| O DashManage usa SSE, que deve ser preservado | A página consulta `/api/status` a cada 5 segundos. O SSE existe só na API local (`/v1/events`), que recusa navegadores de propósito | Tempo real exigia mudar o servidor da página: feito no B-170, com `/api/events` próprio. A página anterior continua perguntando a cada 5 segundos |
+| O DashManage usa SSE, que deve ser preservado | A página consulta `/api/status` a cada 5 segundos. O SSE existe só na API local (`/v1/events`), que recusa navegadores de propósito | Tempo real exigia mudar o servidor da página: feito no B-170, com `/api/stream` próprio. A página anterior continua perguntando a cada 5 segundos |
 | Preferências no navegador | A porta muda a cada abertura, e o navegador separa os dados por porta; a regra atual proíbe `localStorage` | Preferências ficam no Nagstamon: feito no B-170 |
 | Fontes locais empacotadas | A política de conteúdo não libera fontes (`default-src 'none'`, sem `font-src`) | Fonte do sistema no piloto; fonte própria exigiria `font-src 'self'`, a autorizar |
 | Bibliotecas compatíveis com a política de conteúdo | `style-src 'self'` recusa blocos `<style>` e atributos `style` criados por HTML | Testar Motion, ECharts, React Flow e os componentes de base antes de adotar; trocar a que não funcionar |
@@ -31,7 +31,7 @@ Achadas por leitura do código em 2026-12-21; o 11A confirma.
 | Totais de hosts e serviços monitorados | A página recebe os alertas abertos; contagens saudáveis dependem do inventário opcional e do conector (B-035) | Mostrar o total só quando existir; nunca estimar |
 | 10 mil registros | Cada consulta devolve a lista completa; uma ação aceita até 200 alertas | Medir no 11A; o limite de ação continua |
 | Skill ADAPT UI e sites de referência | A skill não está disponível, e os sites não foram consultados | Verificar no 11A; nada depende deles |
-| Teste com Playwright | Não é dependência do projeto | Decidir no 11D |
+| Teste com Playwright | Não é dependência do projeto | Não foi preciso: um Chromium de teste, controlado direto pelo Node, bastou no 11D |
 | "Sem framework web" pode ser revisto | Regra do B-046, da D47 e do roadmap | D48, só como proposta |
 
 ## Escolhas já indicadas pela análise
@@ -97,11 +97,87 @@ Medido com 10.002 alertas fictícios, no mesmo computador, uma vez cada:
 | Dados sem mudança | 4,9 MB a cada 5 s | 32 bytes a cada 10 s; a lista toda, no máximo a cada 30 s, se só os horários mudarem |
 | CPU do Nagstamon, sem mudança (2,6% de um núcleo sem página) | 5,5% | 2,6% e 3,6% |
 
+## Homologação (B-171, 2026-12-22)
+Feita com alertas fictícios, pela janela real do Nagstamon (sem tela) e um Chromium de teste separado do navegador do usuário. **Não prova uso em plantão:** isso depende do roteiro abaixo.
+
+### Página anterior e nova, nas mesmas condições
+10.002 alertas sem mudança, 1440x900, duas rodadas de 20 segundos em ordem alternada. O computador estava ocupado com o teste longo, por isso os valores são maiores que os do 11A; vale a comparação entre as colunas.
+
+| | Sem página | Anterior | Nova |
+|---|---|---|---|
+| CPU do Nagstamon, de um núcleo | 1,6% e 3,9% | 10,1% e 10,5% | 5,7% e 5,6% |
+| CPU da página | — | 6,3% e 5,2% | 1,3% e 0,8% |
+| Dados em 20 s | — | 19,6 MB | 0,0 MB |
+| Memória da página | — | 4,3 MB, 500 alertas listados | 14,5 MB, todos listados |
+| Elementos na página | — | 10.896 | 1.100 |
+| Alertas visíveis | — | 12 | 22 |
+| Busca, pior de 5 | — | 302 e 279 ms | 52 e 88 ms |
+
+Com todos os alertas mudando a cada 5 segundos, a CPU variou mais entre rodadas iguais do que entre as páginas, então não há conclusão. O que foi contado: o fluxo lia a janela duas vezes por mudança. Corrigido; agora espera o segundo aviso e lê no máximo a cada 5 segundos quando a lista é grande, como a página anterior.
+
+### Metas do 11A
+| Meta | Resultado |
+|---|---|
+| 20 alertas visíveis em 1440x900 | Atendida: 22 |
+| Busca em até 100 ms | Atendida: até 88 ms com 10 mil |
+| Atualização não tira foco nem seleção | Atendida, também numa rajada de 2 mil mudanças durante busca, ordenação e troca de tema; o total final foi igual ao do Nagstamon |
+| Contraste de 4,5:1 | Atendida: mínimo de 5,0:1, medido na imagem, nos dois temas, com lista, detalhe, busca e diálogo |
+| 60 minutos sem crescimento contínuo de memória | Atendida: 60 minutos com 1.002 alertas mudando a cada 5 segundos e a página em uso; memória entre 5,6 e 6,8 MB desde o minuto 5 (média de 5,9 no começo e 6,2 no fim), elementos e ouvintes constantes, totais sempre iguais, nenhum erro. Rodou o código anterior às correções desta homologação e à expansão do 11E |
+| CPU do Nagstamon igual ou menor | Atendida na comparação sem mudanças |
+
+### Falhas achadas e corrigidas
+- **Ampliação:** a 200%, a tabela sumia. Agora a página rola em janelas pequenas ou ampliadas, e a tabela tem ao menos 200 px até 400%.
+- **Teclado:** fechar um diálogo perdia o foco. Agora volta ao botão, ou à lista quando o botão não existe mais.
+- **Alto contraste do Windows:** a linha ativa e os botões ligados perdiam a marca. Agora têm contorno.
+- **Leitura em dobro da janela**, descrita acima.
+
+### Acessibilidade (WCAG 2.2 AA), conferência automática
+Passaram: contraste, foco visível em todos os controles, caminho completo só por teclado, foco preso no diálogo e devolvido, nomes de todos os controles, um título principal, alvos de 24 px ou com esse espaço em volta, espaçamento maior de texto e largura de 320 px sem rolagem lateral da página (a tabela rola dentro dela). Isso não é uma certificação: nenhum leitor de tela foi usado.
+
+### As dez heurísticas
+| Heurística | Onde aparece |
+|---|---|
+| Estado do sistema | Conexão, idade da lista e monitores desatualizados sempre à vista |
+| Linguagem do plantão | Estados e etapas com os nomes do monitor e do Nagstamon |
+| Controle e liberdade | Pausar, limpar filtros, Esc fecha sem enviar, voltar ao padrão |
+| Consistência | Mesmas ações, textos e recusas da página anterior; um teste confere |
+| Prevenção de erros | Confirmação com os alvos, lista parada durante o uso, envio único |
+| Reconhecer em vez de lembrar | Detalhe ao lado da lista, filtros visíveis, dica com o texto completo |
+| Eficiência | Ctrl+K, teclado, seleção de vários. Do início ao diálogo de ACK: 5 teclas e o texto da busca |
+| Minimalismo | Cor só para severidade; vidro só na moldura |
+| Recuperação de erros | Recusa dita por inteiro e por alerta; queda avisada, lista mantida |
+| Ajuda | Texto em cada diálogo e estado vazio; guia do usuário |
+
+Avaliação de quem implementou, sem teste com operadores.
+
+### Roteiro do dono
+Escolha *Open DashManage* e anote o que atrapalhar. As ações valem no monitor real.
+1. **Um plantão inteiro** com a página aberta. No fim, veja se ainda diz *Live* e se o total bate com o da janela do Nagstamon.
+2. **Achar e tratar** cinco alertas do começo ao fim. Ficou mais rápido ou mais lento que na página anterior?
+3. **Suspender o computador** por alguns minutos com a página aberta. Ao voltar, ela deve dizer *Live* sozinha.
+4. **Firefox**, se alguém da equipe usa: abrir, buscar, selecionar, abrir uma ação e cancelar.
+5. **Leitor de tela**, se alguém da equipe usa: percorrer a lista e ouvir o detalhe.
+6. **Ampliar a 150% e 200%** no seu monitor.
+
+**Decisão ao fim:** aprovar, o que permite retirar a página anterior, pedir ajustes ou voltar a ela.
+
+### Não testado
+Firefox, leitor de tela, monitor real, suspensão, 8 a 12 horas e tempo de operadores para achar um incidente.
+
+## Expansão (B-172, 2026-12-22)
+O dono pediu a migração de todos os menus e itens de uma vez, antes de aprovar o 11D. *Open DashManage* agora abre o visual novo; a página anterior continua em **Former look**.
+
+- **Conteúdo:** as 20 páginas do menu. O servidor é o mesmo, então recusas, confirmações, senhas nunca mostradas e registro das ações não mudaram.
+- **Novo na tela:** busca em todas as opções de *Settings*, com marca nas abas que têm algo por salvar; o que foi escolhido em *History*, *Reports* e *Settings* fica ao trocar de página.
+- **Conferido num Chromium de teste, com dados fictícios:** as 13 páginas de listas têm as mesmas linhas, avisos e botões da anterior; 376 entradas de *Settings* e 12 formulários comparados com o que o Nagstamon informa; criar, editar, excluir, cancelar, salvar, desfazer, padrões, histórico, exportação, passagem de turno, turno e incidentes; sessão perdida e aberta de novo pelo menu; larguras de 320 a 1920 px; contraste mínimo de 5,7:1 nos dois temas; nenhum controle sem nome.
+- **Falhas antigas corrigidas:** abrir um alerta em *History* esperava para sempre desde o B-170, porque o fluxo usava o mesmo endereço (agora `/api/stream`); em *Custom actions*, fechar ou manter a janela depois da ação chegava errado e não podia ser salvo.
+- **Não feito:** gráficos e mapas interativos, temas Night Shift e High Contrast e a retirada da página anterior. **Não testado:** envio real a monitor, Telegram, e-mail e chamados, e os casos da homologação acima.
+
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes do B-172 |
-| Playwright como dependência de teste | 11D |
+| Gráficos: aceitar o ECharts, com licença Apache 2.0, ou usar outra opção | antes dos gráficos do B-172 |
+| Aprovar o visual novo ou voltar à página anterior | depois do roteiro do 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |
 
 ## Pedido original do dono

@@ -2527,13 +2527,13 @@ Fase 11C · P2 · M · IMPLEMENTADO
 - **Risco de regressão:** médio: conexões longas prendem uma thread cada.
 - **Aceite:** nenhuma mudança perdida nem duplicada após queda, suspensão do computador ou reinício do Nagstamon; sem conexão nova, a página volta à consulta periódica e avisa.
 - **Testes futuros:** queda, ordem trocada, aba escondida, várias abas e cliente lento.
-- **Evidência:** `Nagstamon/web_events.py` e `/api/events` em `web_panel.py`: cópia completa na abertura, depois só as diferenças, com identificador que muda a cada início do Nagstamon, sinal de vida a cada 10 segundos, até 4 fluxos e fim junto com a sessão. `Nagstamon/web_view.py` e `/api/view`: aparência, colunas, ordem e grupo em `dashmanage_view`, só valores de uma lista fixa; busca, filtros e monitor não são guardados, para ninguém começar com alertas escondidos. Na página, `web/src/stream.ts`, `feed.ts` e `view.ts`. Testes: `tests/test_web_events.py` (inclui 300 rodadas de mudanças ao acaso com 4 leitores que somem e voltam, cliente que não lê e limite de fluxos), `web/test/feed.test.ts` e `stream.test.ts`. Só horários mudando são enviados juntos, a cada 30 segundos. Falta conferir a suspensão real do computador (B-171).
+- **Evidência:** `Nagstamon/web_events.py` e `/api/stream` em `web_panel.py`: cópia completa na abertura, depois só as diferenças, com identificador que muda a cada início do Nagstamon, sinal de vida a cada 10 segundos, até 4 fluxos e fim junto com a sessão. `Nagstamon/web_view.py` e `/api/view`: aparência, colunas, ordem e grupo em `dashmanage_view`, só valores de uma lista fixa; busca, filtros e monitor não são guardados, para ninguém começar com alertas escondidos. Na página, `web/src/stream.ts`, `feed.ts` e `view.ts`. Testes: `tests/test_web_events.py` (inclui 300 rodadas de mudanças ao acaso com 4 leitores que somem e voltam, cliente que não lê e limite de fluxos), `web/test/feed.test.ts` e `stream.test.ts`. Só horários mudando são enviados juntos, a cada 30 segundos. Falta conferir a suspensão real do computador (B-171).
 - **Origem:** pedido do dono em 2026-12-21, seções 4, 15 e 23 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11D — Homologação do visual novo
 
 ### B-171 — Homologação do visual novo
-Fase 11D · P2 · M · PROPOSTO
+Fase 11D · P2 · M · PARCIAL
 - **Problema:** bonito não prova que serve ao plantão.
 - **Comportamento esperado:** comparar a página atual e a nova nas mesmas condições: tempo para achar um incidente, passos até o detalhe, erros, legibilidade, acessibilidade, consumo e uso sem internet; evidência das dez heurísticas nas jornadas principais.
 - **Limites:** teste curto nunca é relatado como longo; sem ganho de desempenho declarado sem medição comparável.
@@ -2543,23 +2543,23 @@ Fase 11D · P2 · M · PROPOSTO
 - **Risco de regressão:** baixo.
 - **Aceite:** critérios do B-167 atendidos; WCAG 2.2 AA conferida; 60 minutos de operação sem crescimento de memória; teste de 8 a 12 horas feito ou registrado como não feito; dono aprova ou volta à página atual.
 - **Testes futuros:** o próprio item; ferramenta de teste no navegador a decidir, por ser dependência nova.
-- **Evidência:** nenhuma ainda.
+- **Evidência:** relatório em [DASHMANAGE-UI.md](DASHMANAGE-UI.md): comparação com a página anterior, metas, acessibilidade, quatro falhas corrigidas e roteiro do dono. Faltam plantão real, Firefox, leitor de tela, suspensão, 8 a 12 horas (não feito) e a aprovação do dono.
 - **Origem:** pedido do dono em 2026-12-21, fase 4; seções 21, 24 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11E — Expansão e janela
 
 ### B-172 — Expansão do visual novo às demais páginas
-Fase 11E · P3 · L · PROPOSTO
+Fase 11E · P3 · L · PARCIAL
 - **Problema:** duas aparências na mesma central confundem.
 - **Comportamento esperado:** levar o Design System a Dashboard, turno, incidentes, relatórios, sistemas, plantão, runbooks, Settings e cadastros; gráficos e mapas interativos onde já houver dados; temas Night Shift e High Contrast; retirar a página antiga ao final.
-- **Limites:** uma página por vez, cada uma aprovada pelo dono; painéis arrastáveis só se fizerem falta; nenhuma relação ou métrica inventada; toda informação de gráfico e mapa também em texto ou tabela.
+- **Limites:** uma página por vez era a proposta; em 2026-12-22 o dono pediu todas juntas; painéis arrastáveis só se fizerem falta; nenhuma relação ou métrica inventada; toda informação de gráfico e mapa também em texto ou tabela.
 - **UX mínima:** Settings com busca.
 - **Valor:** uma aparência só em toda a central.
 - **Dependências:** B-171 aprovado; B-094 e B-148 para mapas.
 - **Risco de regressão:** alto: são muitos formulários que gravam.
 - **Aceite:** cada página faz tudo o que a atual faz, com os mesmos testes de recusa; a antiga só sai depois da aprovação.
 - **Testes futuros:** os de `tests/test_web_*.py` em cada página trocada.
-- **Evidência:** nenhuma ainda.
+- **Evidência:** as 20 páginas em `web/src/`, conferidas item por item com a anterior, em [DASHMANAGE-UI.md](DASHMANAGE-UI.md). Faltam gráficos e mapas interativos, temas Night Shift e High Contrast e, depois da aprovação do dono, retirar a página anterior.
 - **Origem:** pedido do dono em 2026-12-21, fase 5; seções 10, 16 e 17 da [especificação](DASHMANAGE-UI.md)
 
 ### B-173 — Mesma visão na janela do Nagstamon

@@ -234,5 +234,12 @@ assert isinstance(call(web.get_page, '/api/form/action', {'id': 'program'}), Val
 assert isinstance(save('program', {'description': 'x'}), ValueError)
 table = web.get_page('/api/page/actions', {})['tables'][0]
 assert 'calc.exe' not in json.dumps(table) and table['buttons'][table['ids'].index('program')] == []
+# one of two: the page only sends the chosen one
+windows = {field['name']: field for field in call(web.get_page, '/api/form/action', {'id': 'copy'})['fields'] if field['kind'] == 'radio'}
+assert {name: field['value'] for name, field in windows.items()} == {'close_popwin': True, 'leave_popwin_open': False}, windows
+assert len({field['set'] for field in windows.values()}) == 1 and all(field['label'] for field in windows.values())
+assert isinstance(save('copy', {'close_popwin': False}), ValueError) and isinstance(save('copy', {'leave_popwin_open': 'yes'}), ValueError)
+assert save('copy', {'leave_popwin_open': True}).get('ok') is True
+assert conf.actions['copy'].leave_popwin_open is True and conf.actions['copy'].close_popwin is False
 assert write('/api/delete', {'kind': 'action', 'id': 'copy'}) == {'ok': True} and 'copy' not in conf.actions
 ''', tmp_path)

@@ -54,7 +54,7 @@ from Nagstamon import web_events
 FOLDER = Path(__file__).resolve().parent / 'resources' / 'web'
 FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), **{f'/{name}': (name, 'text/javascript') for name in
                                                                ('app.js', 'actions.js', 'forms.js', 'pages.js')},
-         # the new look, built from the folder web/, for now only the page of the alerts
+         # the new look, built from the folder web/
          '/next/': ('next/index.html', 'text/html'), '/next/app.js': ('next/app.js', 'text/javascript'),
          '/next/app.css': ('next/app.css', 'text/css'), '/next/licenses.txt': ('next/licenses.txt', 'text/plain')}
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; " \
@@ -142,7 +142,7 @@ class WebPanel:
 
     def make_link(self):
         # browsers do not send what is behind the #
-        return f'http://127.0.0.1:{self.port}/#key={self.remember(self.keys, MAX_KEYS)}'
+        return f'http://127.0.0.1:{self.port}/next/#key={self.remember(self.keys, MAX_KEYS)}'
 
     def sign_in(self, key):
         """
@@ -259,7 +259,7 @@ class WebPanel:
                     self.reply(429, {'error': 'too many requests, try again later'})
                     return
                 query = {name: values[0] for name, values in parse_qs(url.query).items()}
-                if url.path == '/api/events':
+                if url.path == '/api/stream':
                     self.stream(query.get('last', ''))
                     return
                 self.answer(lambda: panel.read(url.path, query))

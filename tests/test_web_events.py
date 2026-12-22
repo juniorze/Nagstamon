@@ -21,6 +21,7 @@
 DashManage in real time: what changed, coming back after a gap, and what the page keeps for the next time
 """
 
+import http.client
 import json
 from pathlib import Path
 import random
@@ -31,7 +32,7 @@ import time
 
 import pytest
 
-from Nagstamon import web_events, web_view
+from Nagstamon import web_events, web_pages, web_view
 from Nagstamon.web_events import StatusLog
 from Nagstamon.web_panel import WebPanel
 from test_web_panel import ask, Clock, sign_in
@@ -79,9 +80,9 @@ def log():
     log.source, log.test_clock = source, clock
 
     def refresh(news=True, seconds=1):
-        clock.now += seconds
         if news:
             log.expect_news()
+        clock.now += seconds
         log.update()
     log.refresh = refresh
     log.update()
@@ -178,6 +179,38 @@ def test_window_is_asked_only_if_there_may_be_news(log):
     assert log.source.reads == 3
 
 
+def test_news_in_a_row_are_one_question(log):
+    # a monitor tells more than once that its table is filled
+    for _ in range(2):
+        log.expect_news()
+        log.update()
+        log.test_clock.now += 0.1
+    assert log.source.reads == 1
+    log.test_clock.now += 1
+    log.update()
+    log.update()
+    assert log.source.reads == 2
+
+
+def test_a_large_list_does_not_keep_the_window_busy(log):
+    read = log.get_status
+
+    def slow():
+        log.test_clock.now += 0.2
+        return read()
+    log.get_status = slow
+    log.refresh()
+    before = log.source.reads
+    # news all the time
+    for _ in range(100):
+        log.refresh(seconds=0.5)
+    assert 0 < (log.source.reads - before) * 0.2 / 50 <= 0.05
+    # a very slow one is still told as soon as the page which asks gets it
+    log.cost, before = 60, log.source.reads
+    log.refresh(seconds=web_events.MAX_SECONDS)
+    assert log.source.reads == before + 1
+
+
 def test_news_survives_a_busy_window(log):
     log.source.error = TimeoutError()
     with pytest.raises(TimeoutError):
@@ -194,7 +227,7 @@ class Reader:
     def __init__(self, panel, token, last='', **headers):
         self.socket = socket.create_connection(('127.0.0.1', panel.port), timeout=5)
         lines = {'Host': f'127.0.0.1:{panel.port}', 'Cookie': f'{panel.cookie}={token}', 'X-DashManage': '1', **headers}
-        self.socket.sendall(f'GET /api/events?last={last} HTTP/1.1\r\n'.encode() +
+        self.socket.sendall(f'GET /api/stream?last={last} HTTP/1.1\r\n'.encode() +
                             ''.join(f'{name}: {value}\r\n' for name, value in lines.items()).encode() + b'\r\n')
         self.file = self.socket.makefile('rb')
         self.status = int(self.file.readline().split()[1])
@@ -263,13 +296,26 @@ def test_stream_tells_changes_and_goes_on_after_a_gap(live):
 
 
 def test_stream_is_protected_like_everything_else(live):
-    assert ask(live, '/api/events')[0].status == 401
+    assert ask(live, '/api/stream')[0].status == 401
     for headers in ({'Sec_Fetch_Site': 'cross-site'}, {'Origin': 'https://evil.example'}, {'Host': 'evil.example'}):
-        assert ask(live, '/api/events', token=live.token, **headers)[0].status == 403
+        assert ask(live, '/api/stream', token=live.token, **headers)[0].status == 403
     # EventSource of a browser can not send it, on purpose
     reader = Reader(live, live.token, **{'X-DashManage': '1', 'Sec-Fetch-Site': 'same-site'})
     assert reader.status == 403
     reader.close()
+
+
+def test_stream_takes_no_address_of_a_page(live):
+    # the former page asks there what happened to an alert in the history
+    live.get_page = lambda path, query: {'path': path, **query}
+    for path in re.findall(r"path == '(/api/[\w/]+)'", Path(web_pages.__file__).read_text(encoding='utf-8')):
+        connection = http.client.HTTPConnection('127.0.0.1', live.port, timeout=2)
+        connection.request('GET', f'{path}?id=7', headers={'X-DashManage': '1', 'Cookie': f'{live.cookie}={live.token}'})
+        response = connection.getresponse()
+        # a stream never ends, so its kind is looked at first
+        assert response.getheader('Content-Type').startswith('application/json'), path
+        assert json.loads(response.read()) == {'path': path, 'id': '7'}
+        connection.close()
 
 
 def test_busy_window_is_told_and_the_stream_goes_on(live):
@@ -319,7 +365,7 @@ def test_slow_reader_does_not_stop_the_others(live, monkeypatch):
     live.source.alerts = [alert(f'h{number}', info='x' * 1000) for number in range(20000)]
     # never reads the 20 MB
     slow = socket.create_connection(('127.0.0.1', live.port))
-    slow.sendall(f'GET /api/events HTTP/1.1\r\nHost: 127.0.0.1:{live.port}\r\nCookie: {live.cookie}={live.token}\r\nX-DashManage: 1\r\n\r\n'.encode())
+    slow.sendall(f'GET /api/stream HTTP/1.1\r\nHost: 127.0.0.1:{live.port}\r\nCookie: {live.cookie}={live.token}\r\nX-DashManage: 1\r\n\r\n'.encode())
     wait_for(lambda: live.log.streams.open == 1)
     reader = Reader(live, live.token)
     assert reader.next()['type'] == 'snapshot'

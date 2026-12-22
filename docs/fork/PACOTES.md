@@ -591,18 +591,18 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** aprovar sem uso real; manter as duas páginas até o dono decidir.
 - **Cenários de teste:** comparação nas mesmas condições e operação prolongada.
 - **Resultado demonstrável:** relatório com medições e o que não foi testado.
-- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+- **Autorização:** dada pelo dono em 2026-12-22. Parte automática feita no mesmo dia; falta o roteiro do dono.
 
 ### 11E — Expansão e janela
 - **Objetivo:** Uma aparência só em toda a central e, por opção, na janela.
 - **Itens:** B-172, B-173
 - **Complexidade:** L
-- **Exclusões:** trocar várias páginas de uma vez; retirar a janela atual.
+- **Exclusões:** retirar a janela atual.
 - **Pré-requisitos:** 11D aprovado.
 - **Risco e rollback:** perder função em formulário; cada página volta sozinha.
 - **Cenários de teste:** os testes atuais das páginas, falha do WebEngine e memória.
 - **Resultado demonstrável:** cada página aprovada pelo dono.
-- **Autorização:** nenhuma. Em 2026-12-21 o dono pediu só o registro no roadmap.
+- **Autorização:** B-172 pedido pelo dono em 2026-12-22, com todas as páginas de uma vez. B-173 sem autorização.
 
 ## BR — Identidade e marca
 

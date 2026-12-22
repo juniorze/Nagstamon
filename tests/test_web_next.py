@@ -40,11 +40,35 @@ def test_source_is_safe():
 
 def test_both_pages_lead_to_each_other():
     assert '<a href="next/">' in (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')
-    source = (SOURCE / 'src' / 'app.tsx').read_text(encoding='utf-8')
-    assert 'href="/#alerts"' in source
-    # every page of the other look can be reached, a new one there must not be forgotten here
-    known = set(re.findall(r'<a href="#([a-z]+)"', (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')))
-    assert known and known <= set(re.findall(r"\['([a-z]+)', '", source))
+    assert 'href={`/#${page}`}' in (SOURCE / 'src' / 'app.tsx').read_text(encoding='utf-8')
+
+
+def test_every_page_of_the_other_look_is_here():
+    routes = (SOURCE / 'src' / 'route.ts').read_text(encoding='utf-8')
+    other = re.findall(r'<a href="#([a-z]+)">([^<]+?)\s*<', (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8'))
+    assert len(other) == 20 and set(other) == set(re.findall(r"id: '(\w+)', name: '([^']+)'", routes))
+    # the pages made of tables, with the window each of them opens
+    scripts = (web_panel.FOLDER / 'pages.js').read_text(encoding='utf-8')
+    listings = re.search(r'LISTINGS.*?= \{(.*?)\n\}', routes, re.S)[1]
+    windows = re.findall(r"(\w+): \['[^']+', '([^']*)'\]", scripts[:scripts.index('const TYPING')])
+    assert len(windows) == 13 and set(windows) == set(re.findall(r"(\w+): '([^']*)'", listings))
+
+
+def test_questions_and_choices_are_the_ones_of_the_other_page():
+    folder = SOURCE / 'src' / 'pages'
+    more, actions = (folder / 'more.tsx').read_text(encoding='utf-8'), (web_panel.FOLDER / 'actions.js').read_text(encoding='utf-8')
+    start = actions.index('const ENTRIES')
+    entry = r"(\w+): '([^']+)'"
+    wanted = re.findall(entry, actions[start:actions.index('const MAX_LISTED')])
+    assert len(wanted) == 11 and wanted == re.findall(entry, more[:more.index('export function')])
+    other = (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')
+    for name, selects in (('dashboard', ('period', 'metric', 'zone')), ('history', ('past-period',)), ('reports', ('report-kind', 'report-period'))):
+        source = (folder / f'{name}.tsx').read_text(encoding='utf-8')
+        known = {(key.strip("'"), text) for key, text in re.findall(r"('?\w*'?): '([^']+)'", source)}
+        for select in selects:
+            box = re.search(rf'<select id="{select}".*?</select>', other, re.S)[0]
+            choices = set(re.findall(r'<option value="(\w*)"[^>]*>([^<]+)<', box))
+            assert choices and choices <= known, select
 
 
 def test_commands_are_the_ones_of_the_other_page():
@@ -56,7 +80,7 @@ def test_commands_are_the_ones_of_the_other_page():
 
 
 def test_size():
-    assert (BUILT / 'app.js').stat().st_size < 450_000
+    assert (BUILT / 'app.js').stat().st_size < 520_000
     assert (BUILT / 'app.css').stat().st_size < 60_000
 
 
