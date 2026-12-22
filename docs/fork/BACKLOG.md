@@ -2497,7 +2497,7 @@ Fase 11B · P2 · L · IMPLEMENTADO
 - **Risco de regressão:** médio: cadeia de dependências nova e mudança no servidor da página.
 - **Aceite:** os arquivos gerados abrem pelo servidor Python real, sem internet e sem erro de política de conteúdo; quem roda pelo código-fonte não precisa de Node.js; licenças e falhas conhecidas auditadas no CI; os arquivos gerados correspondem ao código.
 - **Testes futuros:** contraste sobre a superfície real, redução de movimento, build repetível e auditoria do npm.
-- **Evidência:** `web/` (código e regras em `web/README.md`), `Nagstamon/resources/web/next/` (arquivos gerados), `FILES` em `web_panel.py`, `tests/test_web_next.py`, `web/test/` e o trabalho `web` do `fork-ci`. A amostra com dados fictícios deu lugar à página do B-169. As preferências valem só enquanto a página está aberta, até o B-170. Conferida no Chromium do aplicativo; faltam Firefox, leitor de tela e a aprovação do dono.
+- **Evidência:** `web/` (código e regras em `web/README.md`), `Nagstamon/resources/web/` (arquivos gerados), `FILES` em `web_panel.py`, `tests/test_web_page.py`, `web/test/` e o trabalho `web` do `fork-ci`. A amostra com dados fictícios deu lugar à página do B-169. As preferências valem só enquanto a página está aberta, até o B-170. Conferida no Chromium do aplicativo; faltam Firefox, leitor de tela e a aprovação do dono.
 - **Origem:** pedido do dono em 2026-12-21, fase 2; seções 8 a 11, 19, 20 e 22 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11C — Página piloto de Alertas
@@ -2513,7 +2513,7 @@ Fase 11C · P2 · L · IMPLEMENTADO
 - **Risco de regressão:** alto: é a tela por onde se age no monitor.
 - **Aceite:** tudo o que a página de Alertas atual faz continua possível; severidade identificável sem cor; dado velho ou fonte fora do ar nunca parece normal; 10 mil alertas fictícios utilizáveis por teclado.
 - **Testes futuros:** 100, 1.000 e 10.000 registros, rajadas, filtro e seleção durante a atualização, texto malicioso, zoom e leitor de tela.
-- **Evidência:** `web/src/app.tsx`, `model.ts`, `feed.ts`, `commands.ts` e `components/`; testes em `web/test/` e `tests/test_web_next.py`. Abre em *Alerts, new look* no DashManage, com link de volta. Conferida no Chromium do aplicativo, pelo servidor real, com 42 e 10.002 alertas fictícios: teclado, seleção, filtros, grupos, pausa, mudança durante o uso, ação enviada e recusada, texto malicioso, tema claro, tela estreita e queda do Nagstamon. Faltam leitor de tela, zoom, Firefox, 60 minutos aberta e uso com monitor real (B-171). Largura de coluna não é ajustável; quais colunas aparecem, sim.
+- **Evidência:** `web/src/app.tsx`, `model.ts`, `feed.ts`, `commands.ts` e `components/`; testes em `web/test/` e `tests/test_web_page.py`. Desde o B-172 é a única página de alertas do DashManage. Conferida no Chromium do aplicativo, pelo servidor real, com 42 e 10.002 alertas fictícios: teclado, seleção, filtros, grupos, pausa, mudança durante o uso, ação enviada e recusada, texto malicioso, tema claro, tela estreita e queda do Nagstamon. Faltam leitor de tela, zoom, Firefox, 60 minutos aberta e uso com monitor real (B-171). Largura de coluna não é ajustável; quais colunas aparecem, sim.
 - **Origem:** pedido do dono em 2026-12-21, fase 3; seções 5 a 7, 12 a 14, 18, 20 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ### B-170 — Atualização em tempo real e preferências do DashManage
@@ -2543,13 +2543,13 @@ Fase 11D · P2 · M · PARCIAL
 - **Risco de regressão:** baixo.
 - **Aceite:** critérios do B-167 atendidos; WCAG 2.2 AA conferida; 60 minutos de operação sem crescimento de memória; teste de 8 a 12 horas feito ou registrado como não feito; dono aprova ou volta à página atual.
 - **Testes futuros:** o próprio item; ferramenta de teste no navegador a decidir, por ser dependência nova.
-- **Evidência:** relatório em [DASHMANAGE-UI.md](DASHMANAGE-UI.md): comparação com a página anterior, metas, acessibilidade, quatro falhas corrigidas e roteiro do dono. Faltam plantão real, Firefox, leitor de tela, suspensão, 8 a 12 horas (não feito) e a aprovação do dono.
+- **Evidência:** relatório em [DASHMANAGE-UI.md](DASHMANAGE-UI.md): comparação com a página anterior, metas, acessibilidade, quatro falhas corrigidas e roteiro do dono. Faltam plantão real, Firefox, leitor de tela, suspensão e 8 a 12 horas (não feito). O dono aprovou ficar só com o visual novo em 2026-12-22, antes dessas conferências.
 - **Origem:** pedido do dono em 2026-12-21, fase 4; seções 21, 24 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11E — Expansão e janela
 
 ### B-172 — Expansão do visual novo às demais páginas
-Fase 11E · P3 · L · PARCIAL
+Fase 11E · P3 · L · IMPLEMENTADO
 - **Problema:** duas aparências na mesma central confundem.
 - **Comportamento esperado:** levar o Design System a Dashboard, turno, incidentes, relatórios, sistemas, plantão, runbooks, Settings e cadastros; gráficos e mapas interativos onde já houver dados; temas Night Shift e High Contrast; retirar a página antiga ao final.
 - **Limites:** uma página por vez era a proposta; em 2026-12-22 o dono pediu todas juntas; painéis arrastáveis só se fizerem falta; nenhuma relação ou métrica inventada; toda informação de gráfico e mapa também em texto ou tabela.
@@ -2559,7 +2559,7 @@ Fase 11E · P3 · L · PARCIAL
 - **Risco de regressão:** alto: são muitos formulários que gravam.
 - **Aceite:** cada página faz tudo o que a atual faz, com os mesmos testes de recusa; a antiga só sai depois da aprovação.
 - **Testes futuros:** os de `tests/test_web_*.py` em cada página trocada.
-- **Evidência:** as 20 páginas em `web/src/`, conferidas item por item com a anterior, em [DASHMANAGE-UI.md](DASHMANAGE-UI.md). Desenho de sistemas e de mapas importados, árvore que abre e fecha, gráfico por dia e temas Night Shift e High Contrast feitos em 2026-12-22 (`tests/test_web_pages.py`, `tests/test_dashboard.py`, `web/test/drawing.test.ts`). Falta, depois da aprovação do dono, retirar a página anterior.
+- **Evidência:** as 20 páginas em `web/src/`, conferidas item por item com a anterior, em [DASHMANAGE-UI.md](DASHMANAGE-UI.md). Desenho de sistemas e de mapas importados, árvore que abre e fecha, gráfico por dia e temas Night Shift e High Contrast feitos em 2026-12-22 (`tests/test_web_pages.py`, `tests/test_dashboard.py`, `web/test/drawing.test.ts`). A página anterior foi retirada no mesmo dia, por decisão do dono; a última versão com ela é o commit `0c90e9fc`.
 - **Origem:** pedido do dono em 2026-12-21, fase 5; seções 10, 16 e 17 da [especificação](DASHMANAGE-UI.md)
 
 ### B-173 — Mesma visão na janela do Nagstamon

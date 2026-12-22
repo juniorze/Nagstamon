@@ -1,9 +1,8 @@
-# The new look of DashManage
+# The page of DashManage
 
-Source of the pages below `/next/` of DashManage, which *Open DashManage* opens. The former look is still in
-`Nagstamon/resources/web/`.
+Source of the page which *Open DashManage* opens.
 
-**Using Nagstamon does not need Node.js.** The built files are in the repository, in `Nagstamon/resources/web/next/`.
+**Using Nagstamon does not need Node.js.** The built files are in the repository, in `Nagstamon/resources/web/`.
 Node.js 24 or later is only needed to change them:
 
 ```
@@ -40,7 +39,7 @@ To see it: *Open DashManage* in Nagstamon.
 - `glass` is only for the frame of the page. Tables, logs and forms are `solid`.
 - Nothing may appear above the table by a click there: the lines would move away from the mouse.
 - Texts of monitors are shown as text, never as HTML.
-- Only licenses which fit to the GPL version 2, see `LICENSES` in `tests/test_web_next.py`. Apache-2.0 does not.
+- Only licenses which fit to the GPL version 2, see `LICENSES` in `tests/test_web_page.py`. Apache-2.0 does not.
 - A new file in the build needs an entry in `FILES` of `Nagstamon/web_panel.py`, there is no access to the whole folder.
 
 ## Packages tested with the policy (2026-12-22)

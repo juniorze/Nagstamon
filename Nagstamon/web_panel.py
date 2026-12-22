@@ -52,11 +52,9 @@ from Nagstamon.shift_panel import FILTERS, get_rank
 from Nagstamon import web_events
 
 FOLDER = Path(__file__).resolve().parent / 'resources' / 'web'
-FILES = {'/': ('index.html', 'text/html'), '/app.css': ('app.css', 'text/css'), **{f'/{name}': (name, 'text/javascript') for name in
-                                                               ('app.js', 'actions.js', 'forms.js', 'pages.js')},
-         # the new look, built from the folder web/
-         '/next/': ('next/index.html', 'text/html'), '/next/app.js': ('next/app.js', 'text/javascript'),
-         '/next/app.css': ('next/app.css', 'text/css'), '/next/licenses.txt': ('next/licenses.txt', 'text/plain')}
+# built from the folder web/
+FILES = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/app.css': ('app.css', 'text/css'),
+         '/licenses.txt': ('licenses.txt', 'text/plain')}
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; " \
          "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 KEY_SECONDS = 60
@@ -143,7 +141,7 @@ class WebPanel:
 
     def make_link(self):
         # browsers do not send what is behind the #
-        return f'http://127.0.0.1:{self.port}/next/#key={self.remember(self.keys, MAX_KEYS)}'
+        return f'http://127.0.0.1:{self.port}/#key={self.remember(self.keys, MAX_KEYS)}'
 
     def sign_in(self, key):
         """

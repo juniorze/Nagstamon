@@ -207,7 +207,7 @@ With **Read parents and dependencies from the monitors** switched on in the sett
 - Passwords, keys and tokens can be replaced or removed, but the page never shows them. If you change an address, enter its password or token again.
 - **More** has the rest: refresh, recheck all, control room, the windows of the dashboard and the shift panel, and exit.
 
-**Former look** in the menu of the page leads to the pages as they were before, with the same alerts and actions; **New look** there leads back. This is how **Alerts** works:
+This is how **Alerts** works:
 - **List and details** are side by side. Click a column to sort, choose states, a monitor or a group, and which columns are shown under **View**, together with theme, density and fewer effects. The themes are **Dark**, **Light**, **Night shift** with less light and **High contrast**. Nagstamon keeps the look, the columns, the order and the group for the next time; **Back to the defaults** resets them. The search and the filters always start empty, so no alert is hidden by a choice of yesterday.
 - **Changes come at once** instead of every 5 seconds. When that does not work, the page asks every 5 seconds again by itself. Up to 4 visible pages get changes at once.
 - **Nothing moves while you use the list**, for up to 30 seconds. An alert which ended meanwhile is shown as *Over*. **Pause view** stops the list until you resume it and tells what is waiting.

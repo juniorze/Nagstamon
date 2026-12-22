@@ -1,5 +1,5 @@
 """
-The new look of DashManage: files built from web/, and their design tokens
+The page of DashManage: files built from web/, and their design tokens
 """
 
 import json
@@ -8,18 +8,20 @@ import re
 
 import pytest
 
-from Nagstamon import web_panel
+from Nagstamon import web_pages, web_panel
+from Nagstamon.dashboard import ZONES
+from Nagstamon.reports import REPORTS
 
 ROOT = Path(__file__).resolve().parent.parent
-BUILT = web_panel.FOLDER / 'next'
+BUILT = web_panel.FOLDER
 SOURCE = ROOT / 'web'
 # licenses which fit to the GPL version 2 or later of Nagstamon; Apache-2.0 does not fit to version 2
 LICENSES = {'MIT', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD'}
 
 
 def test_served_files_are_the_built_files():
-    served = {name for name, _kind in web_panel.FILES.values() if name.startswith('next/')}
-    assert served == {f'next/{path.name}' for path in BUILT.iterdir()}
+    served = {name for name, _kind in web_panel.FILES.values()}
+    assert served == {path.name for path in BUILT.iterdir()}
 
 
 def test_page_fits_to_policy_and_needs_no_internet():
@@ -35,48 +37,34 @@ def test_source_is_safe():
     paths = list(SOURCE.glob('src/**/*.ts*'))
     assert paths
     for path in paths:
-        assert not re.search(r'dangerouslySetInnerHTML|innerHTML|Storage|eval\(|new Function|https?://', path.read_text(encoding='utf-8')), path
+        assert not re.search(r'dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|Storage|eval\(|new Function|https?://', path.read_text(encoding='utf-8')), path
 
 
-def test_both_pages_lead_to_each_other():
-    assert '<a href="next/">' in (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')
-    assert 'href={`/#${page}`}' in (SOURCE / 'src' / 'app.tsx').read_text(encoding='utf-8')
-
-
-def test_every_page_of_the_other_look_is_here():
+def test_every_page_of_the_server_can_be_reached():
     routes = (SOURCE / 'src' / 'route.ts').read_text(encoding='utf-8')
-    other = re.findall(r'<a href="#([a-z]+)">([^<]+?)\s*<', (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8'))
-    assert len(other) == 20 and set(other) == set(re.findall(r"id: '(\w+)', name: '([^']+)'", routes))
-    # the pages made of tables, with the window each of them opens
-    scripts = (web_panel.FOLDER / 'pages.js').read_text(encoding='utf-8')
+    pages = re.findall(r"id: '(\w+)', name: '[^']+'", routes)
+    assert len(pages) == len(set(pages)) == 20
     listings = re.search(r'LISTINGS.*?= \{(.*?)\n\}', routes, re.S)[1]
-    windows = re.findall(r"(\w+): \['[^']+', '([^']*)'\]", scripts[:scripts.index('const TYPING')])
-    assert len(windows) == 13 and set(windows) == set(re.findall(r"(\w+): '([^']*)'", listings))
+    assert set(re.findall(r"(\w+): '", listings)) == set(web_pages.PAGES) < set(pages)
 
 
-def test_questions_and_choices_are_the_ones_of_the_other_page():
-    folder = SOURCE / 'src' / 'pages'
-    more, actions = (folder / 'more.tsx').read_text(encoding='utf-8'), (web_panel.FOLDER / 'actions.js').read_text(encoding='utf-8')
-    start = actions.index('const ENTRIES')
-    entry = r"(\w+): '([^']+)'"
-    wanted = re.findall(entry, actions[start:actions.index('const MAX_LISTED')])
-    assert len(wanted) == 11 and wanted == re.findall(entry, more[:more.index('export function')])
-    other = (web_panel.FOLDER / 'index.html').read_text(encoding='utf-8')
-    for name, selects in (('dashboard', ('period', 'metric', 'zone')), ('history', ('past-period',)), ('reports', ('report-kind', 'report-period'))):
-        source = (folder / f'{name}.tsx').read_text(encoding='utf-8')
-        known = {(key.strip("'"), text) for key, text in re.findall(r"('?\w*'?): '([^']+)'", source)}
-        for select in selects:
-            box = re.search(rf'<select id="{select}".*?</select>', other, re.S)[0]
-            choices = set(re.findall(r'<option value="(\w*)"[^>]*>([^<]+)<', box))
-            assert choices and choices <= known, select
+def test_choices_are_the_ones_the_server_takes():
+    def get_keys(name, constant):
+        source = (SOURCE / 'src' / 'pages' / name).read_text(encoding='utf-8')
+        return set(re.findall(r"'?(\w+)'?: '", re.search(rf'{constant} = \{{(.*?)\}}', source)[1]))
+    assert get_keys('dashboard.tsx', 'PERIODS') == set(map(str, web_panel.PERIODS))
+    assert get_keys('dashboard.tsx', 'ZONES') == set(ZONES)
+    assert get_keys('reports.tsx', 'KINDS') == set(REPORTS)
 
 
-def test_commands_are_the_ones_of_the_other_page():
-    old = (web_panel.FOLDER / 'actions.js').read_text(encoding='utf-8')
-    new = (SOURCE / 'src' / 'commands.ts').read_text(encoding='utf-8')
-    entry = r"^  (\w+): \['([^']+)', '([^']+)'\],"
-    # what they are called and what the user is told before, without the entries of the menu
-    assert re.findall(entry, new, re.M) == re.findall(entry, old, re.M) and len(re.findall(entry, new, re.M)) == 9
+def test_what_reaches_everybody_or_ends_the_page_is_asked_first():
+    more = (SOURCE / 'src' / 'pages' / 'more.tsx').read_text(encoding='utf-8')
+    assert set(re.findall(r'^  (\w+): ', more[more.index('const CONFIRM'):more.index('export function')], re.M)) == {'recheck', 'exit'}
+    commands = (SOURCE / 'src' / 'commands.ts').read_text(encoding='utf-8')
+    told = dict(re.findall(r"^  (\w+): \['[^']+', '([^']+)'\],", commands, re.M))
+    assert set(told) == {'acknowledge', 'downtime', 'recheck', 'take', 'responsible', 'stage', 'snooze', 'pin', 'priority'}
+    assert all('monitor' in told[name] for name in ('acknowledge', 'downtime', 'recheck'))
+    assert all('this Nagstamon' in told[name] for name in ('take', 'responsible', 'stage', 'snooze', 'pin', 'priority'))
 
 
 def test_size():

@@ -262,7 +262,6 @@ export function App() {
             transition-colors hover:text-text aria-[current]:bg-selected aria-[current]:text-text"><Icon size={16} aria-hidden className="shrink-0" />{text}
             {number > 0 && <span title={id === 'shift' ? 'Nobody is responsible' : 'Open alerts'} className="ml-auto pl-1 text-[12.5px] tabular-nums">{number}</span>}</a>
         })}</div>)}
-      <a href={`/#${page}`} className="mt-auto px-2.5 pt-3 pb-1 text-[13px] whitespace-nowrap text-muted underline underline-offset-2 hover:text-text max-lg:mt-0 max-lg:py-1">Former look</a>
     </nav>
 
     <header className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-2">

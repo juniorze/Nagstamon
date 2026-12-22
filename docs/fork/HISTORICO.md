@@ -4,6 +4,8 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **Página anterior do DashManage retirada, por decisão do dono:** fica só o visual novo, no endereço principal. Saíram os seis arquivos antigos e os links entre as duas. Os testes que comparavam as páginas agora conferem a página com o servidor. Última versão com a anterior: commit `0c90e9fc`.
+  - **Validação:** suíte completa com 1980 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 46 testes da página e as funções repetidas no navegador com dados fictícios.
 - **Desenhos, gráfico e temas no DashManage (11E: segunda parte do B-172):** *Systems* e *Maps* desenhados na página, árvore de alertas que abre e fecha, novos alertas e ACKs por dia no *Dashboard* e os temas *Night shift* e *High contrast*. Sem biblioteca nova. Três leituras novas no servidor, sem gravação. Detalhes em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).
   - **Validação:** suíte completa com 1982 aprovados e 1 pulado (sem os 2 casos de tempo da bateria), 46 testes da página, contraste medido nos quatro temas. Falta conferir com o catálogo e os mapas reais.
 - **Todas as páginas do DashManage no visual novo (11E: B-172), a pedido do dono:** as 20 páginas do menu, com os mesmos formulários, confirmações e recusas. *Open DashManage* abre o visual novo, e a página anterior continua em *Former look*. *Settings* ganhou busca. Corrigidos no caminho: alerta de *History* que não abria e opção da janela em *Custom actions* que não podia ser salva. Detalhes em [DASHMANAGE-UI.md](DASHMANAGE-UI.md).

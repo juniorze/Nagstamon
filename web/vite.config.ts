@@ -34,12 +34,11 @@ function licenses(): Plugin {
 }
 
 export default defineConfig({
-  // DashManage serves the files below /next/
   base: './',
   plugins: [react(), tailwind(), licenses()],
   resolve: { alias: { 'react-style-singleton': join(here, 'src', 'style-singleton.ts') } },
   build: {
-    outDir: join(here, '..', 'Nagstamon', 'resources', 'web', 'next'),
+    outDir: join(here, '..', 'Nagstamon', 'resources', 'web'),
     emptyOutDir: true,
     // the policy of the page does not allow data: addresses
     assetsInlineLimit: 0,

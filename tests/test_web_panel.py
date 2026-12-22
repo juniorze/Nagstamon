@@ -92,7 +92,7 @@ def sign_in(panel, key=None, origin=None):
 def test_link_works_once_and_opens_a_session(panel):
     link = panel.make_link()
     # behind the # the key is never sent by the browser, nor written in any log
-    assert re.fullmatch(rf'http://127\.0\.0\.1:{panel.port}/next/#key=[\w-]{{40,}}', link)
+    assert re.fullmatch(rf'http://127\.0\.0\.1:{panel.port}/#key=[\w-]{{40,}}', link)
     key = link.split('=')[1]
     status, token = sign_in(panel, key)
     assert status == 200 and token and token != key
@@ -284,18 +284,6 @@ def test_picture_is_sent_as_it_is_and_only_to_the_page():
             assert response.getheader('X-Content-Type-Options') == 'nosniff'
     finally:
         panel.stop()
-
-
-def test_page_never_builds_html_from_data():
-    folder = Path(web_panel.FOLDER)
-    scripts = list(folder.glob('*.js'))
-    assert {f'/{path.name}' for path in scripts} == {path for path in web_panel.FILES if path.endswith('.js') and not path.startswith('/next/')}
-    for script in scripts:
-        assert not re.search(r'innerHTML|outerHTML|insertAdjacentHTML|document\.write|Storage|eval\(|new Function',
-                             script.read_text(encoding='utf-8')), script
-    page = (folder / 'index.html').read_text(encoding='utf-8')
-    # the policy of the page forbids both, so they would not work
-    assert not re.search(r'\son\w+=|style=|https?://', page)
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='needs the Qt platform of the main target Windows')

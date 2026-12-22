@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { arrange, arrangeShift, compare, countStates, EVERYTHING, follow, getAge, getKey, search, searchShift, type Alert, type Memory, type Status } from '../src/model.ts'
 
@@ -74,9 +73,8 @@ test('a paused view knows what is waiting', () => {
   assert.deepEqual(compare(before, now), { added: 2, gone: 1, changed: 1 })
 })
 
-test('the order of the states is the one of the other page', () => {
-  const source = readFileSync(new URL('../../Nagstamon/resources/web/app.js', import.meta.url), 'utf8')
-  const states = [.../^const STATES = \[(.*?)\]/ms.exec(source)![1]!.matchAll(/'(\w+)'/g)].map(found => found[1]!)
+test('the worst states come first', () => {
+  const states = ['DISASTER', 'DOWN', 'UNREACHABLE', 'CRITICAL', 'HIGH', 'AVERAGE', 'WARNING', 'UNKNOWN', 'INFORMATION']
   const shuffled = [...states].reverse().map(state => make(state, state))
   assert.deepEqual(countStates(shuffled, []).map(([state]) => state), states)
 })

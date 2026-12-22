@@ -602,7 +602,7 @@ Visual novo do DashManage. Pedido completo, análise e divergências: [DASHMANAG
 - **Risco e rollback:** perder função em formulário; cada página volta sozinha.
 - **Cenários de teste:** os testes atuais das páginas, falha do WebEngine e memória.
 - **Resultado demonstrável:** cada página aprovada pelo dono.
-- **Autorização:** B-172 pedido pelo dono em 2026-12-22, com todas as páginas de uma vez. B-173 sem autorização.
+- **Autorização:** B-172 pedido pelo dono em 2026-12-22, com todas as páginas de uma vez e, depois, sem a página anterior. B-173 sem autorização.
 
 ## BR — Identidade e marca
 

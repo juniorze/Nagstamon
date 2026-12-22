@@ -311,13 +311,13 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
 - **Contexto:** o dono aprovou as funções do DashManage, mas não o visual, e pediu uma interface operacional para plantões de 8 a 12 horas ([especificação](DASHMANAGE-UI.md)). A D47 escolheu HTML, CSS e JavaScript simples, sem dependência.
 - **Decisão:** React, TypeScript, Vite e Tailwind, com componentes próprios no modelo do shadcn/ui sobre o Radix, compilados em arquivos locais e servidos pelo servidor atual. Os arquivos gerados ficam no repositório.
 - **Visual escolhido:** moldura calma com vidro seletivo (proposta C) e tabela densa e sólida (proposta B).
-- **Escolhas de implementação** (revisáveis pelo dono): nada com licença Apache 2.0, que não combina com a GPL v2; por isso o `class-variance-authority` ficou fora, e o ECharts precisa de decisão antes do uso. Lista suspensa e rolagem são as do navegador, porque as do Radix violam a política de conteúdo. O bloqueio de rolagem dos diálogos foi reescrito para respeitá-la.
+- **Escolhas de implementação** (revisáveis pelo dono): nada com licença Apache 2.0, que não combina com a GPL v2; por isso o `class-variance-authority` ficou fora, e o ECharts não foi preciso. Lista suspensa e rolagem são as do navegador, porque as do Radix violam a política de conteúdo. O bloqueio de rolagem dos diálogos foi reescrito para respeitá-la.
 - **Alternativas:** evoluir a página atual sem framework; Svelte ou Vue, com menos componentes prontos; Electron ou Tauri, que só trocam a moldura.
 - **Benefícios:** componentes e temas reaproveitados; tabelas grandes, gráficos e mapas interativos sem escrever tudo do zero.
 - **Impactos:** Node.js para desenvolver e no CI; dependências do npm para atualizar e auditar; arquivos gerados guardados no repositório, para quem roda pelo código-fonte sem Node.js.
 - **Riscos:** cadeia de suprimentos maior; biblioteca que não respeita a política de conteúdo; duas páginas para manter durante a migração.
 - **Migração:** piloto só com Alertas, ao lado da página atual; as demais depois da homologação, uma por vez.
-- **Volta atrás:** a página atual fica até a aprovação; os pacotes 11B e 11C não mudam o que ela usa.
+- **Volta atrás:** a página anterior foi retirada em 2026-12-22, por decisão do dono. Para voltar, o commit `0c90e9fc` é o último que a contém; o servidor aceita as mesmas consultas.
 
 ## D47 — Central web DashManage (2026-12-21)
 - **Contexto:** o menu tem muitas entradas, cada uma com a sua janela. O dono pediu uma página única. Isto muda a parte da D36 que mantinha a interface só em Qt.

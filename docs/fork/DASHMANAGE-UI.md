@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D em andamento: a parte automática está feita, falta o uso real. Do 11E, o B-172 levou as 20 páginas ao visual novo a pedido do dono; o B-173 segue proposto, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D em andamento: a parte automática está feita, falta o uso real. Do 11E, o B-172 levou as 20 páginas ao visual novo e o dono decidiu ficar só com ele; o B-173 segue proposto, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 
@@ -140,7 +140,7 @@ Passaram: contraste, foco visível em todos os controles, caminho completo só p
 | Estado do sistema | Conexão, idade da lista e monitores desatualizados sempre à vista |
 | Linguagem do plantão | Estados e etapas com os nomes do monitor e do Nagstamon |
 | Controle e liberdade | Pausar, limpar filtros, Esc fecha sem enviar, voltar ao padrão |
-| Consistência | Mesmas ações, textos e recusas da página anterior; um teste confere |
+| Consistência | Mesmas ações, textos e recusas da página anterior, comparadas antes de ela sair |
 | Prevenção de erros | Confirmação com os alvos, lista parada durante o uso, envio único |
 | Reconhecer em vez de lembrar | Detalhe ao lado da lista, filtros visíveis, dica com o texto completo |
 | Eficiência | Ctrl+K, teclado, seleção de vários. Do início ao diálogo de ACK: 5 teclas e o texto da busca |
@@ -153,25 +153,25 @@ Avaliação de quem implementou, sem teste com operadores.
 ### Roteiro do dono
 Escolha *Open DashManage* e anote o que atrapalhar. As ações valem no monitor real.
 1. **Um plantão inteiro** com a página aberta. No fim, veja se ainda diz *Live* e se o total bate com o da janela do Nagstamon.
-2. **Achar e tratar** cinco alertas do começo ao fim. Ficou mais rápido ou mais lento que na página anterior?
+2. **Achar e tratar** cinco alertas do começo ao fim. O que atrasou?
 3. **Suspender o computador** por alguns minutos com a página aberta. Ao voltar, ela deve dizer *Live* sozinha.
 4. **Firefox**, se alguém da equipe usa: abrir, buscar, selecionar, abrir uma ação e cancelar.
 5. **Leitor de tela**, se alguém da equipe usa: percorrer a lista e ouvir o detalhe.
 6. **Ampliar a 150% e 200%** no seu monitor.
 
-**Decisão ao fim:** aprovar, o que permite retirar a página anterior, pedir ajustes ou voltar a ela.
+**Decisão do dono em 2026-12-22:** ficar só com o visual novo. O roteiro continua útil para achar o que ajustar.
 
 ### Não testado
 Firefox, leitor de tela, monitor real, suspensão, 8 a 12 horas e tempo de operadores para achar um incidente.
 
 ## Expansão (B-172, 2026-12-22)
-O dono pediu a migração de todos os menus e itens de uma vez, antes de aprovar o 11D. *Open DashManage* agora abre o visual novo; a página anterior continua em **Former look**.
+O dono pediu a migração de todos os menus e itens de uma vez, antes de aprovar o 11D. *Open DashManage* agora abre o visual novo. No mesmo dia, o dono mandou retirar a página anterior; a última versão com ela é o commit `0c90e9fc`. O endereço da página voltou a ser a raiz, sem `/next/`.
 
 - **Conteúdo:** as 20 páginas do menu. O servidor é o mesmo, então recusas, confirmações, senhas nunca mostradas e registro das ações não mudaram.
 - **Novo na tela:** busca em todas as opções de *Settings*, com marca nas abas que têm algo por salvar; o que foi escolhido em *History*, *Reports* e *Settings* fica ao trocar de página.
 - **Conferido num Chromium de teste, com dados fictícios:** as 13 páginas de listas têm as mesmas linhas, avisos e botões da anterior; 376 entradas de *Settings* e 12 formulários comparados com o que o Nagstamon informa; criar, editar, excluir, cancelar, salvar, desfazer, padrões, histórico, exportação, passagem de turno, turno e incidentes; sessão perdida e aberta de novo pelo menu; larguras de 320 a 1920 px; contraste mínimo de 5,7:1 nos dois temas; nenhum controle sem nome.
 - **Falhas antigas corrigidas:** abrir um alerta em *History* esperava para sempre desde o B-170, porque o fluxo usava o mesmo endereço (agora `/api/stream`); em *Custom actions*, fechar ou manter a janela depois da ação chegava errado e não podia ser salvo.
-- **Não feito:** a retirada da página anterior. **Não testado:** envio real a monitor, Telegram, e-mail e chamados, e os casos da homologação acima.
+- **Não testado:** envio real a monitor, Telegram, e-mail e chamados, e os casos da homologação acima.
 
 ### Desenhos, gráfico e temas (segunda parte)
 Feitos em código próprio, com SVG e HTML. **O ECharts não foi preciso**, então a dúvida sobre a licença deixou de existir; nenhuma biblioteca entrou e a política de conteúdo é a mesma.
@@ -188,7 +188,6 @@ Feitos em código próprio, com SVG e HTML. **O ECharts não foi preciso**, ent�
 ## O que falta decidir
 | Decisão | Quando |
 |---|---|
-| Aprovar o visual novo ou voltar à página anterior | depois do roteiro do 11D |
 | Levar a mesma visão à janela (B-173) | depois da homologação |
 
 ## Pedido original do dono

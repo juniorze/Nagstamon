@@ -57,7 +57,7 @@ jobs:
       - run: npm run check
       - run: npm run build
       # the files in the repository have to be the ones which the source gives
-      - run: git add -A ../Nagstamon/resources/web/next
+      - run: git add -A ../Nagstamon/resources/web
       - run: git diff --cached --exit-code --stat
 
   audit:

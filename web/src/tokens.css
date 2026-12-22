@@ -1,5 +1,5 @@
 /*
- * The only place with colors. tests/test_web_next.py checks the contrast of every text on every surface, so keep one
+ * The only place with colors. tests/test_web_page.py checks the contrast of every text on every surface, so keep one
  * color per line, as #rrggbb or #rrggbbaa.
  */
 [data-theme='dark'] {
