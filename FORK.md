@@ -53,7 +53,7 @@ Para toda implementação futura:
 | Uso do aplicativo | `docs/fork-user-guide.md` |
 
 ## Padrões
-- Código, comentários e nomes seguem o inglês do projeto. O `README.md` e o [guia público](docs/fork-user-guide.md) também seguem em inglês. `FORK.md`, `CLAUDE.md` e `docs/fork/` são documentos internos em pt-BR.
+- Código, comentários e nomes seguem o inglês do projeto. O `README.md`, o `llms.txt`, `docs/use-cases/` e o [guia público](docs/fork-user-guide.md) também seguem em inglês; o `README.pt-BR.md` acompanha o `README.md`. `FORK.md`, `CLAUDE.md` e `docs/fork/` são documentos internos em pt-BR.
 - Commits: assunto curto no imperativo e corpo explicando o porquê.
 - Mudança de comportamento leva teste em `tests/`.
 - O `.gitignore` do fork deixa os arquivos novos de `Nagstamon/` visíveis ao Git no Windows. O histórico de ocorrências e os demais arquivos de execução ficam no perfil local.

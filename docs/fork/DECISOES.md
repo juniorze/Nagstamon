@@ -306,6 +306,11 @@ Formato: contexto, decisão, consequência. Novas decisões no fim.
   - **Falha segura:** arquivo quebrado ou condição sem dado não oculta nada.
 - **Consequência:** `triage.py`, janela *Triage rules...*; o efeito de chamado passa a valer com o 6G.
 
+## D50 — Marca como produto da Viva Impulso (2026-12-22)
+- **Contexto:** o plano da marca previa verificar e talvez registrar um domínio próprio.
+- **Decisão do dono:** o produto será da empresa dele, a Viva Impulso, no endereço `[marca].vivaimpulso.com.br`. Não haverá domínio próprio da marca.
+- **Consequência:** o parecer do B-014 passa a tratar da empresa como possível titular e do uso comercial. A licença continua GPL v2, e o crédito ao Nagstamon é mantido. A adoção do nome segue bloqueada até o parecer.
+
 ## D49 — `ruff` para achar defeitos (2026-12-22)
 - **Contexto:** o B-003 previa lint, e o `ruff` esperava a decisão do dono por ser dependência nova.
 - **Decisão:** adotado, só como ferramenta de desenvolvimento e do CI; não vai no aplicativo. Licença MIT, versão fixa.

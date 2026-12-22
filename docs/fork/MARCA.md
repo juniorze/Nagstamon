@@ -18,6 +18,8 @@ Referências indicadas pelo dono, **ainda não conferidas**; verificar a bibliog
 - <https://pubmed.ncbi.nlm.nih.gov/11703871/>
 - <https://www.nature.com/articles/srep44436>
 
+**Empresa e endereço** (decisão [D50](DECISOES.md)): será um produto da Viva Impulso, em um subdomínio dela: `[marca].vivaimpulso.com.br`. Não haverá domínio próprio da marca. O endereço só entra no ar depois da liberação.
+
 ## Mensagens
 | | Inglês | Português |
 |---|---|---|
@@ -33,7 +35,7 @@ Referências indicadas pelo dono, **ainda não conferidas**; verificar a bibliog
 ## Condições para liberar (fase BR)
 1. Pesquisa de anterioridade nas classes e países relevantes. A pesquisa preliminar foi **inconclusiva**: há uso empresarial de nome semelhante em área próxima.
 2. Validação por especialista em propriedade intelectual.
-3. Verificação de domínios e de namespaces (GitHub, PyPI, winget e outros).
+3. Verificação de namespaces (GitHub, PyPI, winget e outros). Domínio próprio deixou de ser necessário (D50).
 4. Plano de migração de nomes técnicos que preserve a pasta de configuração e as chaves existentes.
 5. Aprovação expressa do dono.
 
@@ -51,10 +53,11 @@ O que pedir ao especialista:
 1. Busca de anterioridade no Brasil (INPI) e nos países em que o projeto for divulgado, nas classes 9 (software) e 42 (serviços de tecnologia).
 2. Busca por semelhança de som, escrita e significado, não só do nome exato: grafias com um ou dois "e", com "i" no lugar de "ee", e o radical de *meerkat*.
 3. Avaliação do uso empresarial semelhante achado na pesquisa preliminar: risco de confusão e de oposição.
-4. Se um projeto de código aberto, sem venda, muda a análise, e quem deve ser o titular.
-5. Se citar "a partir do Nagstamon" é adequado, e como.
+4. O nome será de um produto da empresa Viva Impulso: se ela deve ser a titular do pedido, em quais classes, e o que muda se houver venda de suporte, serviço ou versão paga.
+5. O que a GPL v2 exige de um produto da empresa: quem recebe o programa recebe também o código e pode redistribuí-lo; os direitos dos autores do Nagstamon continuam deles.
+6. Se citar "a partir do Nagstamon" é adequado, e como.
 
-**Saída esperada:** parecer escrito, com data, e a decisão do dono em [DECISOES.md](DECISOES.md). Registrar ou comprar domínio, conta ou marca é ato do dono.
+**Saída esperada:** parecer escrito, com data, e a decisão do dono em [DECISOES.md](DECISOES.md). Registrar conta ou marca é ato do dono. O subdomínio não substitui a pesquisa: usar o nome em um produto pode conflitar com marca de terceiros em qualquer endereço.
 
 ## Diretrizes visuais e verbais (B-128, proposta)
 Nada disto está em uso. Sem logotipo nem tema nesta etapa.
@@ -105,7 +108,7 @@ Nada disto está em uso. Sem logotipo nem tema nesta etapa.
 **Volta atrás:** reverter o commit do passo. Como pasta, senhas e marca dos chamados não mudam, nenhum dado precisa ser convertido.
 
 ## Plano do repositório e da comunicação (B-130, só plano)
-1. **Antes:** parecer favorável, decisão do dono, contas e domínio em nome dele, e a versão com o nome novo testada.
+1. **Antes:** parecer favorável, decisão do dono, contas e marca em nome de quem o parecer indicar, o subdomínio `[marca].vivaimpulso.com.br` pronto, e a versão com o nome novo testada.
 2. **Repositório:** renomear pelo GitHub, que redireciona os endereços antigos. Não criar outro repositório com o nome antigo, porque isso desfaz o redirecionamento. Conferir `AppInfo.FORK_REPOSITORY`, os links dos documentos, o CI e o `origin` de cada cópia local. O `upstream` não muda.
 3. **README:** primeira linha com o nome novo e "evolução independente a partir do Nagstamon, de Henri Wahl e colaboradores", sem sugerir endosso.
 4. **Notas da versão:** o que mudou de nome, o que não mudou (pasta, senhas e integrações) e como voltar.

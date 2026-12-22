@@ -4,6 +4,7 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2026-12-22
 
+- **Apresentação pública do repositório, a pedido do dono:** README com título descritivo, problemas e soluções, comparação com o original e perguntas frequentes; `README.pt-BR.md`, `llms.txt` e três casos de uso em `docs/use-cases/`. O nome em uso não mudou. O código do original foi consultado no commit `c4580e92` para a comparação.
 - **`ruff` adotado (B-003):** aponta defeitos no código a cada envio, em um trabalho novo do CI. Nenhum defeito foi achado no aplicativo; saíram importações sem uso em arquivos do fork e um teste deixou de reaproveitar o nome de uma importação.
   - **Validação:** suíte completa com 1980 aprovados e 1 pulado (sem os 2 casos de tempo da bateria).
 - **Marca (B-014, B-128 a B-130), só documentos:** roteiro para o especialista, diretrizes visuais e verbais, inventário e plano de migração e plano de comunicação em [MARCA.md](MARCA.md). Nada foi renomeado, registrado nem publicado com o nome novo; a adoção segue bloqueada até o parecer.

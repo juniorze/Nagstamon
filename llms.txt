@@ -1,0 +1,48 @@
+# Nagstamon Fork (juniorze/Nagstamon)
+
+> Free desktop status monitor for Windows 11 which brings the alerts of Nagios and Zabbix into one window, with shift reports, priorities P1 to P5, approved runbooks and a local Model Context Protocol (MCP) server for AI assistants. Unofficial fork of HenriWahl/Nagstamon, written in Python with PyQt6, GPL v2.
+
+Facts:
+- Repository: https://github.com/juniorze/Nagstamon, default branch `feature/nagios-zabbix-automation`
+- Original project: https://github.com/HenriWahl/Nagstamon by Henri Wahl and contributors, who do not endorse this fork
+- Monitors: Nagios, Zabbix (two connectors), Dynatrace (experimental), Nagios XI (experimental, read only). Icinga, Checkmk, Centreon, Prometheus and others of the original are not part of this fork
+- Platform: Windows 11, Python 3.14. No installer yet, it runs from source
+- Ticket systems: Jira, GLPI, ServiceNow; experimental: Zendesk, Freshdesk, Freshservice, HubSpot, Zoho Desk, Movidesk, OTRS
+- Messages: Telegram, Microsoft Teams, Slack, e-mail, webhook; all optional and off by default
+- MCP tools: `get_status`, `list_problems` (read), `acknowledge`, `schedule_downtime`, `recheck` (change the real monitor)
+- History, reports, responsible people and stages stay on one computer and are not shared by a team
+
+Install, in PowerShell:
+
+```powershell
+git clone https://github.com/juniorze/Nagstamon.git
+cd Nagstamon
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\build\requirements\windows.txt -c .\build\requirements\windows-lock.txt
+.\.venv\Scripts\python.exe .\nagstamon.py
+```
+
+MCP server: `python nagstamon_mcp.py [--config-dir PATH]`, transport `stdio`. Nagstamon has to be running with **Settings → Integrations → Enable local API for AI agents**. No password of a monitor is given to the client.
+
+Structure of the source:
+- `nagstamon.py`: desktop application; `nagstamon_headless.py`: without a window; `nagstamon_demo.py`: made-up monitors; `nagstamon_mcp.py`: MCP server
+- `Nagstamon/servers/`: connectors, all based on `GenericServer` in `Generic.py`
+- `Nagstamon/qui/`: windows and dialogs in PyQt6; importing it starts the interface
+- `Nagstamon/agent_api.py`: local HTTP API; `Nagstamon/web_panel.py`: server of the web page DashManage
+- `web/`: source of DashManage in React and TypeScript, built into `Nagstamon/resources/web/`
+- `tests/`: pytest suite
+
+## Docs
+- [README](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/README.md): overview, comparison with the original, FAQ
+- [User guide](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/docs/fork-user-guide.md): every feature and setting
+- [README em português](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/README.pt-BR.md): resumo e perguntas frequentes
+- [OpenAPI contract](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/docs/openapi.json): local API
+
+## Use cases
+- [MCP with Claude Desktop and other clients](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/docs/use-cases/mcp-claude-desktop.md)
+- [Automatic Nagios downtime at night or for a change (GMUD)](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/docs/use-cases/nagios-auto-downtime-gmud.md)
+- [Shift handover report](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/docs/use-cases/shift-handover-report.md)
+
+## Optional
+- [Rules for contributors and agents](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/AGENTS.md)
+- [Security policy](https://github.com/juniorze/Nagstamon/blob/feature/nagios-zabbix-automation/SECURITY.md)

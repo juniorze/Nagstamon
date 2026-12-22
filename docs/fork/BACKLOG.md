@@ -2589,7 +2589,7 @@ Fase BR-A · P2 · L · BLOQUEADO
 - **Risco de regressão:** nenhum, pois não altera o aplicativo.
 - **Aceite:** parecer especializado registrado, domínios e namespaces verificados, e decisão do dono em [DECISOES.md](DECISOES.md).
 - **Testes futuros:** não se aplica.
-- **Evidência:** decisão [D12](DECISOES.md). Em 2026-12-22, a pedido do dono: verificação técnica de domínios e namespaces e [roteiro para o especialista](MARCA.md#roteiro-da-liberação-b-014). Faltam a pesquisa em bases oficiais, o parecer e a decisão.
+- **Evidência:** decisão [D12](DECISOES.md). Em 2026-12-22, a pedido do dono: verificação técnica de domínios e namespaces e [roteiro para o especialista](MARCA.md#roteiro-da-liberação-b-014). O endereço será um subdomínio da Viva Impulso ([D50](DECISOES.md)). Faltam a pesquisa em bases oficiais, o parecer e a decisão.
 - **Complemento do catálogo:** este item cobre só a liberação: INPI, USPTO, EUIPO, WIPO e TMview, classes 9 e 42, variantes, domínios por RDAP e namespaces, com avaliação especializada. Sem registro ou compra nesta etapa. A migração técnica passou para B-129, e a comunicação, para B-130.
 - **Origem:** BR02
 
