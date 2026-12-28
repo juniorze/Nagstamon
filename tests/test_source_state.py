@@ -401,3 +401,23 @@ def test_gui_is_only_green_if_every_monitor_was_asked(tmp_path):
     result = subprocess.run([sys.executable, '-c', GUI_SCRIPT, str(tmp_path)], cwd=root, env=environment,
                             capture_output=True, text=True, timeout=60)
     assert 'PASSED' in result.stdout, f'exit code {result.returncode}: {result.stdout}{result.stderr}'
+
+
+@pytest.mark.parametrize('server_type', TYPES)
+def test_nothing_after_the_collection_fails_unnoticed(engine, monkeypatch, server_type):
+    """
+    what follows a valid collection only logs its errors, so nobody sees that it does not work
+    """
+    from Nagstamon.auto_tickets import AutoTickets
+    errors, seen = [], []
+    observe = AutoTickets.observe
+    monkeypatch.setattr(AutoTickets, 'observe', lambda self, monitor, hosts, conf, healthy:
+                        seen.append((monitor, sorted(hosts), healthy)) or observe(self, monitor, hosts, conf, healthy))
+    server = make_server(server_type=server_type)
+    monkeypatch.setattr(server, 'error', lambda error: errors.append(error) or ('ERROR', repr(error[1])))
+    poll(server)
+    assert errors == []
+    poll(server, FAILURES['timeout'])
+    poll(server, hosts=())
+    assert errors == []
+    assert seen == [('fake', ['db01'], True), ('fake', [], False), ('fake', [], True)]

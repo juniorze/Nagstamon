@@ -1950,7 +1950,7 @@ class GenericServer:
 
         # B-143 and B-144 only with a valid collection, opening runs in a thread of its own
         try:
-            get_auto_tickets(conf.configdir).observe(self.name, self.new_hosts, conf, self.source_state() == 'OK')
+            get_auto_tickets(conf.configdir).observe(self.name, self.new_hosts, conf, self.source_state == 'OK')
         except Exception:
             self.error(sys.exc_info())
 

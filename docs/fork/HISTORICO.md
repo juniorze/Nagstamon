@@ -2,6 +2,11 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2026-12-26
+
+- **Correção: erro a cada coleta nos chamados automáticos (B-143 a B-145):** `TypeError: 'str' object is not callable` em toda coleta válida, desde 2026-12-20 (`345560a6`). O estado da fonte é uma propriedade e era chamado como função. O erro só ia para o log: alertas, contadores e notificações não foram afetados, mas a abertura automática, a simulação, a proposta de resolução e a volta do alerta à fila nunca funcionaram com um monitor.
+  - **Validação:** teste novo que coleta com os quatro conectores principais e exige que nenhuma etapa registre erro (`tests/test_source_state.py`); suíte completa em partes com 2012 aprovados e 1 pulado (sem os 2 casos de tempo da bateria). Um teste de tempo do histórico passou do limite com a máquina cheia (0,66 s para 0,5 s) e passou nas cinco repetições isoladas. Falta ver com um monitor real.
+
 ## 2026-12-22
 
 - **Aviso na janela quando o monitor não aceita uma ação (complemento do B-002), pedido do dono:** ACK, downtime, recheck ou resultado enviado que for recusado, não sair ou ficar sem confirmação aparece em uma faixa até ser fechada, com o motivo. O critério é o mesmo da API, do Telegram e da página. O histórico passa a dizer *failed* para o que foi recusado; antes dizia *sent*.
