@@ -1,6 +1,6 @@
 # Visual novo do DashManage — especificação
 
-> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D em andamento: a parte automática está feita, falta o uso real. Do 11E, o B-172 levou as 20 páginas ao visual novo e o dono decidiu ficar só com ele; o B-173 segue proposto, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
+> **Estado:** 11A, 11B e 11C feitos em 2026-12-22, autorizados pelo dono; 11D em andamento: a parte automática está feita, falta o roteiro do dono. Em 2027-01-01 ele relatou cerca de uma semana de uso da versão, por ele e pelo time, sem falhas apontadas. Do 11E, o B-172 levou as 20 páginas ao visual novo e o dono decidiu ficar só com ele; o B-173 segue proposto, sem autorização. Itens B-167 a B-173, pacotes em [PACOTES.md](PACOTES.md) e D48, aceita, em [DECISOES.md](DECISOES.md).
 >
 > As instruções do pedido, no fim deste arquivo, só valem para um pacote autorizado pelo dono. Onde elas divergem do projeto, vale a tabela de divergências abaixo e as regras do [FORK.md](../../FORK.md).
 

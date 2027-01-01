@@ -70,6 +70,8 @@ Cada fase é dividida em pacotes, a menor unidade que pode ser autorizada. Pacot
 ### Pendências
 Registradas em 2026-12-15. Nenhuma é executada sem o dono.
 
+Em 2027-01-01 o dono relatou cerca de uma semana de uso, por ele e pelo time, sem falhas apontadas. Os testes abaixo ficam até ele dizer quais foram cobertos por esse uso.
+
 | Pendência | Item | Depende de |
 |---|---|---|
 | Testar o Telegram com bot e perfil de teste | B-013 | dono executar o roteiro |
@@ -169,7 +171,7 @@ Em 2026-12-21, o B-044 do 4B recebeu uma otimização para mensagens longas nos 
 
 Primeiro a função e o contrato, depois a menor tela necessária, reaproveitando o que existe. Sem páginas vazias para módulos futuros e sem framework web (B-046), exceto no DashManage (D48). A central web DashManage (B-166) cobre todas as opções do menu; programas, arquivos e a importação de mapas ainda abrem a janela.
 
-**Visual novo (fase 11; 11A, 11B e 11C feitos em 2026-12-22, 11D à espera do uso real, 11E com todas as páginas migradas, a anterior retirada e a janela sem autorização):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Com a [D48](DECISOES.md#d48--framework-web-no-dashmanage-2026-12-22) aceita, a regra "sem framework web" deixou de valer para o DashManage.
+**Visual novo (fase 11; 11A, 11B e 11C feitos em 2026-12-22, 11D à espera do roteiro do dono, 11E com todas as páginas migradas, a anterior retirada e a janela sem autorização):** interface operacional calma para plantões longos, a partir do [pedido do dono](DASHMANAGE-UI.md). Ordem: diagnóstico e escolha (11A), base (11B), piloto só com Alertas (11C), homologação (11D) e, depois da aprovação, as demais páginas e a janela (11E). Com a [D48](DECISOES.md#d48--framework-web-no-dashmanage-2026-12-22) aceita, a regra "sem framework web" deixou de valer para o DashManage.
 
 ### Prioridades
 **P0** bloqueio de segurança ou confiabilidade · **P1** alto valor ou pré-requisito · **P2** expansão · **P3** opcional ou futuro.

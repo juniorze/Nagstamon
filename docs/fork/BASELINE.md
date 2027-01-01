@@ -53,6 +53,9 @@ Resultado do B-006 em 2026-12-15, com as correções B-134 a B-138. No commit `3
 - **Monitor fora do ar ao abrir:** Nagios e os dois conectores Zabbix mostram erro, e o aplicativo continua aberto.
 - **Não testados:** Nagios XI, Dynatrace, Zabbix anterior ao 7.0 e a janela clicada à mão; as ações foram chamadas pelos mesmos métodos que ela usa.
 
+## Uso real
+- **2027-01-01, relato do dono:** ele e o time usam a versão atual há cerca de uma semana, sem falhas apontadas. Não há lista das funções usadas, então o relato não substitui os testes manuais pendentes no [roadmap](ROADMAP.md#pendências).
+
 ## Não executado
 - Build, instalador e smoke do executável.
 - Revisão visual, som e temas na tela.

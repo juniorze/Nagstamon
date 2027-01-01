@@ -2572,7 +2572,7 @@ Fase 11D · P2 · M · PARCIAL
 - **Risco de regressão:** baixo.
 - **Aceite:** critérios do B-167 atendidos; WCAG 2.2 AA conferida; 60 minutos de operação sem crescimento de memória; teste de 8 a 12 horas feito ou registrado como não feito; dono aprova ou volta à página atual.
 - **Testes futuros:** o próprio item; ferramenta de teste no navegador a decidir, por ser dependência nova.
-- **Evidência:** relatório em [DASHMANAGE-UI.md](DASHMANAGE-UI.md): comparação com a página anterior, metas, acessibilidade, quatro falhas corrigidas e roteiro do dono. Faltam plantão real, Firefox, leitor de tela, suspensão e 8 a 12 horas (não feito). O dono aprovou ficar só com o visual novo em 2026-12-22, antes dessas conferências.
+- **Evidência:** relatório em [DASHMANAGE-UI.md](DASHMANAGE-UI.md): comparação com a página anterior, metas, acessibilidade, quatro falhas corrigidas e roteiro do dono. Faltam plantão real, Firefox, leitor de tela, suspensão e 8 a 12 horas (não feito). O dono aprovou ficar só com o visual novo em 2026-12-22, antes dessas conferências. Em 2027-01-01 relatou cerca de uma semana de uso da versão, por ele e pelo time, sem falhas apontadas; o roteiro ainda não foi respondido.
 - **Origem:** pedido do dono em 2026-12-21, fase 4; seções 21, 24 e 25 da [especificação](DASHMANAGE-UI.md)
 
 ## Fase 11E — Expansão e janela
