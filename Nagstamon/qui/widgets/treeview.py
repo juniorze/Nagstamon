@@ -273,7 +273,7 @@ class StatusAwareDelegate(QStyledItemDelegate):
         base = super().sizeHint(option, index)
         self._measuring = False
         if noc_theme.enabled():
-            base = noc_painter.size_hint(base, index, self._view.first_column)
+            base = noc_painter.size_hint(base, index, self._view.first_column, option.font)
         if index.column() == self._view.first_column:
             base.setWidth(base.width() + noc_painter.PIN_WIDTH * self._view.model().is_pinned(index.row()) +
                           noc_painter.UPDATED_WIDTH * self._view.model().is_updated(index.row()))

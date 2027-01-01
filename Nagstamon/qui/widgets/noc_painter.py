@@ -26,10 +26,10 @@ as the classic one.
 
 try:
     from PyQt6.QtCore import QPointF, QRectF, QSize
-    from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
+    from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
 except ImportError:
     from PyQt5.QtCore import QPointF, QRectF, QSize
-    from PyQt5.QtGui import QColor, QFont, QPainter, QPen, QPolygonF
+    from PyQt5.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
 
 from Nagstamon.alert_text import message_lines, wrap
 from Nagstamon.config import conf
@@ -43,6 +43,7 @@ try:
     _NO_PEN = Qt.PenStyle.NoPen
     _ANTIALIAS = QPainter.RenderHint.Antialiasing
     _WEIGHT_STRONG = QFont.Weight.DemiBold
+    _WEIGHT_BOLD = QFont.Weight.Bold
 except ImportError:
     from PyQt5.QtCore import Qt
     _ALIGN_LEFT = Qt.AlignLeft | Qt.AlignVCenter
@@ -51,6 +52,7 @@ except ImportError:
     _NO_PEN = Qt.NoPen
     _ANTIALIAS = QPainter.Antialiasing
     _WEIGHT_STRONG = QFont.DemiBold
+    _WEIGHT_BOLD = QFont.Bold
 
 # model columns, see HEADERS in Nagstamon/qui/constants.py
 COLUMN_HOST = 0
@@ -87,7 +89,16 @@ def has_blinking_rows(model):
     return False
 
 
-def draw_shape(painter, shape, x, y, size, color):
+def pill_width(font, state):
+    """
+    DOWN gets the pill of CRITICAL, its short name would make the worse state the smaller one
+    """
+    font = QFont(font)
+    font.setWeight(_WEIGHT_STRONG)
+    return QFontMetrics(font).horizontalAdvance('CRITICAL' if state == 'DOWN' else state) + 2 * PILL_PADDING
+
+
+def draw_shape(painter, shape, x, y, size, color, mark=theme.WINDOW):
     painter.save()
     painter.setRenderHint(_ANTIALIAS, True)
     painter.setBrush(QColor(color))
@@ -104,7 +115,7 @@ def draw_shape(painter, shape, x, y, size, color):
         painter.drawPolygon(QPolygonF([QPointF(x + s / 2, y), QPointF(x + s, y + s), QPointF(x, y + s)]))
     elif shape == 'square_x':
         painter.drawRoundedRect(QRectF(x, y, s, s), 2, 2)
-        pen = QPen(QColor(theme.WINDOW))
+        pen = QPen(QColor(mark))
         pen.setWidthF(1.6)
         painter.setPen(pen)
         painter.drawLine(QPointF(x + 2.5, y + 2.5), QPointF(x + s - 2.5, y + s - 2.5))
@@ -200,19 +211,24 @@ def paint(painter, option, index, hovered, selected, blink_on, first_column=COLU
         if shape:
             icon_x = rect.left() + theme.BAND_WIDTH + 4
             icon_y = rect.top() + (rect.height() - theme.ICON_SIZE) / 2
-            draw_shape(painter, shape, icon_x, icon_y, theme.ICON_SIZE,
-                       theme.CRITICAL_ICON if critical else theme.accent(state))
+            if state == 'DOWN':
+                draw_shape(painter, shape, icon_x, icon_y, theme.ICON_SIZE, theme.table_pill(state), theme.DOWN_WHITE)
+            else:
+                draw_shape(painter, shape, icon_x, icon_y, theme.ICON_SIZE,
+                           theme.CRITICAL_ICON if critical else theme.accent(state))
         left = rect.left() + theme.FIRST_COLUMN_INDENT
 
     if column == COLUMN_STATUS and critical and text:
-        metrics = painter.fontMetrics()
-        width = metrics.horizontalAdvance(text) + 2 * PILL_PADDING
+        width = pill_width(font, text)
         pill = QRectF(left, rect.top() + (rect.height() - PILL_HEIGHT) / 2, width, PILL_HEIGHT)
         painter.setRenderHint(_ANTIALIAS, True)
         painter.setPen(_NO_PEN)
-        painter.setBrush(QColor(theme.critical_pill(state)))
+        painter.setBrush(QColor(theme.table_pill(state)))
         painter.drawRoundedRect(pill, PILL_HEIGHT / 2, PILL_HEIGHT / 2)
         painter.setPen(QColor(theme.CRITICAL_PILL_TEXT))
+        if state == 'DOWN':
+            font.setWeight(_WEIGHT_BOLD)
+            painter.setFont(font)
         painter.drawText(pill, _ALIGN_CENTER, text)
         painter.restore()
         return True
@@ -245,7 +261,7 @@ def paint(painter, option, index, hovered, selected, blink_on, first_column=COLU
     return True
 
 
-def size_hint(base, index, first_column=COLUMN_HOST):
+def size_hint(base, index, first_column=COLUMN_HOST, font=None):
     """
     extra width for band, icon and pill - height stays as computed by the style
     """
@@ -255,4 +271,7 @@ def size_hint(base, index, first_column=COLUMN_HOST):
         extra = theme.FIRST_COLUMN_INDENT - TEXT_PADDING
     if column == COLUMN_STATUS:
         extra += 2 * PILL_PADDING + 4
-    return QSize(base.width() + extra, base.height())
+    width = base.width() + extra
+    if column == COLUMN_STATUS and font is not None and index.data() == 'DOWN':
+        width = max(width, pill_width(font, 'DOWN') + 2 * TEXT_PADDING)
+    return QSize(width, base.height())

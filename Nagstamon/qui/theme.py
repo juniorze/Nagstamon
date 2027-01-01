@@ -57,6 +57,9 @@ CRITICAL_BAND = '#FF4D4F'
 CRITICAL_PILL = '#D32F2F'
 CRITICAL_PILL_TEXT = '#FFFFFF'
 CRITICAL_ICON = '#FF6B6D'
+# a host which is down must not look like one more critical service
+DOWN_BLACK = '#000000'
+DOWN_WHITE = '#FFFFFF'
 
 # accent per state for the muted rows and the status bar
 ACCENT = {'DISASTER': CRITICAL_BAND,
@@ -183,6 +186,13 @@ def accent(state):
 
 def critical_pill(state):
     return customized(state) or CRITICAL_PILL
+
+
+def table_pill(state):
+    """
+    color of the pill in the table, the status bar keeps the red one
+    """
+    return customized(state) or (DOWN_BLACK if state == 'DOWN' else CRITICAL_PILL)
 
 
 def statusbar_style(state, inverted=False):

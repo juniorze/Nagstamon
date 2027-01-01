@@ -2,6 +2,16 @@
 
 Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indicação.
 
+## 2027-01-01
+
+- **Uso real, relatado pelo dono:** ele e o time usam esta versão há cerca de uma semana, sem falhas apontadas até agora. O relato não diz quais funções foram usadas; por isso os testes manuais do [roadmap](ROADMAP.md#pendências) continuam abertos.
+  - **Validação:** suíte completa em 4 partes paralelas, com perfil descartável: 2016 aprovados, 1 pulado e nenhuma falha.
+
+## 2026-12-27
+
+- **DOWN em preto na tabela da janela, pedido do dono:** ícone preto com X branco e balão preto com DOWN branco em negrito, na largura do balão de CRITICAL. UNREACHABLE e CRITICAL continuam em vermelho, e uma cor escolhida em *Settings* ainda vale.
+  - **Validação:** `tests/test_down_state.py` e imagem da janela com dados fictícios; suíte completa em partes com 2012 aprovados, 1 pulado e 2 falhas fora do que mudou, que passaram isoladas: disputa pelo mesmo arquivo `.pyc` entre partes paralelas e um teste de encerramento sensível à carga (sem os 2 casos de tempo da bateria).
+
 ## 2026-12-26
 
 - **Correção: erro a cada coleta nos chamados automáticos (B-143 a B-145):** `TypeError: 'str' object is not callable` em toda coleta válida, desde 2026-12-20 (`345560a6`). O estado da fonte é uma propriedade e era chamado como função. O erro só ia para o log: alertas, contadores e notificações não foram afetados, mas a abertura automática, a simulação, a proposta de resolução e a volta do alerta à fila nunca funcionaram com um monitor.
