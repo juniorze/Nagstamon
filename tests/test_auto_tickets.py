@@ -246,6 +246,23 @@ def test_alert_of_an_incident_with_a_ticket_joins_it(auto, monkeypatch):
     assert decisions[0]['action'] == 'join'
 
 
+def test_simulated_join_is_done_once_it_is_real(auto, monkeypatch):
+    machine, conf, clock, opened, links = auto
+    conf.auto_tickets_simulate = True
+    links.add(('m', 'db1', 'Disk'), TicketRef('glpi', 'lab', '7'), 'https://lab/7', 'automatic')
+    monkeypatch.setattr('Nagstamon.auto_tickets.incident_members',
+                        lambda conf, alert: [('m', 'db1', 'Disk'), ('m', 'db2', 'Disk')])
+    step(machine, conf, clock, 0, {})
+    problems = hosts(('db2', 'Disk', 'CRITICAL'))
+    step(machine, conf, clock, 1, problems)
+    assert step(machine, conf, clock, 11, problems)[0]['action'] == 'join'
+    # told once
+    assert step(machine, conf, clock, 1, problems)[0]['action'] == 'skip' and links.get(('m', 'db2', 'Disk')) == []
+    conf.auto_tickets_simulate = False
+    step(machine, conf, clock, 1, problems)
+    assert opened == [] and [link['ticket'] for link in links.get(('m', 'db2', 'Disk'))] == ['glpi:lab:7']
+
+
 def test_facts_are_commented_once(auto, monkeypatch):
     machine, conf, clock, opened, links = auto
     comments = []
@@ -260,3 +277,74 @@ def test_facts_are_commented_once(auto, monkeypatch):
     assert len(comments) == 2
     assert 'clean disk' in comments[0] and 'alert still exists' in comments[0]
     assert 'acknowledged' in comments[1]
+
+
+def problem():
+    return hosts(('db1', 'Disk', 'CRITICAL'))
+
+
+def refuse(*_):
+    raise OSError('down')
+
+
+def test_ticket_which_failed_is_tried_again_later(auto):
+    machine, conf, clock, opened, _ = auto
+    works, tries = machine.create, []
+    answers = [refuse, lambda *_: SimpleNamespace(ok=False, ticket=None, state='failed', error='refused'), works]
+
+    def create(*args):
+        tries.append(clock.now)
+        return answers[len(tries) - 1](*args)
+    machine.create = create
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, problem())
+    step(machine, conf, clock, 11, problem())
+    step(machine, conf, clock, 1, problem())
+    # not with every collection
+    assert len(tries) == 1
+    step(machine, conf, clock, 5, problem())
+    step(machine, conf, clock, 6, problem())
+    assert len(tries) == 2 and opened == []
+    step(machine, conf, clock, 60, problem())
+    assert len(opened) == 1
+    step(machine, conf, clock, 600, problem())
+    assert len(tries) == 3
+
+
+def test_ticket_interrupted_by_the_end_of_nagstamon_is_tried_again(auto, tmp_path):
+    machine, conf, clock, opened, links = auto
+    works, machine.run = machine.create, lambda work: None
+    step(machine, conf, clock, 0, {})
+    step(machine, conf, clock, 1, problem())
+    step(machine, conf, clock, 11, problem())
+    again = AutoTickets(tmp_path, clock=clock, create=works, links=links, run=lambda work: work())
+    step(again, conf, clock, 6, problem())
+    assert len(opened) == 1
+
+
+def test_tries_count_for_the_hourly_limit(auto):
+    machine, conf, clock, opened, _ = auto
+    tries = []
+    machine.create = lambda *args: (tries.append(args), refuse())
+    problems = hosts(*[(f'db{number}', 'Disk', 'CRITICAL') for number in range(4)])
+    step(machine, conf, clock, 0, {})
+    for _ in range(50):
+        step(machine, conf, clock, 1, problems)
+    assert len(tries) == 2
+
+
+def test_real_ticket_is_written(auto, monkeypatch):
+    from Nagstamon import itsm_writes, ticket_links, tickets
+    from tests.itsm_fake import FakeItsm
+    machine, conf, clock, _, _ = auto
+    fake = FakeItsm()
+    monkeypatch.setattr(tickets, 'get_adapter', lambda *_, **__: fake)
+    machine.create = machine.links = None
+    try:
+        step(machine, conf, clock, 0, {})
+        step(machine, conf, clock, 1, problem())
+        step(machine, conf, clock, 11, problem())
+        assert len(fake.tickets) == 1 and 'Host: db1' in str(fake.tickets)
+    finally:
+        itsm_writes.stop_writes()
+        ticket_links._links.clear()

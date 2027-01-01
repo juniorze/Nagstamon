@@ -218,6 +218,10 @@ def event_value(event, variable):
     return str(event.get(variable.lower().replace('-', '_'), '')).replace('\x00', ' ')
 
 
+# how batch files are started
+BATCH = ['cmd.exe', '/d', '/c']
+
+
 def build_command(rule, event):
     """
     build the argument list for subprocess depending on the script type
@@ -239,7 +243,7 @@ def build_command(rule, event):
         return ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
                 '-File', script] + args
     if batch:
-        return ['cmd.exe', '/d', '/c', script] + args
+        return BATCH + [script] + args
     return [script] + args
 
 
@@ -288,6 +292,9 @@ def run_limited(command, timeout, **options):
     run a command with limited time and limited memory for its output
     returns exit code, stdout, stderr and if it took too long
     """
+    if os.name == 'nt' and command[:3] == BATCH:
+        # cmd.exe removes the first and the last quote, which would cut a path with spaces
+        command = f'{" ".join(BATCH[:2])} /s /c "{subprocess.list2cmdline(command[3:])}"'
     process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                creationflags=CREATE_NO_WINDOW, start_new_session=os.name != 'nt', **options)
     outputs = (bytearray(), bytearray())

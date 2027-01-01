@@ -13,6 +13,7 @@ import pytest
 from Nagstamon.automation import (AutomationEngine,
                                   Rule,
                                   build_command,
+                                  run_limited,
                                   build_environment)
 from Nagstamon.objects import GenericHost, GenericService
 
@@ -582,3 +583,15 @@ def test_simulation_tells_about_a_missing_script(setup):
     engine, tmp_path, script, record_file = setup
     line, = simulate(engine, tmp_path, rules_yaml((tmp_path / 'missing.py').as_posix(), 'dry_run: true'))
     assert 'not found' in line['error']
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows script types')
+@pytest.mark.parametrize('argument', ['web1', 'disk is full'])
+def test_batch_script_in_a_folder_with_spaces(tmp_path, argument):
+    folder = tmp_path / 'my scripts'
+    folder.mkdir()
+    script = folder / 'echo.bat'
+    script.write_text('@echo [%~1] [%~2]\r\n@exit /b 3\r\n', encoding='utf-8')
+    command = build_command(make_rule(str(script)), dict(EVENT, host=argument, status_info='a b'))
+    code, output, _, _ = run_limited(command, 20)
+    assert (code, output.strip().decode()) == (3, f'[{argument}] [a b]')

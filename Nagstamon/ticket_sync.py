@@ -80,6 +80,8 @@ def sync(links, adapters, now):
                   'native': ticket.native_state, 'assignee': ticket.assignee, 'title': ticket.title}
         if ticket.state == 'closed' and before != 'closed':
             fields['closed_at'] = now
+        if not link.get('url'):
+            fields['url'] = ticket.url
         if before != ticket.state:
             changes.append(f'{ref.id}: ' + (f'{before} -> {ticket.state}' if before else ticket.state))
         elif link.get('assignee', '') != ticket.assignee and ticket.assignee:

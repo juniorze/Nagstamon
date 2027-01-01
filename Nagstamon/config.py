@@ -711,8 +711,7 @@ class Config:
                 if servers[server].save_password == 'False':
                     servers[server].password = ""
                 elif self.keyring_available and self.use_system_keyring:
-                    password = keyring.get_password('Nagstamon', '@'.join((servers[server].username,
-                                                                           servers[server].monitor_url))) or ""
+                    password = self.read_password('@'.join((servers[server].username, servers[server].monitor_url)))
                     if password == "":
                         if servers[server].password != "":
                             servers[server].password = self.deobfuscate(servers[server].password)
@@ -722,9 +721,8 @@ class Config:
                     servers[server].password = self.deobfuscate(servers[server].password)
                 # proxy password
                 if self.keyring_available and self.use_system_keyring:
-                    proxy_password = keyring.get_password('Nagstamon', '@'.join(('proxy',
-                                                                                 servers[server].proxy_username,
-                                                                                 servers[server].proxy_address))) or ""
+                    proxy_password = self.read_password('@'.join(('proxy', servers[server].proxy_username,
+                                                                  servers[server].proxy_address)))
                     if proxy_password == "":
                         if servers[server].proxy_password != "":
                             servers[server].proxy_password = self.deobfuscate(servers[server].proxy_password)
@@ -913,7 +911,7 @@ class Config:
                 if option in self.SECRETS:
                     config.set('Nagstamon', option, self._save_secret(option))
                 elif option not in ['servers', 'actions', 'configfile', 'configdir', 'cli_args',
-                                    'keyring_accounts', 'keyring_failed']:
+                                    'keyring_accounts', 'keyring_failed', 'keyring_unread']:
                     config.set('Nagstamon', option, str(self.__dict__[option]))
 
             # open, save and close config file
@@ -1036,17 +1034,29 @@ class Config:
     def _load_telegram_token(self, stored):
         return self._load_secret('telegram_bot_token', stored)
 
+    def read_password(self, account):
+        """
+        empty if there is none or the keyring refuses - the refused ones are remembered, so saving does not remove
+        a password only because it could not be read
+        """
+        unread = self.__dict__.setdefault('keyring_unread', set())
+        try:
+            password = keyring.get_password('Nagstamon', account) or ''
+            unread.discard(account)
+            return password
+        except Exception as error:
+            unread.add(account)
+            print(f'The keyring could not be read: {type(error).__name__}')
+            return ''
+
     def _load_secret(self, option, stored):
         """
         keyring first, obfuscated value from the config file as fallback
         """
         if self.use_system_keyring and self.is_keyring_available():
-            try:
-                token = keyring.get_password('Nagstamon', option)
-                if token:
-                    return token
-            except Exception:
-                pass
+            token = self.read_password(option)
+            if token:
+                return token
         return self.deobfuscate(stored) if stored else ''
 
     def _save_telegram_token(self):
@@ -1059,12 +1069,15 @@ class Config:
         token = str(self.__dict__.get(option, '') or '')
         if self.use_system_keyring and self.keyring_available:
             if not token:
+                if option in self.__dict__.get('keyring_unread', ()):
+                    return ''
                 try:
                     keyring.delete_password('Nagstamon', option)
                 except Exception:
                     pass
                 return ''
             if self.store_password_in_keyring(option, token):
+                self.__dict__.get('keyring_unread', set()).discard(option)
                 return ''
         return self.obfuscate(token) if token else ''
 

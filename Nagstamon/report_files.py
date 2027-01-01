@@ -60,7 +60,9 @@ def to_text(report):
     tab separated, for pasting into a spreadsheet or a chat - whole tables, not only what the window shows
     """
     def clean(cell):
-        return ' '.join(str(cell).replace('\t', ' ').splitlines())
+        text = ' '.join(str(defuse(cell)).replace('\t', ' ').splitlines())
+        # a spreadsheet takes quotes around a pasted cell away
+        return f"'{text}" if text.startswith('"') and text.lstrip('" ').startswith(FORMULA) else text
 
     rows = [(report['title'],)] + [(name, report[key]) for key, name in FACTS] + \
         [('Note', note) for note in report['notes']]

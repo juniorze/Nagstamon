@@ -34,6 +34,8 @@ from urllib.request import getproxies
 
 from bs4 import BeautifulSoup
 import requests
+from urllib3.exceptions import LocationParseError
+from urllib3.util import parse_url
 
 from Nagstamon import cmdb, ticket_sync
 from Nagstamon.client_cert import session_cert
@@ -2007,6 +2009,19 @@ class GenericServer:
 
         # return True if all worked well
         return Result()
+
+    def is_own_url(self, url):
+        """
+        True if the login of this monitor may be sent there: same host and not unencrypted instead of encrypted,
+        like redirects in http_session.py. Read by the same parser which makes the connection
+        """
+        try:
+            target = parse_url(url)
+            own = [parse_url(address) for address in (self.monitor_url, self.monitor_cgi_url) if address]
+        except LocationParseError:
+            return False
+        return bool(target.host) and any(target.host == one.host and (target.scheme == 'https' or one.scheme != 'https')
+                                         for one in own)
 
     def fetch_url(self, url, giveback='obj', cgi_data=None, no_auth=False, multipart=False, headers=None,
                   method=None, public=False):

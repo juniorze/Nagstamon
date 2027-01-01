@@ -37,7 +37,7 @@ MAX_DEPTH = 20
 NAME = (r'(?:pass(?:word|wd|phrase|code)|pwd|secret|token|credential|cookie|csrf|authorization|'
         r'api[_-]?key|autologin_key|private[_-]?key|access[_-]?key|encryption[_-]?key|session_?id)')
 # short names are only credentials if they stand alone
-EXACT_NAME = r'(?:pass|auth|zbx_auth|sid|key)'
+EXACT_NAME = r'(?:pass|pw|auth|zbx_auth|sid|key)'
 KEY_BODY = rf'(?:[\w.-]*?{NAME}[\w.\[\]-]{{0,50}}|{EXACT_NAME})(?![\w-])'
 # names are looked for once per word, otherwise long texts take ages
 KEY = rf'(?<![\w.-]){KEY_BODY}'
@@ -59,6 +59,10 @@ PATTERNS = (
     (re.compile(rf'''((?:\([ ]?b?|(?<![\w.-])--?)["']?{KEY_BODY}["'][ ]?,[ ]?){QUOTED.format('q')}''', FLAGS), rf'\1{MASK}'),
     # --password value
     (re.compile(rf'''(?<![\w.-])(--?{KEY_BODY}[ \t]+)(?:{QUOTED.format('q')}|[^\s"']+)''', FLAGS), rf'\1{MASK}'),
+    # short options of common tools: -p value, sshpass -pvalue, curl -u user:value, /p:value
+    (re.compile(rf'''(?<![\w.-])(-p[ \t]+|sshpass[ \t]+-p|/p:)(?:{QUOTED.format('q')}|[^\s"']+)''', FLAGS),
+     rf'\1{MASK}'),
+    (re.compile(r'''(?<![\w.-])((?:-u|--user)[ \t]*["']?[^\s"':]+:)[^\s"']+''', FLAGS), rf'\1{MASK}'),
     # key=value, key: value, "key": "value", key%3Dvalue
     (re.compile(rf'''({KEY}(?:%5D)?\\*["']?(?:[ \t]*[:=][ \t]*|%3[AD])){NOTHING}'''
                 rf'''(?:{QUOTED.format('q')}|[\[({{].*|(?:(?!%26)[^\s&"'<>])+)''', FLAGS), rf'\1{MASK}'),

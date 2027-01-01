@@ -63,3 +63,15 @@ def test_policy_warnings():
     assert policy_warnings('command', 'ssh $HOST$ "$SERVICE$"') == []
     assert len(policy_warnings('command', 'tool $STATUS-INFO$')) == 1
     assert len(policy_warnings('command', 'tool -p $PASSWORD$')) == 1
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='quoting of Windows')
+def test_backslash_at_the_end_does_not_join_arguments(tmp_path):
+    script = tmp_path / 'args.py'
+    script.write_text('import json, sys; print(json.dumps(sys.argv[1:]))')
+    start = f'"{sys.executable}" "{script}"'
+    for command in (fill(f'{start} "$SERVICE$" "$HOST$"', {'SERVICE': 'Disk C:\\', 'HOST': 'srv1'}, command=True),
+                    event_command(f'{start} "$EVENTS$" "srv1"', ['Disk C:\\'], '|')):
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        assert json.loads(result.stdout) == ['Disk C:\\', 'srv1']
+    assert fill('tool $SERVICE$ x', {'SERVICE': 'C:\\'}, command=True) == 'tool C:\\ x'

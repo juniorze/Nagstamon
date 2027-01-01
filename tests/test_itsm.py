@@ -298,3 +298,51 @@ def test_delivery_failures_reach_the_tracker(tmp_path):
     assert entry['state'] == 'failing' and entry['error'] == 'HTTP 503'
     integration_health.tracker.forget('Webhook')
     queue.stop(0)
+
+
+# --- a ticket which was not created does not block its alert
+
+@pytest.fixture
+def desk(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from Nagstamon import itsm_writes, ticket_links, tickets
+    fake = FakeItsm()
+    monkeypatch.setattr(tickets, 'get_adapter', lambda *_, **__: fake)
+    conf = SimpleNamespace(configdir=str(tmp_path))
+    yield fake, lambda text='text': tickets.create(conf, ('m', 'web1', 'HTTP'), 'title', text, 'ana', 'fake')
+    itsm_writes.stop_writes()
+    ticket_links._links.clear()
+
+
+@pytest.mark.parametrize('text', ['text', 'other text'])
+def test_refused_ticket_can_be_asked_for_again(desk, text):
+    fake, ask = desk
+    fake.trouble = [401, 403]
+    assert ask().state == FAILED and ask().state == FAILED
+    assert ask(text).ok and len(fake.tickets) == 1
+
+
+def test_changed_text_after_no_answer_is_sent_if_nothing_was_created(desk):
+    fake, ask = desk
+    fake.trouble = [500]
+    assert ask('since 5m').state == UNKNOWN
+    result = ask('since 9m')
+    assert result.ok and len(fake.tickets) == 1 and 'since 9m' in str(fake.tickets)
+
+
+def test_changed_text_after_a_lost_answer_finds_the_first_ticket(desk):
+    fake, ask = desk
+    fake.trouble = ['lost']
+    assert ask('since 5m').state == UNKNOWN
+    assert ask('since 9m').ok and fake.calls == [CREATE] and len(fake.tickets) == 1
+
+
+def test_created_ticket_is_linked_even_if_it_can_not_be_read(desk, tmp_path, monkeypatch):
+    from Nagstamon.ticket_links import get_links
+    fake, ask = desk
+
+    def read(ref):
+        raise ItsmError('unavailable', 'down')
+    monkeypatch.setattr(fake, 'read', read)
+    assert ask().ok
+    assert [link['ticket'] for link in get_links(str(tmp_path)).get(('m', 'web1', 'HTTP'))] == ['fake:lab:1']

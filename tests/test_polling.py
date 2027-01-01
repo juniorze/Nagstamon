@@ -498,3 +498,13 @@ def test_gui_keeps_polling(tmp_path):
     result = subprocess.run([sys.executable, '-c', GUI_SCRIPT, str(tmp_path)], cwd=root, env=environment,
                             capture_output=True, text=True, timeout=90)
     assert 'PASSED' in result.stdout, f'exit code {result.returncode}: {result.stdout}{result.stderr}'
+
+
+def test_own_url_is_the_host_of_the_monitor():
+    server = Generic.GenericServer()
+    server.monitor_url, server.monitor_cgi_url = 'https://mon.example/nagios', 'https://cgi.example/nagios/cgi-bin'
+    for url in ('https://mon.example/x', 'https://MON.example:8443/x', 'https://cgi.example/cmd.cgi'):
+        assert server.is_own_url(url), url
+    for url in ('https://other.example/', 'http://mon.example/', 'https://mon.example.evil.example/',
+                'https://mon.example@evil.example/', 'https://evil.example\\@mon.example/', 'https://[broken', ''):
+        assert not server.is_own_url(url), url

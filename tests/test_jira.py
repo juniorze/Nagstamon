@@ -181,3 +181,28 @@ def test_window_logic_creates_once_links_and_comments(tmp_path):
     conf.jira_token = ''
     with pytest.raises(ItsmError, match='not set up'):
         jira_tickets.create(conf, alert, title, text, 'ana', send=fake)
+
+
+def test_broken_links_are_kept_aside(tmp_path):
+    links = TicketLinks(tmp_path)
+    for name in ('web1', 'web2'):
+        links.add(('m', name, ''), TicketRef('jira', 'x', name), 'https://x', 'ana')
+    path = tmp_path / 'ticket_links.json'
+    broken = path.read_bytes()[:-5]
+    path.write_bytes(broken)
+    TicketLinks(tmp_path).add(('m', 'web3', ''), TicketRef('jira', 'x', 'web3'), 'https://x', 'ana')
+    assert path.with_suffix('.broken').read_bytes() == broken
+    assert len(TicketLinks(tmp_path).all()) == 1
+
+
+def test_links_are_read_from_disk_once(tmp_path, monkeypatch):
+    from Nagstamon import ticket_links
+    made = []
+
+    class Counted(TicketLinks):
+        def __init__(self, *args, **kwargs):
+            made.append(args)
+            super().__init__(*args, **kwargs)
+    monkeypatch.setattr(ticket_links, 'TicketLinks', Counted)
+    monkeypatch.setattr(ticket_links, '_links', {})
+    assert ticket_links.get_links(tmp_path) is ticket_links.get_links(tmp_path) and len(made) == 1

@@ -30,6 +30,7 @@ Telegram bot: alerts from Nagstamon to Telegram and commands from Telegram to Na
 Standard library only, no GUI imports: this module must stay importable without Qt.
 """
 
+import http.client
 import json
 import secrets
 import threading
@@ -217,7 +218,7 @@ class TelegramBot:
             # never put the URL into messages - it contains the token
             raise TelegramError(f'Telegram answered HTTP {error.code}{self.read_reason(error)}', error.code,
                                 self.read_wait(error)) from None
-        except (urllib.error.URLError, OSError, ValueError) as error:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as error:
             raise TelegramError(f'Telegram not reachable: {type(error).__name__}') from None
         if not data.get('ok'):
             raise TelegramError(str(data.get('description', 'Telegram error')))
@@ -463,15 +464,26 @@ class TelegramBot:
                         self.handle_update(update)
                     except TelegramError:
                         pass
+                    except Exception as error:
+                        # one command which fails must not end all others
+                        self.complain('a command', error)
             except TelegramError:
                 self.stop_event.wait(15)
+            except Exception as error:
+                self.complain('getting commands', error)
+                self.stop_event.wait(15)
+
+    @staticmethod
+    def complain(what, error):
+        # only the type, the text could contain the token
+        print(f'Telegram: {what} failed: {type(error).__name__}')
 
     def alert_loop(self):
         while not self.stop_event.wait(ALERT_INTERVAL):
             try:
                 self.check_alerts()
-            except Exception:
-                pass
+            except Exception as error:
+                self.complain('looking for alerts', error)
 
     def start(self):
         if self.commands:

@@ -348,3 +348,12 @@ def test_copied_text_is_tab_separated_and_complete():
     # a tab or a line break inside a cell never breaks the columns
     report['tables'][0]['rows'] = [('a\tb\nc', 1)]
     assert 'a b c\t1' in report_files.to_text(report).split('\n')
+
+
+def test_copied_text_has_no_formulas():
+    report = hostile_report()
+    report['tables'][0]['rows'].append(['"=1+1"', -5])
+    lines = report_files.to_text(report).split('\n')
+    cells = [line.split('\t')[0] for line in lines if line.endswith('\t-5')]
+    assert cells[-1] == "'\"=1+1\"" and "Note\t'=note" in lines
+    assert [cell[0] for cell in cells[:len(HOSTILE) - 1]] == ["'"] * (len(HOSTILE) - 1)

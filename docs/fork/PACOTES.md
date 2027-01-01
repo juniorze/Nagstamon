@@ -43,7 +43,7 @@ Complexidade relativa do pacote: S, M ou L. Não é prazo.
 2. **1A** — implementado em 2026-12-14; detalhes em B-015.
 3. **1B** — implementado em 2026-12-14; detalhes em B-016.
 
-Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 2026-12-14; no 1C falta ativar e testar o canal de segurança (B-004). **1D** foi implementado em 2026-12-14, com a decisão D17 sobre a escalada para `CRITICAL`. **2B** também, com a decisão D18 sobre redirecionamentos e espera, **2C**, com a D19 sobre o fim do processo, e **2D**, com a D20 sobre comandos sem resposta, heartbeat e watchdog.
+Em seguida: 2A (falso OK) e 1C (acesso, segredos e scripts), implementados em 2026-12-14; no 1C falta testar o canal de segurança (B-004). **1D** foi implementado em 2026-12-14, com a decisão D17 sobre a escalada para `CRITICAL`. **2B** também, com a decisão D18 sobre redirecionamentos e espera, **2C**, com a D19 sobre o fim do processo, e **2D**, com a D20 sobre comandos sem resposta, heartbeat e watchdog.
 
 ## Fase 0
 

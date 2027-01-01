@@ -4,6 +4,17 @@ Mais recente primeiro. Commits em `feature/nagios-zabbix-automation`, salvo indi
 
 ## 2027-01-01
 
+- **Canal de segurança (B-004):** o relato privado está ativo no GitHub, conferido pela API. Falta testar o envio.
+- **Correção de 11 falhas achadas na revisão do projeto, a pedido do dono:**
+  - **Chamado automático nunca era criado (B-143):** com a política ligada de verdade, o rascunho falhava com `AttributeError` e o alerta ficava marcado como já pedido. Agora o chamado é criado, e uma falha é tentada de novo enquanto o alerta durar: após 5 minutos e depois em intervalos maiores, até 4 horas. Cada tentativa conta no limite por hora. Um pedido interrompido pelo fim do Nagstamon também é retomado.
+  - **Simulação dos chamados automáticos:** um alerta que só entraria no chamado do incidente na simulação agora entra de fato quando o modo real é ligado.
+  - **Chamado recusado travava o alerta (B-142):** depois de uma recusa, um novo pedido usa outra chave. Sem resposta, a tentativa anterior é procurada antes, e o texto novo só é enviado se nada foi criado. Um chamado criado que não pôde ser lido é vinculado mesmo assim.
+  - **Vínculos de chamados:** um `ticket_links.json` ilegível é guardado como `ticket_links.broken` em vez de ser sobrescrito. O arquivo é lido uma vez, e não a cada consulta.
+  - **Telegram:** uma resposta cortada ou um comando com erro não encerra mais o recebimento de comandos. A saída do programa registra só o tipo do erro.
+  - **Keyring:** um segredo que não pôde ser lido não é apagado ao salvar. Uma falha de leitura também não interrompe mais a carga dos outros monitores, que ficavam com o usuário ofuscado.
+  - **Comandos no Windows:** scripts `.bat` e `.cmd` em pasta com espaços aceitam argumentos com espaços, e um serviço terminado em `\` não junta mais o argumento seguinte.
+  - **Dados protegidos:** o log de depuração das ações não mostra `$PASSWORD$`, e as formas comuns de senha em comandos (`-pw`, `-p`, `/p:`, `curl -u`, `sshpass -p`) são mascaradas; o relatório copiado não leva fórmulas para a planilha; uma ação de URL só usa o login do monitor no host dele, e nunca por HTTP quando o monitor usa HTTPS.
+  - **Validação:** cada falha tem teste que falhou antes da correção; suíte completa em 6 partes paralelas, com perfil descartável: 2043 aprovados, 1 pulado e nenhuma falha. Sem teste com sistema de chamados, Telegram ou monitor real.
 - **Uso real, relatado pelo dono:** ele e o time usam esta versão há cerca de uma semana, sem falhas apontadas até agora. O relato não diz quais funções foram usadas; por isso os testes manuais do [roadmap](ROADMAP.md#pendências) continuam abertos.
   - **Validação:** suíte completa em 4 partes paralelas, com perfil descartável: 2016 aprovados, 1 pulado e nenhuma falha.
 

@@ -98,7 +98,7 @@ Leitura do código e testes locais depois do pacote 1C (B-001), com as linhas de
 | Autenticação própria ou interface web | não se aplica | não existem |
 | Inventário de CVEs e licenças | parcial | CVEs conferidas a cada push e toda segunda-feira pelo job `audit` (B-032); licenças conferidas à mão em 2026-12-14 |
 | Versões fixadas, SBOM e testes no CI | parcial | versões em `windows-lock.txt` e suíte no CI (B-003, B-032); sem SBOM |
-| Canal próprio de segurança | parcial | `SECURITY.md` publicado, mas o formulário que ele indica está desativado no GitHub (conferido em 2026-12-17); falta o dono ativar e testar (B-004) |
+| Canal próprio de segurança | parcial | `SECURITY.md` publicado e formulário ativo no GitHub (conferido em 2027-01-01); falta testar o envio (B-004) |
 
 **Dependências:** os 56 pacotes do ambiente foram consultados no [OSV](https://osv.dev/). Só o `pip` 26.1.2 apareceu (GHSA-qwm4-qh6w-59xr, PYSEC-2026-3721). Ele é ferramenta de instalação, não é usado pelo aplicativo; a mitigação é atualizá-lo no ambiente. O risco residual são falhas ainda não publicadas e versões diferentes no build.
 

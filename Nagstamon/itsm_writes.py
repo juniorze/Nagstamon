@@ -27,7 +27,7 @@ Everything Nagstamon writes into a ticket system, written once and confirmed
 - a lost answer, a timeout or a crash in the middle leaves "unknown". Before anything is sent again, the ticket system
   is searched for the marker: found is "confirmed", certainly not there may be sent once more, everything else stays
   "unknown" until somebody decides
-- a refusal is "failed" and never repeated
+- a refusal is "failed" and never repeated with the same key. Asking again on purpose needs a new one, see retry_key()
 - only one write per key at a time, also between threads
 
 Kept in <configdir>/itsm_writes.sqlite3, which must be on a local disk. Without it nothing is written at all, because
@@ -170,6 +170,17 @@ class Writes:
             row = self.connect().execute(f'SELECT {", ".join(COLUMNS)} FROM writes WHERE key = ?', (key,)).fetchone()
         return dict(zip(COLUMNS, row)) if row else None
 
+    def retry_key(self, key):
+        """
+        the key itself, or the next one after writes which were refused: nothing happened then, and the reason may be
+        gone, for example a new password
+        """
+        found, number = key, 1
+        while (row := self.get(found)) and row['state'] == FAILED:
+            number += 1
+            found = f'{key}:try{number}'
+        return found
+
     def latest(self, limit=200, states=STATES):
         with self.lock:
             rows = self.connect().execute(
@@ -258,7 +269,7 @@ class Writes:
                                    f'({", ".join("?" * len(COLUMNS))})', tuple(row[name] for name in COLUMNS))
                         db.execute('INSERT INTO steps (write, moment, state, detail) VALUES (?, ?, ?, ?)',
                                    (row['id'], row['created'], 'stored', f'by {actor or "?"} from {origin or "?"}'))
-            elif row['digest'] != digest:
+            elif row['digest'] != digest and (operation != CREATE or row['state'] not in (SENDING, UNKNOWN)):
                 raise WriteError('This key was already used for a different write.')
             elif row['state'] in (CONFIRMED, FAILED, CANCELLED):
                 return self.result(row)
@@ -266,6 +277,9 @@ class Writes:
                 # sending (Nagstamon stopped in the middle) or unknown
                 if not self.reconcile(adapter, row):
                     return self.result(row)
+                if row['digest'] != digest:
+                    # the first ticket was certainly not created, so the text of now is the right one
+                    self.store(row, row['state'], 'text changed', payload=content, digest=digest)
             return self.send(adapter, row)
 
     def send(self, adapter, row):

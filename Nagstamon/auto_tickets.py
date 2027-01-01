@@ -27,6 +27,7 @@ Opening, off until switched on, first as simulation which only tells what it wou
 - never for alerts which already existed when the policy saw the monitor the first time
 - at most so many per hour, also in simulation; reaching it is told in the integration health
 - opens by the confirmed writes, so a lost answer never makes a second ticket
+- a ticket which could not be opened is tried again as long as the alert lasts, after RETRY_SECONDS and then always later
 
 Resolution is never done here. After the given minutes of OK, counted only between valid collections, a linked
 ticket is shown as ready to resolve, with the reason; somebody has to click and confirm it. An alert which comes back
@@ -49,6 +50,9 @@ STATE_FILE = 'auto_tickets.json'
 RANK = {'INFORMATION': 1, 'WARNING': 2, 'AVERAGE': 3, 'UNKNOWN': 3, 'HIGH': 4, 'CRITICAL': 5, 'UNREACHABLE': 5,
         'DISASTER': 6, 'DOWN': 6}
 MAX_PREVIEW = 50
+# first and longest time until a ticket which could not be opened is tried again
+RETRY_SECONDS = 300
+MAX_RETRY_SECONDS = 4 * 3600
 BY = 'automatic'
 
 
@@ -136,7 +140,9 @@ class AutoTickets:
         self.run = run or (lambda work: threading.Thread(target=work, name='auto-tickets', daemon=True).start())
         self.limited = False
         self.state = {'known': {}, 'seen': {}, 'opened': [], 'preview': [], 'previewed': [], 'ok': {}, 'checked': {},
-                      'ready': {}, 'proposals': {}, 'worst': {}, 'told': []}
+                      'ready': {}, 'proposals': {}, 'worst': {}, 'told': [],
+                      # {name: {first, tries, next}} of the tickets which are asked for, but not confirmed
+                      'asked': {}}
         try:
             stored = json.loads(self.path.read_text(encoding='utf-8'))
             for name in self.state:
@@ -144,6 +150,13 @@ class AutoTickets:
                     self.state[name] = stored[name]
         except (OSError, ValueError, AttributeError):
             pass
+        for name in self.state['asked']:
+            # Nagstamon ended before the answer, asking again never makes a second ticket
+            self.ask_again(name)
+
+    def ask_again(self, name):
+        if name in self.state['seen'] and name in self.state['asked']:
+            self.state['seen'][name] = self.state['asked'][name]['first']
 
     @staticmethod
     def name(alert):
@@ -192,6 +205,7 @@ class AutoTickets:
         seen = self.state['seen']
         for name in [name for name in seen if name.split('\t', 1)[0] == monitor and name not in names]:
             del seen[name]
+            self.state['asked'].pop(name, None)
         self.state['previewed'] = [name for name in self.state['previewed']
                                    if name.split('\t', 1)[0] != monitor or name in names]
         if monitor not in self.state['known']:
@@ -212,6 +226,9 @@ class AutoTickets:
             item = problems[alert]
             first = seen.setdefault(name, now)
             reason = self.why_not(conf, alert, item, name in old, states, minutes, now - first)
+            asked = self.state['asked'].get(name)
+            if not reason and asked and now < asked['next']:
+                reason = 'the ticket could not be opened, it is tried again later'
             if not reason and simulate and name in self.state['previewed']:
                 reason = 'it is in the simulation already'
             if not reason and len(self.state['opened']) >= hourly:
@@ -223,10 +240,11 @@ class AutoTickets:
                 # B-143 one ticket for the incident: the alert joins the ticket of another alert of it
                 decisions.append({'alert': alert, 'status': item.status, 'message': item.status_information,
                                   'action': 'join', 'reason': f'its incident has {joined["ticket"]}'})
-                seen[name] = float('inf')
                 if simulate:
+                    # switched to real later, it joins then
                     self.state['previewed'].append(name)
                 else:
+                    seen[name] = float('inf')
                     from Nagstamon.itsm import TicketRef
                     self.get_links(conf).add(alert, TicketRef.from_key(joined['ticket']), joined['url'], BY)
                 continue
@@ -241,6 +259,10 @@ class AutoTickets:
                         f'{alert[1]}{" / " + alert[2] if alert[2] else ""} ({alert[0]})'])[-MAX_PREVIEW:]
                 else:
                     seen[name] = float('inf')
+                    tries = asked['tries'] + 1 if asked else 1
+                    self.state['asked'][name] = {
+                        'first': first, 'tries': tries,
+                        'next': now + min(RETRY_SECONDS * 2 ** min(tries - 1, 10), MAX_RETRY_SECONDS)}
             decisions.append({'alert': alert, 'status': item.status, 'message': item.status_information,
                               'action': action, 'reason': reason})
         return decisions
@@ -287,13 +309,24 @@ class AutoTickets:
         from Nagstamon import tickets
         monitor, host, service = decision['alert']
         title = f'{decision["status"]} {host}' + (f' / {service}' if service else '')
-        text = tickets.make_draft(monitor, host, service, decision['status'], decision['message']).text \
-            if self.create is None else decision['message']
+        name = self.name(decision['alert'])
         try:
-            (self.create or tickets.create)(conf, decision['alert'], title, text, BY, conf.auto_tickets_system)
-            tracker.success('Automatic tickets', 'itsm', 0)
+            text = tickets.make_draft(monitor, host, service, decision['status'], decision['message'])[1]
+            result = (self.create or tickets.create)(conf, decision['alert'], title, text, BY,
+                                                     conf.auto_tickets_system)
+            problem = '' if result.ok else f'{result.state}: {result.error}'
         except Exception as error:
-            tracker.failure('Automatic tickets', 'itsm', f'{type(error).__name__}: {error}'[:200])
+            problem = f'{type(error).__name__}: {error}'
+        with self.lock:
+            if problem:
+                self.ask_again(name)
+            else:
+                self.state['asked'].pop(name, None)
+            self.store()
+        if problem:
+            tracker.failure('Automatic tickets', 'itsm', problem[:200])
+        else:
+            tracker.success('Automatic tickets', 'itsm', 0)
 
     def follow(self, monitor, problems, conf, healthy, now, opening, resolving):
         minutes = number(conf.auto_resolve_minutes, 30)

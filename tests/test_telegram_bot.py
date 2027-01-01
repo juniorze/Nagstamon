@@ -2,6 +2,7 @@
 Telegram bot with a fake transport - no network, no GUI, no real configuration folder
 """
 
+import http.client
 import json
 
 import pytest
@@ -143,3 +144,45 @@ def test_apply_telegram_needs_token_and_chats(tmp_path):
         telegram_bot_token = ''
         telegram_chat_ids = '1'
     assert telegram_bot.apply_telegram(Conf(), {}) is None
+
+
+def test_cut_answer_is_a_telegram_error(bot, monkeypatch):
+    class Cut:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self):
+            raise http.client.IncompleteRead(b'{')
+    monkeypatch.setattr(telegram_bot.urllib.request, 'urlopen', lambda *_, **__: Cut())
+    with pytest.raises(telegram_bot.TelegramError, match='IncompleteRead'):
+        bot[0]._http('getUpdates', {})
+
+
+def test_commands_survive_every_error(bot, monkeypatch, capsys):
+    instance, _, _, _ = bot
+    answers = [RuntimeError('secret detail'), [message('/status')], [dict(message('/status'), update_id=5)]]
+    handled = []
+
+    def transport(method, payload):
+        if not answers:
+            instance.stop_event.set()
+            return []
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def handle(update):
+        handled.append(update['update_id'])
+        if len(handled) == 1:
+            raise OSError('log file')
+    instance.transport = transport
+    monkeypatch.setattr(instance, 'handle_update', handle)
+    monkeypatch.setattr(instance.stop_event, 'wait', lambda seconds: None)
+    instance.poll_loop()
+    assert handled == [1, 5]
+    printed = capsys.readouterr().out
+    assert 'RuntimeError' in printed and 'OSError' in printed and 'secret detail' not in printed

@@ -166,3 +166,37 @@ def test_internal_state_is_not_saved(keyring, tmp_path):
 def test_files_are_private(keyring, tmp_path):
     make_config(tmp_path, make_server('one')).save_multiple_config('servers', 'server')
     assert (tmp_path / 'servers' / 'server_one.conf').stat().st_mode & 0o077 == 0
+
+
+def refuse_reading(monkeypatch, keyring):
+    def refused(service, account):
+        raise RuntimeError('locked')
+    monkeypatch.setattr(keyring, 'get_password', refused)
+
+
+def test_secret_which_could_not_be_read_is_not_removed(keyring, tmp_path, monkeypatch):
+    keyring.entries['jira_token'] = 'fictitious'
+    config = make_config(tmp_path)
+    with monkeypatch.context() as patch:
+        refuse_reading(patch, keyring)
+        config.jira_token = config._load_secret('jira_token', '')
+    assert config.jira_token == ''
+    config._save_secret('jira_token')
+    assert keyring.entries['jira_token'] == 'fictitious'
+    # a new one replaces it, and from then on it can be removed
+    config.jira_token = 'new'
+    config._save_secret('jira_token')
+    assert keyring.entries['jira_token'] == 'new'
+    config.jira_token = ''
+    config._save_secret('jira_token')
+    assert 'jira_token' not in keyring.entries
+
+
+def test_monitors_are_loaded_if_the_keyring_can_not_be_read(keyring, tmp_path, monkeypatch):
+    make_config(tmp_path, make_server('one'), make_server('two')).save_multiple_config('servers', 'server')
+    with monkeypatch.context() as patch:
+        refuse_reading(patch, keyring)
+        config = reload(tmp_path)
+    assert [server.username for server in config.servers.values()] == ['bob', 'bob']
+    config.save_multiple_config('servers', 'server')
+    assert [server.password for server in reload(tmp_path).servers.values()] == ['pw-one', 'pw-two']

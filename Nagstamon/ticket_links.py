@@ -27,7 +27,9 @@ No GUI imports here.
 """
 
 import json
+import os
 from pathlib import Path
+import sys
 import threading
 import time
 from traceback import print_exc
@@ -62,8 +64,15 @@ class TicketLinks:
         try:
             for entry in json.loads(self.path.read_text(encoding='utf-8')).get('links', []):
                 self.links.setdefault(tuple(entry['alert']), []).append(entry)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        except FileNotFoundError:
             pass
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            # kept for somebody who wants to have a look, the next link would overwrite it
+            print_exc(file=sys.stdout)
+            try:
+                os.replace(self.path, self.path.with_suffix('.broken'))
+            except OSError:
+                pass
 
     def get(self, alert):
         return list(self.links.get(tuple(alert), []))
@@ -125,6 +134,7 @@ class TicketLinks:
 
 
 _links = {}
+_links_lock = threading.Lock()
 
 
 def record(config_dir, alert, action, by, text):
@@ -137,5 +147,7 @@ def record(config_dir, alert, action, by, text):
 
 
 def get_links(config_dir):
-    return _links.setdefault(str(config_dir), TicketLinks(
-        config_dir, tell=lambda *change: record(config_dir, *change)))
+    with _links_lock:
+        if str(config_dir) not in _links:
+            _links[str(config_dir)] = TicketLinks(config_dir, tell=lambda *change: record(config_dir, *change))
+        return _links[str(config_dir)]

@@ -2214,19 +2214,21 @@ class TreeView(QTreeView):
 
                 # take string from action and fill it with values
                 string = fill(action['string'], values, command=action['type'] == 'command')
+                # the log gets the same without the password
+                logged = fill(action['string'], dict(values, PASSWORD='***'), command=action['type'] == 'command')
 
                 # see what action to take
                 if action['type'] == 'browser':
                     # debug
                     if conf.debug_mode is True:
                         self.server.debug(server=self.server.name, host=info['host'], service=info['service'],
-                                          debug='ACTION: BROWSER ' + string)
+                                          debug='ACTION: BROWSER ' + logged)
                     webbrowser_open(string)
                 elif action['type'] == 'command':
                     # debug
                     if conf.debug_mode is True:
                         self.server.debug(server=self.server.name, host=info['host'], service=info['service'],
-                                          debug='ACTION: COMMAND ' + string)
+                                          debug='ACTION: COMMAND ' + logged)
                     Popen(string, shell=True)
                 elif action['type'] == 'url':
                     # Checkmk uses transids - if this occurs in URL its very likely that a Checkmk-URL is called
@@ -2239,8 +2241,10 @@ class TreeView(QTreeView):
                     # debug
                     if conf.debug_mode is True:
                         self.server.debug(server=self.server.name, host=info['host'], service=info['service'],
-                                          debug='ACTION: URL in background ' + string)
-                    servers[info['server']].fetch_url(string)
+                                          debug='ACTION: URL in background ' + logged)
+                    # other sites never get the login of the monitor
+                    server = servers[info['server']]
+                    server.fetch_url(string, no_auth=not server.is_own_url(string))
                 # used for example by Op5Monitor.py
                 elif action['type'] == 'url-post':
                     # make string ready for URL
@@ -2248,8 +2252,9 @@ class TreeView(QTreeView):
                     # debug
                     if conf.debug_mode is True:
                         self.server.debug(server=self.server.name, host=info['host'], service=info['service'],
-                                          debug='ACTION: URL-POST in background ' + string)
-                    servers[info['server']].fetch_url(string, cgi_data=cgi_data, multipart=True)
+                                          debug='ACTION: URL-POST in background ' + logged)
+                    server = servers[info['server']]
+                    server.fetch_url(string, cgi_data=cgi_data, multipart=True, no_auth=not server.is_own_url(string))
 
                 if action['recheck']:
                     self.recheck(info)

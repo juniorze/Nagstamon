@@ -50,6 +50,15 @@ def clean_for_shell(value):
     return '_' + value[1:] if value.startswith('-') else value
 
 
+def keep_quote(value, rest):
+    """
+    a backslash right before a closing quote would take the quote as text and join the next argument on Windows
+    """
+    if os.name == 'nt' and rest.startswith('"'):
+        value += '\\' * (len(value) - len(value.rstrip('\\')))
+    return value
+
+
 def fill(template, values, command=False):
     """
     replace $NAME$ by its value and $$NAME$$ by its URL-quoted value, all at once, so a value
@@ -62,6 +71,8 @@ def fill(template, values, command=False):
         value = str(values[name])
         if command and name in ALERT_VALUES:
             value = clean_for_shell(value)
+            if not match.group(1):
+                value = keep_quote(value, template[match.end():])
         return quote(value) if match.group(1) else value
 
     return PLACEHOLDER.sub(replace, template)
@@ -72,7 +83,7 @@ def event_command(template, events, separator):
     command line for notification actions, where $EVENT$ and $EVENTS$ mean the same
     """
     text = separator.join(clean_for_shell(event) for event in events)
-    return re.sub(r'\$EVENTS?\$', lambda match: text, template)
+    return re.sub(r'\$EVENTS?\$', lambda match: keep_quote(text, template[match.end():]), template)
 
 
 def policy_warnings(action_type, template):

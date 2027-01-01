@@ -89,11 +89,16 @@ def create(conf, alert, title, text, by, platform='jira', send=None):
     links = get_links(conf.configdir)
     number = len(links.get(alert)) + 1
     # the first system keeps its keys of before
-    key = f'{platform}:{":".join(alert)}:{number}'
-    result = get_writes(conf.configdir).write(adapter, POLICY, CREATE, key, payload=Draft(title.strip(), text),
-                                              actor=by, origin='window')
+    writes = get_writes(conf.configdir)
+    key = writes.retry_key(f'{platform}:{":".join(alert)}:{number}')
+    result = writes.write(adapter, POLICY, CREATE, key, payload=Draft(title.strip(), text), actor=by, origin='window')
     if result.ok and result.ticket:
-        links.add(alert, result.ticket, adapter.read(result.ticket).url, by)
+        try:
+            url = adapter.read(result.ticket).url
+        except ItsmError:
+            # the ticket exists, its address comes with the next reading, see ticket_sync.py
+            url = ''
+        links.add(alert, result.ticket, url, by)
     return result
 
 

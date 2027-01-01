@@ -90,6 +90,21 @@ worker = statuswindow.servers_vbox.children()[0].table.worker
 worker.execute_action({'string': 'echo "$STATUS-INFO$"', 'type': 'command', 'recheck': False}, info)
 assert len(started) == 1 and 'fictitious' not in started[0] and not marker.exists(), started
 
+# the debug log never gets the password, and only the monitor itself gets the login
+from Nagstamon.servers import servers
+logged, fetched = [], []
+conf.debug_mode = True
+worker.server.debug = lambda **options: logged.append(options['debug'])
+servers['one'].fetch_url = lambda url, **options: fetched.append(options.get('no_auth', False))
+info['server'] = 'one'
+worker.execute_action({'string': 'echo -pw $PASSWORD$', 'type': 'command', 'recheck': False}, info)
+for address in (servers['one'].monitor_url, 'https://other.example'):
+    worker.execute_action({'string': address + '/$PASSWORD$', 'type': 'url', 'recheck': False}, info)
+conf.debug_mode = False
+del worker.server.debug, servers['one'].fetch_url
+assert 'fictitious' in started[1] and len(logged) == 3 and 'fictitious' not in ''.join(logged), logged
+assert fetched == [False, True], fetched
+
 # services reached by a GMUD are shown before it is enabled
 from datetime import datetime, timedelta
 from Nagstamon.objects import GenericHost, GenericService
